@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=16';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=16';
+import * as Sfx from './sfx.js?v=17';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=17';
 
-const V = '?v=16', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=17', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -180,7 +180,8 @@ let top0 = '', top1 = '';
 function skin(c) { top0 = c; tint(c); }
 function tint(c) { if (c === top1) return; top1 = c; $('bar').style.backgroundColor = c; document.documentElement.style.background = document.body.style.background = innerWidth <= cv.clientWidth + 1 ? c : ''; document.querySelector('meta[name=theme-color]').content = c; }
 /** 어둑한 방에서는 띠도 벽과 같은 만큼 어둡게 */
-function dim(k) { tint(k ? `rgb(${[92, 88, 128].map((v, i) => Math.round(parseInt(top0.slice(1 + i * 2, 3 + i * 2), 16) * (1 - (255 - v) / 255 * k))).join()})` : top0); }
+function dim(k) { tint(k ? mix(top0, (c, i) => c * (1 - (255 - [92, 88, 128][i]) / 255 * k)) : top0); }
+function mix(c, f) { return '#' + [0, 1, 2].map(i => Math.round(f(parseInt(c.slice(1 + i * 2, 3 + i * 2), 16), i)).toString(16).padStart(2, '0')).join(''); }
 function coins() { document.querySelectorAll('.coins').forEach(e => { e.textContent = save.coins; }); }
 /** 음악과 효과음을 따로 켜고 끄는 단추 두 개 */
 function soundButtons(again) {
@@ -227,19 +228,19 @@ const doneItems = () => ITEMS.filter(full).length;
 /** 메인. 배경은 지금 다니는 곳으로 바뀐다 */
 function goTitle() {
   Sfx.music('title'); if (scene === 'play' && state === 'pause' && undo.length) { save.run = 0; store(); } scene = state = 'title'; P = PLACE[areaOf(Math.min(stages.length, save.cleared + 1))];
-  $('page').classList.add('hidden'); $('title').classList.remove('hidden'); const h = new Date().getHours(); skin(h >= 19 || h < 6 ? P.night : P.wall); coins();
+  $('page').classList.add('hidden'); $('title').classList.remove('hidden'); const h = new Date().getHours(); skin(h >= 19 || h < 6 ? mix(P.wall, (c, i) => c * [143, 143, 196][i] / 255) : P.wall); coins();
   $('tStart').replaceChildren(...(!save.cleared ? ['시작하기'] : save.cleared < stages.length ? ['이어하기 ', el('small', '', placeOf(save.cleared + 1))] : ['다시 하기']));
   document.querySelector('.dot').classList.toggle('hidden', doneItems() <= save.seen);
 }
 function play(i) { $('title').classList.add('hidden'); $('page').classList.add('hidden'); start(i); }
-function page(title) { $('title').classList.add('hidden'); $('pTitle').textContent = title; $('pTabs').replaceChildren(); $('pFoot').replaceChildren(); $('pBody').className = ''; $('pBody').replaceChildren(); $('page').style.background = ''; $('page').classList.remove('shut'); $('page').classList.remove('hidden'); skin('#f6e2ba'); coins(); return $('pBody'); }
+function page(title) { $('title').classList.add('hidden'); $('pTitle').textContent = title; $('pTabs').replaceChildren(); $('pFoot').replaceChildren(); $('pBody').className = ''; $('pBody').replaceChildren(); $('page').classList.remove('shut'); $('page').classList.remove('hidden'); skin(PLACE[0].wall); backdrop(PLACE[0]); coins(); return $('pBody'); }
 
 /** 화면 위쪽 탭. 줄 하나: [열쇠, 이름, 잠김?] */
 function tabs(list, now, go) { $('pTabs').replaceChildren(...list.map(([k, n, lock]) => { const t = el('button', `tab ${k === now ? 'gold' : lock ? 'gray' : 'slot'}`, n); t.type = 'button'; t.onclick = () => { Sfx.unlock(); Sfx.tap(); go(k); }; return t; })); }
 /** 스테이지 고르기 — 뒤에는 그 장소, 앞에는 그 장소의 바닥. 깬 판은 깨끗한 타일, 남은 판은 얼룩진 타일 */
 function stagePage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
   const b = page('스테이지'), p = PLACE[area], shut = save.cleared < area * 20, g = el('div', 'floor'), [c0, c1, c2] = p.frame;
-  tabs(PLACE.map((q, i) => [i, q.name, save.cleared < i * 20]), area, stagePage); b.className = 'stage'; $('page').classList.toggle('shut', shut); skin(shut ? '#' + [52, 36, 66].map((v, i) => Math.round(parseInt(p.wall.slice(1 + i * 2, 3 + i * 2), 16) * .58 + v * .42).toString(16).padStart(2, '0')).join('') : p.wall);
+  tabs(PLACE.map((q, i) => [i, q.name, save.cleared < i * 20]), area, stagePage); b.className = 'stage'; $('page').classList.toggle('shut', shut); skin(shut ? mix(p.wall, (c, i) => c * .58 + [52, 36, 66][i] * .42) : p.wall);
   g.style.setProperty('--f', c0); g.style.setProperty('--fh', c1); g.style.setProperty('--fl', c2);
   stages.slice(area * 20, area * 20 + 20).forEach((s, k) => {
     const done = s.id <= save.cleared, now = s.id === save.cleared + 1, c = cut('tiles' + p.x, done ? 0 : now ? 2 : 1 + (k * 7 + area) % 2, T, T, 7), t = el('button', `lvl ${done ? 'done' : now ? 'now' : 'yet'}`, el('b', '', String(k + 1))), row = el('span', 'st');
@@ -251,7 +252,27 @@ function stagePage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
   scenery(p);
 }
 /** 가구가 바닥 틀 바로 위에 서도록 배경 자리를 맞춘다 */
-function scenery(p) { const e = $('page'), u = cv.clientWidth / W, f = document.querySelector('.floor'); if (!f) return; const y = Math.round((f.getBoundingClientRect().top - e.getBoundingClientRect().top) / u) - 283; e.style.background = `url(${SRC['bg_title' + p.x]}) 0 ${Math.min(0, y) * u}px / 100% auto no-repeat ${p.wall}`; view = p; }
+function scenery(p) { const u = cv.clientWidth / W, f = document.querySelector('.floor'); if (!f) return; view = p; backdrop(p, Math.min(0, Math.round((f.getBoundingClientRect().top - $('page').getBoundingClientRect().top) / u) - 283)); }
+/** 목록 화면의 배경. 게임 화면과 똑같이 180칸 캔버스에 그려야 아이폰에서도 도트가 또렷하다. y 가 없으면 벽지만 */
+function backdrop(p, y) {
+  const c = $('back'), g = c.getContext('2d'); c.width = W; c.height = H; g.fillStyle = p.wall; g.fillRect(0, 0, W, H);
+  const n = y === undefined ? '' : 'bg_title' + p.x; if (n) g.drawImage(IMG[n], 0, y); else stripes(g, H);
+  melt(g, p, n, y);
+}
+/** 홈 화면 앱: 상태 줄은 한 가지 색만 칠할 수 있다. 벽 무늬를 위로 갈수록 점점 성기게 지워 그 색과 이어지게 한다. 벽에 걸린 물건은 건드리지 않는다 */
+const FADE = {};
+function melt(g, p, name, y) {
+  if (!APP) return; const n = Math.floor(12 * W / cv.clientWidth), h = n + 26, key = [name, y, n].join();
+  if (!FADE[key]) {
+    const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = W; c.height = h; q.fillStyle = p.wall; q.fillRect(0, 0, W, h);
+    if (name) q.drawImage(IMG[name], 0, y); else stripes(q, h);
+    const d = q.getImageData(0, 0, W, h), a = d.data, w = [1, 3, 5].map(i => parseInt(p.wall.slice(i, i + 2), 16));
+    for (let i = 0; i < W * h; i++) { const x = i % W, r = Math.floor(i / W), o = i * 4, near = w.every((v, k) => Math.abs(v - a[o + k]) < 40), on = r < n || near && BAYER[(r % 4) * 4 + x % 4] >= (r - n) / 26 * 16; w.forEach((v, k) => { a[o + k] = v; }); a[o + 3] = on ? 255 : 0; }
+    q.putImageData(d, 0, 0); FADE[key] = c;
+  }
+  g.drawImage(FADE[key], 0, 0);
+}
+function stripes(g, h) { g.fillStyle = '#f1d8aa'; for (let x = 0; x < W; x += 12) g.fillRect(x, 0, 4, h); }
 
 let look = {}, view = PLACE[0];
 const TABS = [['hair', '헤어'], ['wear', '옷'], ['doll', '인형옷'], ['job', '직업옷'], ['tool', '도구']];
@@ -313,19 +334,19 @@ const spark = (x, y, r) => { ctx.fillStyle = '#fffdf0'; ctx.fillRect(x - r, y, r
 
 function drawTitle() {
   // 양탄자는 가구 아래와 단추 사이. 짧은 화면에서는 단추에 조금 가려도 발은 가리지 않는다
-  const dy = OY + 44, menu = Math.round($('tStart').offsetTop * W / cv.clientWidth + $('tStart').parentNode.offsetTop * W / cv.clientWidth), ry = Math.min(181 + dy, menu - 60); ctx.drawImage(IMG['bg_title' + P.x], 0, dy - TOP); ctx.drawImage(IMG['rug' + P.x], 26, ry); const y = ry + 46, sweep = Math.floor(clock * 2.2) % 4;
+  const dy = OY + 44, menu = Math.round($('tStart').offsetTop * W / cv.clientWidth + $('tStart').parentNode.offsetTop * W / cv.clientWidth), ry = Math.min(181 + dy, menu - 60); ctx.drawImage(IMG['bg_title' + P.x], 0, dy - TOP); melt(ctx, P, 'bg_title' + P.x, dy - TOP); ctx.drawImage(IMG['rug' + P.x], 26, ry); const y = ry + 46, sweep = Math.floor(clock * 2.2) % 4;
   person(78, y, 'down', [0, 1, 0, 2][sweep]); cat(103, y - 25);
   if (sweep % 2) spark(sweep === 1 ? 104 : 66, y - 6, 1);
   const h = new Date().getHours();
   if (h >= 19 || h < 6) {                              // 밤에 켜면 밤 — 방은 스탠드만, 가게는 천장 불만 켜져 있다
     ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#8f8fc4'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
     if (P === PLACE[0]) for (const [r, a] of [[34, .07], [23, .08], [12, .12]]) { ctx.fillStyle = `rgba(255,196,96,${a})`; ctx.beginPath(); ctx.arc(68, 106 + dy, r, 0, 7); ctx.fill(); }
-    else for (const x of [32, 92, 152]) for (const [w, a] of [[46, .05], [30, .06], [14, .08]]) { ctx.fillStyle = `rgba(255,206,120,${a})`; ctx.fillRect(x - w / 2, 0, w, 168 + dy); }
+    else for (const x of [32, 92, 152]) for (const [w, a] of [[46, .05], [30, .06], [14, .08]]) { ctx.fillStyle = `rgba(255,206,120,${a})`; ctx.fillRect(x - w / 2, 48, w, 120 + dy); for (let j = 1; j < 9; j++) { ctx.fillStyle = `rgba(255,206,120,${a * j / 9})`; ctx.fillRect(x - w / 2, 12 + j * 4, w, 4); } }
     ctx.globalCompositeOperation = 'source-over';
   }
 }
 function drawPlay() {
-  ctx.drawImage(IMG['bg' + P.x], 0, OY - TOP); const won = state === 'end' && !left;
+  ctx.drawImage(IMG['bg' + P.x], 0, OY - TOP); melt(ctx, P, 'bg' + P.x, OY - TOP); const won = state === 'end' && !left;
   // 닦을수록 밝아진다: 남은 칸만큼 어둑하고, 다 닦으면 잠깐 환해진다
   if (gloom <= .05) dim(0);
   if (gloom > .05) { ctx.globalCompositeOperation = 'multiply'; const k = gloom / dusk * (P === PLACE[0] ? .42 : .30); dim(Math.round(k * 40) / 40); ctx.fillStyle = `rgb(${[92, 88, 128].map(v => Math.round(255 - (255 - v) * k)).join()})`; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
@@ -381,7 +402,7 @@ async function grab(k, n = 0) {
   } catch (e) { if (n > 1) throw e; await new Promise(ok => later(ok, 400)); return grab(k, n + 1); }
 }
 async function boot() {
-  $('bar').classList.toggle('hidden', !APP); fit(); addEventListener('resize', () => { fit(); if (document.querySelector('.floor')) scenery(view); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
+  $('bar').classList.toggle('hidden', !APP); fit(); addEventListener('resize', () => { fit(); if (document.querySelector('.floor')) scenery(view); else if (!$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
   const names = ['star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'mop', 'items', 'items_off', 'cat', 'digits', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`)];
   const json = (u) => fetch(u).then(r => r.json());
   const [, , s, q, n, more] = await Promise.all([document.fonts?.load("12px Galmuri11"), Promise.all([...new Set(names)].map(grab)), json('../stages/stages.json'), json('../stages/solutions.json'), json('../stages/items.json'), json(`stages.json${V}`)]);
