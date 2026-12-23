@@ -5,7 +5,7 @@ import * as Audio from '../js/audio.js';
 
 const W = 180, T = 29, N = 5, BX = 17, TOP = 60;   // BX·BY 는 배경의 나무 테두리 안쪽과 맞춘 값
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만, 긴 화면은 벽이 더 보인다
-const FW = 46, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
+const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
 const OBS = { books: 0, laundry: 1, plant: 2 };
 const ITEM = ['머그컵', '새 운동화', '장바구니'];
@@ -198,7 +198,7 @@ function tap(x, y) {
 async function boot() {
   fit(); addEventListener('resize', fit);
   const names = ['bg', 'girl', 'tiles', 'obs', 'cat', 'digits', 'items', 'items_off', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', 'btn_help', 'btn_undo', 'btn_redo'];
-  await Promise.all(names.map(n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = no; i.src = `assets/${n}.png`; })));
+  await Promise.all(names.map(n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = no; i.src = `assets/${n}.png?v=2`; })));
   stages = await (await fetch('stages.json')).json();
   initInput(cv, { onMove: (d) => { Audio.unlockAudio(); move(d); }, onTap: tap });
   load(0); help(true); requestAnimationFrame(loop);
