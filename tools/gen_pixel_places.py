@@ -203,8 +203,8 @@ WHT = ramp('#ffffff','#f1ece4','#d5cdc6','#94887f'); RED = ramp('#e8695a','#d252
 SUITS = {  # (소매, 몸통, 바지, 신발, 무늬), 배 색, 머리 모양
  'bear': ((BEAR,)*4 + ('',), '#f0d2a4', 'hood'), 'bunny': ((BUNNY,)*4 + ('',), '#ffffff', 'hood'), 'frog': ((FROG,)*4 + ('',), '#f3f6c8', 'hood'), 'dino': ((DINO,)*4 + ('',), '#fff0c0', 'hood'), 'tux': ((TUX,TUX,TUX,g.WHITE,''), '#fff9ec', 'hood'),
  'baker': ((WHT,WHT,g.DENIM,g.WHITE,'scarf'), None, 'hat'), 'barista': ((g.CREAM,BRW,INK,BRW,'apron'), None, 'hat'), 'fire': ((RED,RED,INK,INK,'uniform'), None, 'hat'), 'astro': ((SIL,SIL,SIL,SIL,'panel'), None, 'hat'), 'wizard': ((PUR,PUR,PUR,INK,'star'), None, 'hat')}
-def body(dr, f, k):
-    of, belly, _ = SUITS[k]; im = g.paint(g.BASE[dr][g.NB+1:] + g.LEGS[dr][f], dr, of, g.NB+1); y0 = g.NB+1; put = lambda x, y, c: im.putpixel((x+1, y-y0+1), hx(c))
+def body(dr, f, k, rows=None):
+    of, belly, _ = SUITS[k]; im = g.paint(rows or g.BASE[dr][g.NB+1:] + g.LEGS[dr][f], dr, of, g.NB+1); y0 = g.NB+1; put = lambda x, y, c: im.putpixel((x+1, y-y0+1), hx(c))
     if belly and dr == 'down':
         for y, a, b in ((22,8,11),(23,7,12),(24,7,12),(25,7,12),(26,7,12),(27,8,11)): [put(x, y, belly) for x in range(a, b+1)]
     if belly and dr == 'side': [put(x, y, belly) for y in range(21, 24) for x in range(12, 14)]
@@ -262,6 +262,37 @@ for k in SUITS:
     g.sheet(lambda im, dr, f, ox, top: dress(im, dr, f, ox, top, k), f'wear_{k}.png'); g.sheet(lambda im, dr, f, ox, top: suit_head(im, dr, k, ox, top), f'suit_{k}.png', True)
 for nm, base, pal in (('mint', 'twin', {'h':'#7cc8bc','H':'#4c968e','l':'#b8ece0','a':'#ffd866','A':'#e59a38'}), ('rose', 'bob', {'h':'#e88fa0','H':'#b85c74','l':'#ffc4cc'})):
     q = {**g.SKIN, **pal}; g.sheet(lambda im, dr, f, ox, top: im.alpha_composite(spr(g.head(dr, base)[0], pal=q), (ox, top)), f'hair_{nm}.png', True); g.sheet(lambda im, dr, f, ox, top: [im.alpha_composite(spr(z, pal=q), (max(0, ox+x), top+y)) for z, x, y in g.head(dr, base)[1]], f'hairb_{nm}.png', True)
+
+# ═══════════════════════ 만세! — 다 닦았을 때(두 장: 서서 / 폴짝) ═══════════════════════
+# joy_옷.png: 윗줄 몸, 아랫줄 팔(머리카락 앞에 겹친다) · joy_face.png: 웃는 눈과 입 · joy_cat.png: 작은 고양이
+JOY_BODY = ["......SSSSSSSS....","....pqqqppppqqp...","....pqqqqqqqqpP...",".....qqqqqqqqpP...",".....qqqqqqqqpP...",".....qqqqqqqppP...",".....pqqqqqpppP...",".....pqqqqppppP...",".....DDDDDDDDDD..."]
+JOY_LEG = [g.DLEG[0], [".....qpppkqppP....","....qpppP.pqppP...","...qpppP...pqppP..","...DDDD.....DDDD..","..PPPPD.....DPPPP.","..DDDD.......DDDD."]]
+JOY_ARM = [".ss.....","sss.....","ssS.....","DDD.....","qqpp....",".qqp....",".qqpp...","..qqpp..","..qqppp.","...qqppp","....qppp",".....ppP"]
+def joy_arm(arm, pat):
+    im = Image.new('RGBA', (10, 14))
+    for y, q in enumerate(JOY_ARM):
+        for x, c in enumerate(q):
+            if c != '.': im.putpixel((x+1, y+1), hx(arm['p'] if c == 'q' and ((pat == 'check' and (x//2 + y//2) % 2) or (pat == 'stripe' and y % 3 == 1)) else '#e0604e' if c == 'q' and pat == 'dot' and (x + y) % 5 == 0 else {**g.SKIN, **arm}[c]))
+    return g.ring(im)
+JX, JY = g.place('down')
+for k, of in [*g.OUTFITS, *((k, v[0]) for k, v in SUITS.items())]:
+    o = Image.new('RGBA', (g.FW*2, g.FH*2)); a = joy_arm(of[0], of[4])
+    for f in (0, 1):
+        rows = JOY_BODY + JOY_LEG[f]; o.alpha_composite(body('down', 0, k, rows) if k in SUITS else g.paint(rows, 'down', of, g.NB+1), (f*g.FW + JX, JY+g.NB+1))
+        o.alpha_composite(a, (f*g.FW + JX - 5, g.FH + JY + 10 - f)); o.alpha_composite(a.transpose(Image.FLIP_LEFT_RIGHT), (f*g.FW + JX + 15, g.FH + JY + 10 - f))
+    g.save(o, f'joy_{k}.png')
+o = Image.new('RGBA', (g.FW, g.FH)); put = lambda x, y, c: o.putpixel((JX+1+x, JY+1+y), hx(g.SKIN.get(c, c)))
+for x in (7, 13): [put(x+i, y, 's') for i in (0, 1) for y in (15, 16, 17)]; [put(x+i, y, 'k') for i, y in ((-1,15),(0,14),(1,14),(2,15))]
+for y, q in ((17, 'kkkk'), (18, 'kmmk'), (19, '.kk.')): [put(9+i, y, c) for i, c in enumerate(q) if c != '.']
+g.save(o, 'joy_face.png')
+JC_HEAD = ["..k.....",".kkk....",".kpkhhhh",".kpkkkkk","kkkkkkkw","kkyykkkw","kykkykww","kkkkkkwn",".kkkwwwe",".kkkwwee","..kkwwwn"]
+JC_BODY = [["...kkwww","..kkkwww","..kkkwww","..kkkwww","..kkkkww","..kkkkkk","..kkkkdk","..wwwkdk"], ["...kkwww","..kkkwww","..kkkwww","..kkkwww","..kkkkww",".kkkkkkk",".kkk.kkk",".ww....."]]
+JC_ARM = [".ww..","wwww.","wwwk.",".kkk.",".kkkk","..kkk","...kk"]; JC_TAIL = ["....ww","...kkw","kkkkk.","kkkk.."]
+o = Image.new('RGBA', (56, 26))
+for f in (0, 1):
+    a = spr(JC_ARM, pal=g.CATP); t = spr(JC_TAIL, pal=g.CATP); c = Image.new('RGBA', (28, 26)); c.alpha_composite(t, (19, 20-f))
+    c.alpha_composite(spr(JC_HEAD + JC_BODY[f], True, pal=g.CATP), (5, 4)); c.alpha_composite(a, (0, 12-f)); c.alpha_composite(a.transpose(Image.FLIP_LEFT_RIGHT), (21, 12-f)); o.alpha_composite(c, (28*f, 0))
+g.save(o, 'joy_cat.png')
 
 g.save(spr([".....xx.....",".x..xxxx..x.","xxxxxxxxxxxx",".xxxx..xxxx.",".xxx....xxx.","xxx......xxx","xxx......xxx",".xxx....xxx.",".xxxx..xxxx.","xxxxxxxxxxxx",".x..xxxx..x.",".....xx....."], outline=False, pal={**IP, 'x':'#6a3f30'}), 'ic_set.png')   # 설정 톱니
 

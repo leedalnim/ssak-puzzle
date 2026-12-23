@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=20';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=20';
+import * as Sfx from './sfx.js?v=21';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=21';
 
-const V = '?v=20', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=21', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -154,7 +154,7 @@ function win() {
     Sfx.clear(); const row = el('div', 'stars'), im = [0, 1, 2].map(() => { const i = pic('star_off', 14, 13, 2); row.append(i); return i; });
     // 받은 것은 한 상자에 같은 줄로: 그림 | 이름 | 결과. 코인은 상금까지 더한 합계 하나만
     const names = [...new Set([...got, ...(extra ? [extra.name] : [])])], line = (im, name, out, cls = '') => el('div', cls, el('i', '', im), el('span', '', name), el('b', '', out));
-    const body = [row, el('div', '', `${clockText(sec)}${s === 3 ? '  빠른 청소!' : ''}`), el('div', 'pair', girlPic(save.hair, save.wear, 0, 1.6), catPic(1.6))];
+    const body = [row, el('div', '', `${clockText(sec)}${s === 3 ? '  빠른 청소!' : ''}`), el('div', 'pair', joyGirl(), joyCat())];
     if (st.clear) body.push(el('div', '', st.clear)); else if (P.say) body.push(el('div', 'boss', el('b', '', P.who), P.say[(st.id * 3 + save.run) % P.say.length])); 
     body.push(el('div', 'got', line(pic('coin', 12, 11), '코인', `+${coins + cups.reduce((a, c) => a + c.prize, 0)}`, 'coin'),
       ...names.map(n => { const it = ITEMS.find(q => q.name === n); return line(middle(it), n, full(it) ? '완성!' : `${have(it)}/${it.need}`, full(it) ? 'fin' : ''); }), ...cups.map(c => line(pic('ic_cup', 16, 14, .8), c.name, '달성!', 'fin'))));
@@ -218,6 +218,15 @@ function girlPic(hair, wear, row = 0, k = 1, crop = [6, 0, 40, 45], mop = true) 
 }
 function layers(hair, wear, row, mop = true) { const m = mop ? ['mop'] : [], b = suit(wear) ? [`wear_${wear}`, `suit_${wear}`] : [`hairb_${hair}`, `wear_${wear}`, `hair_${hair}`]; return row === 1 ? [...m, ...b] : [...b, ...m]; }
 const catPic = (k = 1) => { const c = document.createElement('canvas'); c.width = 30; c.height = 28; c.getContext('2d').drawImage(IMG.cat, 0, 0, 30, 28, 0, 0, 30, 28); return sz(c, 30 * k, 28 * k); };
+/** 만세! 두 장(서서·폴짝)을 겹쳐 두고 번갈아 보여준다 */
+function joy(w, h, draw, cls = '') {
+  return el('div', `joy ${cls}`, ...[0, 1].map(f => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), f); return sz(c, w * 1.6, h * 1.6); }));
+}
+const joyGirl = () => joy(34, 44, (g, f) => {
+  const put = (n, x = 0, y = 0) => g.drawImage(IMG[n], x + 7, y, 34, 44, 0, 0, 34, 44), b = `joy_${save.wear}`, s = suit(save.wear);
+  if (!s) put(`hairb_${save.hair}`); put(b, f * FW); put(s ? `suit_${save.wear}` : `hair_${save.hair}`); put('joy_face'); put(b, f * FW, FH);
+});
+const joyCat = () => joy(28, 26, (g, f) => g.drawImage(IMG.joy_cat, f * 28, 0, 28, 26, 0, 0, 28, 26), 'late');
 const catSay = (t) => el('div', 'pair', catPic(1.4), el('div', 'say', t));
 
 function popup(title, body, row) {
@@ -455,7 +464,7 @@ async function grab(k, n = 0) {
 }
 async function boot() {
   $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
-  const names = ['star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'mop', 'items', 'items_off', 'cat', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`)];
+  const names = ['star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'mop', 'items', 'items_off', 'cat', 'joy_cat', 'joy_face', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.flatMap(w => [`wear_${w.k}`, `joy_${w.k}`]), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`)];
   const json = (u) => fetch(u).then(r => r.json());
   const [, , s, q, n, more] = await Promise.all([document.fonts?.load("12px Galmuri11"), Promise.all([...new Set(names)].map(grab)), json('../stages/stages.json'), json('../stages/solutions.json'), json('../stages/items.json'), json(`stages.json${V}`)]);
   stages = [...s, ...more]; sols = q; ITEMS.forEach(i => { i.need = n[i.name] || i.need; }); backup(); if (gifts().length) store();
