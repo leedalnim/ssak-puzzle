@@ -2,7 +2,7 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..'), out = process.argv[2], sols = JSON.parse(fs.readFileSync(root + '/stages/solutions.json'));
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); try { r.setHeader('content-type', mime[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f)); } catch { r.statusCode = 404; r.end(); } }).listen(0);
 const url = `http://localhost:${srv.address().port}/pixel/`, b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }); let bad = 0;
 const check = (n, ok, x = '') => { if (!ok) bad++; console.log(ok ? '✓' : '✗', n, ok ? '' : x); };

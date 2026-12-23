@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=12';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies } from './data.js?v=12';
+import * as Sfx from './sfx.js?v=13';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies } from './data.js?v=13';
 
-const V = '?v=12', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=13', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -16,7 +16,7 @@ const el = (tag, cls = '', ...kids) => { const e = document.createElement(tag); 
 const btn = (text, fn, cls = '') => { const b = el('button', `btn ${cls}`, text); b.type = 'button'; b.onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; return b; };
 const later = (fn, ms) => setTimeout(fn, ms);
 const cv = $('game'), ctx = cv.getContext('2d'), IMG = {};
-let H = 390, OY = 0, BY = 176, stages = [], sols = {}, cur = 0, st, dur, wall, hero, trail, undo, left, timeLeft, elapsed, state = 'title';
+let lift = 0, H = 390, OY = 0, BY = 176, stages = [], sols = {}, cur = 0, st, dur, wall, hero, trail, undo, left, timeLeft, elapsed, state = 'title';
 let items = [], fx = [], wipes = [], guide = null, last = 0, clock = 0, scene = 'title';
 
 function fit() {
@@ -25,6 +25,7 @@ function fit() {
   H = Math.max(MIN_H, Math.min(MAX_H, Math.round(W * vh / w))); OY = H - 390; BY = 176 + OY;
   cv.width = W; cv.height = H; cv.style.width = `${w}px`; cv.style.height = `${w * H / W}px`;
   document.documentElement.style.setProperty('--px', `${w / W}px`);
+  lift = Math.min(8, Math.round((parseFloat(getComputedStyle($('safe')).paddingBottom) || 0) * .4 / (w / W)));   // 홈 화면 앱: 아이폰 아래쪽 막대를 피한다
 }
 
 // ═════════════════════════════ 게임 규칙 ═════════════════════════════
@@ -238,7 +239,7 @@ function cupPage() {
 
 // ═════════════════════════════ 그리기 ═════════════════════════════
 const BTN = [{ k: 'btn_hint', x: 9, w: 34, f: useHint, n: () => save.bag.hint }, { k: 'btn_undo', x: 48, w: 46, f: back }, { k: 'btn_redo', x: 99, w: 28, f: () => { Sfx.tap(); load(cur); } }, { k: 'btn_time', x: 132, w: 34, f: useTime, n: () => save.bag.time }];
-const btnY = () => H - 38;
+const btnY = () => H - 38 - lift;
 function num(s, cx, y) { let x = Math.round(cx - (s.length * 7 - 1) / 2); for (const c of s) { ctx.drawImage(IMG.digits, '0123456789:'.indexOf(c) * 6, 0, 6, 10, x, y, 6, 10); x += 7; } }
 const tile = (lv, x, y) => ctx.drawImage(IMG.tiles, lv * T, 0, T, T, BX + x * T, BY + y * T, T, T);
 /** 닦이는 순간 — 이전 얼룩이 점묘(디더) 무늬로 흩어지며 사라진다 */
