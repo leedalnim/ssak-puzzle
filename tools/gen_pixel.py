@@ -333,6 +333,14 @@ im.alpha_composite(spr(["r.g.y","r.g.y","aaaaa","aaaaA",".aaA."]),(163,99))
 im.alpha_composite(mug,(122,98)) if False else None
 B(131,122,19,14,'g','L','G');B(129,133,23,7,'g','L','G');R(133,140,2,8,OL);R(146,140,2,8,OL)
 room = im.copy()
+def bare(x0, y0, w, h):                               # 메인에서는 로고 뒤가 깔끔하게 — 벽지만 다시 바른다
+    keep = im.copy(); R(x0,y0,w,h,'#f6e2ba')
+    for x in range(4,W,12): R(x,y0,4,h,'#f1d8aa')
+    for y in range(38,120,18):
+        for x in range(6+(y//18%2)*12,W,24):
+            if y0 <= y-1 and y+2 < y0+h: R(x,y,1,1,'#dcae84'); R(x-1,y+1,3,1,'#dcae84'); R(x,y+2,1,1,'#dcae84')
+    p = im.crop((x0,y0,x0+w,y0+h)); im.paste(keep, (0,0)); im.paste(p, (x0,y0))
+bare(12, 36, 30, 40); bare(126, 36, 52, 36)
 R(26,186,128,54,OL); R(27,187,126,52,'#8fb07c'); R(30,190,120,46,'#f3e4c0'); R(32,192,116,42,'#a9c592')
 for x in range(26,154,4): R(x,181,2,5,'#f3e4c0'); R(x,240,2,5,'#d8c49a')
 for y in range(196,230,12):
