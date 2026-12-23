@@ -67,30 +67,21 @@ def draw_cat(blink=False, tail=True):
     o.alpha_composite(spr(CAT_HEAD + CAT_BODY, True, extra=ex, pal=CATP), (0, 1)); return o
 o = Image.new('RGBA', (CW*2, CH)); o.alpha_composite(draw_cat(), (0, 0)); o.alpha_composite(draw_cat(True), (CW, 0)); o.save(OUT + 'cat.png')
 def wizard():
-    """모자는 귀 사이로 눌러 쓰고, 망토를 두르고, 앞발로 지팡이를 쥔다."""
+    """모자는 귀 사이로 눌러 쓰고, 망토를 두른다."""
     P = {**CATP, 'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','t':'#c58a4c','T':'#8a5630','s':'#fff6cc'}
-    o = Image.new('RGBA', (46, 44)); ox, oy = 2, 16
-    o.alpha_composite(draw_cat(tail=False), (ox, oy))
+    o = Image.new('RGBA', (34, 44)); ox, oy = 2, 16
+    o.alpha_composite(draw_cat(), (ox, oy))
     # 망토(어깨를 감싸고 옆으로 퍼진다) + 별 단추
     cape = spr(["....vvvvvvvvvv....","..vvlvvvvvvvvlvv..",".vvlvvV....Vvvlvv.",".vvvvV......Vvvvv.","vvvvV........Vvvvv","vvvvV........Vvvvv","vvvV..........Vvvv","VVV............VVV"], pal=P)
     o.alpha_composite(cape, (ox+1, oy+15)); o.alpha_composite(spr([".g.","gsg",".G."], pal=P), (ox+9, oy+15))
-    # 지팡이 → 그 위에 쥔 앞발
-    q = o.load()
-    line = [(ox+24+k//3, oy+22-k) for k in range(17)]
-    for x, y in line:
-        for i in (-1, 2): q[x+i, y] = hx(OL)
-    for x, y in line: q[x, y] = hx(P['t']); q[x+1, y] = hx(P['T'])
-    for i in range(-1, 3): q[line[0][0]+i, line[0][1]+1] = hx(OL)
-    o.alpha_composite(spr(["...g...","..gsg..","gggsggg",".ggggG.",".ggGgg.",".G...G."], pal=P), (line[-1][0]-3, line[-1][1]-6))
-    o.alpha_composite(spr(["..kk.","kkkww","kkwww",".kwwW"], pal=P), (ox+19, oy+15))
     # 모자 — 끝이 살짝 꺾이고, 챙이 이마를 덮는다
     hat = spr(["..........vvv...","........vvvvVV..",".......vlvv..V..","......vlvvv.....","......vlvvvv....",".....vlvvgvv....",".....vlvgsgv....","....vlvvvgvvV...","....vlvvvvvvV...","...vlvvvvvvvVV..","...GggggggggGG..",".vlvvvvvvvvvvvV.","VVVVVVVVVVVVVVVV"], pal=P)
     o.alpha_composite(hat, (ox+2, oy-9))
     ear = spr(["..kk.",".kkkk",".kppk",".kppk",".kppk"], pal=P)             # 귀는 챙 앞으로 쏙 나온다
     o.alpha_composite(ear, (ox-1, oy-1)); o.alpha_composite(ear.transpose(Image.FLIP_LEFT_RIGHT), (ox+16, oy-1))
-    for x, y, r in ((40, 25, 1), (33, 5, 1), (44, 15, 0)):
+    for x, y, r in ((29, 11, 1), (3, 7, 1), (31, 20, 0)):
         for a in range(-r, r+1): 
-            if 0 <= x+a < 46: q = o.load(); q[x+a, y] = hx('#fff3b8'); q[x, y+a] = hx('#fff3b8')
+            if 0 <= x+a < 34: q = o.load(); q[x+a, y] = hx('#fff3b8'); q[x, y+a] = hx('#fff3b8')
     return o
 WIZ = wizard(); WIZ.save(OUT + 'wizard.png')
 

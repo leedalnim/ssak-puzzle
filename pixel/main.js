@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=7';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies } from './data.js?v=7';
+import * as Sfx from './sfx.js?v=9';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies } from './data.js?v=9';
 
-const V = '?v=7', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=9', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -195,7 +195,7 @@ let look = {};
 function shop(tab) {
   const b = page('고양이 상점'); look = { hair: save.hair, wear: save.wear };
   for (const [k, n] of [['hair', '헤어'], ['wear', '옷'], ['tool', '도구']]) { const t = el('button', `tab ${k === tab ? 'gold' : 'slot'}`, n); t.type = 'button'; t.onclick = () => { Sfx.tap(); shop(k); }; $('pTabs').append(t); }
-  const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 46, 44, 1.15), say);
+  const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 34, 44, 1.15), say);
   const mirror = el('div', 'fit'), g = el('div', 'g3'); if (tab !== 'tool') b.append(mirror); b.append(g);
   const show = () => mirror.replaceChildren(...[0, 2, 1].map(r => girlPic(look.hair, look.wear, r, H > 350 ? 1.25 : 1.1)));
   foot(tab === 'tool' ? '막힐 때 쓰면 좋다냥.\n코인은 판을 깨면 모인다냥!' : '눌러서 입어보라냥.\n마음에 들면 데려가라냥!'); show();
