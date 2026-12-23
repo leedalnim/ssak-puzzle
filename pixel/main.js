@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=18';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=18';
+import * as Sfx from './sfx.js?v=19';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=19';
 
-const V = '?v=18', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=19', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -153,10 +153,11 @@ function win() {
   later(() => {
     Sfx.clear(); const row = el('div', 'stars'), im = [0, 1, 2].map(() => { const i = pic('star_off', 14, 13, 2); row.append(i); return i; });
     const names = [...new Set([...got, ...(extra ? [extra.name] : [])])], rew = el('div', 'rew');
-    names.forEach(n => { const it = ITEMS.find(q => q.name === n); rew.append(el('div', `cell ${full(it) ? 'gold' : 'slot'}`, thing(it, 1.5), el('span', '', full(it) ? '완성!' : `조각 ${have(it)}/${it.need}`))); });
+    names.forEach(n => { const it = ITEMS.find(q => q.name === n); rew.append(el('div', `cell ${full(it) ? 'gold' : 'slot'}`, thing(it), el('span', '', full(it) ? '완성!' : `조각 ${have(it)}/${it.need}`))); });
     const body = [row, el('div', '', `${clockText(sec)}${s === 3 ? '  빠른 청소!' : ''}`), el('div', 'pair', girlPic(save.hair, save.wear, 0, 1.6), catPic(1.6))];
-    if (st.clear) body.push(el('div', '', st.clear)); else if (P.say) body.push(el('div', 'boss', el('b', '', P.who), P.say[(st.id * 3 + save.run) % P.say.length])); if (names.length) body.push(rew);
-    body.push(el('div', 'line', pic('coin', 12, 11), `+${coins}`, ...cups.flatMap(c => ['·', pic('ic_cup', 16, 14, .8), `${c.name} +${c.prize}`])));
+    if (st.clear) body.push(el('div', '', st.clear)); else if (P.say) body.push(el('div', 'boss', el('b', '', P.who), P.say[(st.id * 3 + save.run) % P.say.length])); 
+    body.push(el('div', 'earn', pic('coin', 12, 11, 2), el('b', '', `+${coins}`))); if (names.length) body.push(rew);
+    cups.forEach(c => body.push(el('div', 'cell gold prize', pic('ic_cup', 16, 14), el('span', '', el('b', '', '도전과제 달성!'), c.name), el('span', 'plus', pic('coin', 12, 11), `+${c.prize}`))));
     wears.forEach(w => body.push(el('div', 'line gift', girlPic(save.hair, w.k, 0, .8, [8, 0, 32, 45], false), `${P.name} 완주 선물!\n${josa(w.name, '을', '를')} 받았어요`)));
     const lastOne = cur === stages.length - 1, leave = !lastOne && areaOf(st.id + 1) !== area;
     popup('반짝반짝!', body, [lastOne ? btn('상점 가기', () => { goTitle(); shop('doll'); }, 'gold', 'shop') : btn(leave ? josa(PLACE[area + 1].name, '으로', '로') : '다음 판', () => start(cur + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), btn('메인', goTitle, '', 'home')]);
