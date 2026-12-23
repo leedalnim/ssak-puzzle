@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """도트 버전(/pixel) 그림을 전부 코드로 찍는다 — 가로 180px 원본 해상도, 확대는 브라우저가 한다.
 
-    python3 tools/gen_pixel.py     # → pixel/assets/*.png, pixel/stages.json
+    python3 tools/gen_pixel.py     # → pixel/assets/*.png
 """
-import json, math, os, random, sys
+import math, os, random
 from PIL import Image, ImageDraw
-sys.path.insert(0, os.path.dirname(__file__))
-from gen_studio20 import build, replay_ok, item_spots
 
 OUT = 'pixel/assets/'
 os.makedirs(OUT, exist_ok=True)
 random.seed(5)
-W, H, TOP = 180, 450, 60      # 배경은 390 기준 화면 위로 60줄 더 그려 둔다(긴 폰에서 벽이 이어지게)
+W, H, TOP = 180, 500, 110     # 배경은 390 기준 화면 위로 110줄 더 그려 둔다(긴 폰에서 벽이 이어지게)
 # 스프라이트 글자 → 색
 C={'h':'#8a5238','H':'#5f3530','l':'#b67748','s':'#ffd9b0','S':'#eaa983','e':'#3a2230','w':'#fff8e6','W':'#d9c5b4','b':'#f59a80','g':'#6f9a5c','G':'#4a7050','L':'#93ba70','c':'#fff0d2','C':'#dfc09c','m':'#c4524c','o':'#f0a840','k':'#45404e','K':'#2f2a3a','d':'#605a68','p':'#e8958a','y':'#f5cb4e','n':'#dd7a74','t':'#b8783f','T':'#8a5430','u':'#e0a862','a':'#7fb0b0','A':'#54838c','r':'#d5785a','R':'#a44f4a','v':'#c9e3df','x':'#6a4632','X':'#c9955c'}
 OL = '#3b2430'                # 외곽선(검정 대신 짙은 자주)
@@ -33,29 +31,6 @@ def spr(rows,mir=False,outline=True,extra=None,pal=None):
 
 # ─────────────── 주인공: 정면·뒤·옆 × (서기·걷기2) ───────────────
 # 기획 노션의 잠옷 캐릭터 시트를 밑그림으로, 7.5px 격자에 맞춰 다시 찍었다.
-# 옷·머리·소품 색 묶음. q p P D = 옷(밝음→윤곽), a A = 머리끈, t T = 자루 손잡이, x = 가슴 무늬
-SKIN = {'s':'#ffdcb4','S':'#eda57c','b':'#f59a86','m':'#c9604e','k':'#2b1c28','w':'#fdfaf2','W':'#cdc3bd','g':'#93898c'}
-LOOKS = {
- 'sage':  ({'h':'#7a4836','H':'#52302c','l':'#ad7452','q':'#e6f0cf','p':'#b3cf94','P':'#86ae6e','D':'#48704e','a':'#ffd866','A':'#e59a38','t':'#e3a75e','T':'#a86a3c','x':'#86ae6e'}, 'check'),
- 'sky':   ({'h':'#5a4240','H':'#3c2b34','l':'#8a6a5e','q':'#e4f0f8','p':'#a9cbe6','P':'#7aa6d0','D':'#41648f','a':'#ff9f7a','A':'#d9614f','t':'#f3c65a','T':'#c48a35','x':'#7aa6d0'}, 'stripe'),
- 'lilac': ({'h':'#8a4a34','H':'#5c2f2c','l':'#c27a4e','q':'#ece2f6','p':'#c6b0e2','P':'#a085c8','D':'#634b8c','a':'#a8dcc0','A':'#5fa58a','t':'#a8dcc0','T':'#5fa58a','x':'#ffd866'}, 'star'),
- 'coral': ({'h':'#4c3c48','H':'#33283a','l':'#7c6470','q':'#fff0dc','p':'#f6c9a0','P':'#e58a62','D':'#a84c40','a':'#7fc0b8','A':'#437f86','t':'#7fc0b8','T':'#437f86','x':'#e0604e'}, 'dot'),
-}
-LOOK = os.environ.get('LOOK', 'sage')
-GP = {**SKIN, **LOOKS[LOOK][0]}
-def dress(rows):
-    """머리끈 색을 나누고, 옷의 가장 밝은 면에 무늬를 넣는다."""
-    kind, out = LOOKS[LOOK][1], []
-    for y, r in enumerate(rows):
-        r = list(r)
-        for x, c in enumerate(r):
-            if y < 6 and c in 'pP': r[x] = 'aA'['pP'.index(c)]
-            elif y >= 19 and c == 'q':
-                if kind == 'check' and (x//2 + y//2) % 2: r[x] = 'p'
-                if kind == 'stripe' and y % 3 == 1: r[x] = 'p'
-                if kind == 'dot' and y % 3 == 0 and (x + y) % 4 == 1: r[x] = 'x'
-        out.append(''.join(r))
-    return out
 DOWN = ["......hhhh........",".....hllhhH.......",".....hhhhhH.......",".....HHHppP.......","......pppP........","......hhhhhhhh....","....hhhhhhhhhhh...","...hhhhhhhhhhhhh..","..hhhllhhhllhhhh..",
         "..hhlllhhlllhhlhh.",".hhhhhhHhhhhhhhhh.",".hhhHhhHhhhHhshhh.",".hhHhhHHhhHssssHh.",".hhHHhHHssssssssH.",".HHHHHsssssssssHH.",".ssHHsskksssskksH.",".sSsHsskksssskksH.",".sSsHsskksssskks..",
         "..ssssbbssmmssbb..","....sssssssssss...","......SSSSSSSS....","...pqqqppppqqpp...","..pqqDqqqqqqqpDp..","..pqqDqqqqqqqpDpp.","..pppDqqqqqqppDpp.","..pppDqqqqqqppDpp.","..ppPDqqqqqqppDpP.","..ssSDpqqqqpppDsS.",
@@ -75,30 +50,6 @@ SIDE = ["..hhhh..............",".hllhhH.............","hhhhhHpP............","hh
 SLEG = [[".....qqpppppPP......",".....qpppppPPP......",".....ppppppPPP......",".....DDDDDDDDD......",".....PPPPPPPPPP.....",".....DDDDDDDDDD....."],
         [".....qqpppqppPP.....","....qqpppPDqppPP....","...qpppP...DpppPP...","...DDDDD....DDDDD...","...PPPPPP...PPPPPP..","...DDDDDD...DDDDDD.."],
         [".....qqpppppPP......","......qppppPPP......",".....DDDDDpppP......",".....PPPPPDDDDD.....","......DDD.PPPPPP....","..........DDDDDD...."]]
-PAD = ["..wwwwwwwwwwww..",".wwwWwwwwWwwwww.","wwWwwwwWwwwwWwWw","WWWWgWWWWWgWWWWW"]
-FW, FH, AX, AY = 50, 46, 23, 43
-def pole(im, x0, y0, x1, y1):
-    """은색 자루 + 색 손잡이(위쪽 5칸)."""
-    n = max(abs(x1-x0), abs(y1-y0)); L = [(round(x0+(x1-x0)*k/n), round(y0+(y1-y0)*k/n)) for k in range(n+1)]; q = im.load()
-    for x, y in L:
-        for i in (-1, 2): q[x+i, y] = hx(OL)
-    for k, (x, y) in enumerate(L): a, b = ('t', 'T') if k < 5 else ('W', 'g'); q[x, y] = hx(GP[a]); q[x+1, y] = hx(GP[b])
-    q[L[0][0], L[0][1]-1] = q[L[0][0]+1, L[0][1]-1] = hx(OL)
-def girl(dr, f):
-    im = Image.new('RGBA', (FW, FH)); pad = spr(PAD, pal=GP); py = AY - 5
-    rows = {'down': DOWN, 'up': UP, 'side': SIDE}[dr] + {'down': DLEG, 'up': ULEG, 'side': SLEG}[dr][f]
-    rows = dress(rows); star = [(9,24),(8,25),(9,25),(10,25),(9,26)] if LOOKS[LOOK][1] == 'star' and dr == 'down' else []
-    b = spr(rows, pal=GP, extra=[(x, y, 'x') for x, y in star]); ox, top = AX - b.width//2, AY - b.height + 1; hand = lambda x, y: im.alpha_composite(spr(["sss", "ssS"], pal=GP), (x, y))
-    if dr == 'up':                                     # 걸레가 몸 앞(=화면 뒤쪽)이라 먼저 그린다
-        px = ox + (13, 16, 9)[f]; im.alpha_composite(pad, (px, py)); pole(im, ox+21, top+22, px+9, py); im.alpha_composite(b, (ox, top)); return im
-    if dr == 'down':
-        im.alpha_composite(b, (ox, top)); px = ox + (9, 13, 2)[f]; im.alpha_composite(pad, (px, py)); pole(im, ox+20, top+16, px+8, py); hand(ox+15, top+26); return im
-    im.alpha_composite(b, (ox, top)); px = ox + (14, 17, 12)[f]; im.alpha_composite(pad, (min(FW-18, px), py)); pole(im, ox+21, top+18, min(FW-18, px)+7, py); hand(ox+16, top+24); return im
-sheet = Image.new('RGBA', (FW*3, FH*3))
-for r, dr in enumerate(('down', 'up', 'side')):
-    for f in range(3): sheet.alpha_composite(girl(dr, f), (f*FW, r*FH))
-sheet.save(OUT + 'girl.png')
-
 # ─────────────── 고양이 · 물건 ───────────────
 cat=["..k......",".kkk.....",".kpkk....",".kppkkkkk",".kkkkkkkw","kkkkkkkkw","kkkyykkww","kkkykkkww","kkkykkwww","kkkkkwwwn",".kkkwwwww","..kkwwwww","...kkwwww","..kkkkwww",".kkkkkwww",".kkkkkkww",".kkkkkkkw",".kkkkkkkk",".kkwwwkkk","..kwwwkkk"]
 cx=[(4,6,'w'),(13,6,'w'),(4,7,'K'),(13,7,'K'),(4,8,'K'),(13,8,'K'),(3,7,'y'),(14,7,'y'),(3,8,'y'),(14,8,'y'),(6,10,'e'),(11,10,'e'),(7,11,'e'),(10,11,'e'),(8,10,'e'),(9,10,'e')]
@@ -109,33 +60,198 @@ blink = Image.new('RGBA', (28, 24)); blink.alpha_composite(tl, (16, 12))
 _bx = [e for e in cx if e[1] >= 10] + [(x, y, 'k') for x in (3,4,13,14) for y in (6,8)] + [(x, 7, 'e') for x in (3,4,13,14)]
 blink.alpha_composite(spr(cat, True, extra=_bx), (0, 1))
 o = Image.new('RGBA', (56, 24)); o.alpha_composite(cat_s, (0, 0)); o.alpha_composite(blink, (28, 0)); o.save(OUT + 'cat.png')
-mug=spr(["..cc....","ccccccc.","CCCCCCC.","ggggggLL","gLggggG.G"[:8],"gLggggGG","gLggggG.",".ggggG..",".CCCCC.."])
-shoe=spr(["..xx..........","..xxww........","..wwwoww......","..wwwwowwww...","..wwwwwwwwww..","..uxxuuuuuuu..".replace("x","u"),"......xx......","......xxww....","......wwwoww..","......wwwwowww","......wwwwwwww","......uuuuuuuu"])
-bask=spr(["...tttt...","..t....t..",".t......t.","uuuuuuuuuu","XtXtXtXtXt","tXtXtXtXtX",".XtXtXtXt.",".tXtXtXtX.","..TTTTTT.."])
-books=spr([".rrrrrrrrrrr.","rrrrrrrrrrrrR","RcccccccccccR","ggggggggggggG","GcccccccccccG",".aaaaaaaaaaaA",".AccccccccccA","ooooooooooot.","tcccccccccct.","tttttttttttt."])
-laun=spr(["....gggLg.....","..cgLggggaa...",".ccccgggaaaaa.","uuuuuuuuuuuuuu","XtXtXtXtXtXtXt","tXtXtXtXtXtXtX","XtXtXtXtXtXtXt",".XtXtXtXtXtXt.",".tXtXtXtXtXtX.",".XtXtXtXtXtXt.","..TTTTTTTTTT.."])
-plant=spr(["......gg......","..gg.gLLg.gg..",".gLLggLgggLLg.",".gLgggLggLLgg.","..ggLgGgGLgg..","gg.ggLGGggg.gg","gLLggGGGgggLLg",".gggLgGGgLggg.","...gg.GG.gg...","..uuuuuuuuuu..","..cccccccccC..","...ccccccCC...","...ccccccCC...","....ccccCC...."])
-def strip(ims, w, h, name):
-    o = Image.new('RGBA', (w*len(ims), h))
-    for i, s in enumerate(ims): o.alpha_composite(s, (i*w + (w-s.width)//2, h-s.height))
-    o.save(OUT + name)
-strip([books, laun, plant], 24, 24, 'obs.png'); strip([mug, shoe, bask], 18, 16, 'items.png')
-# 아직 못 주운 물건은 회색 — iOS 사파리는 canvas filter 를 지원하지 않아 그림으로 넣어 둔다
-def gray(s):
-    t = s.copy(); q = t.load()
-    for y in range(t.height):
-        for x in range(t.width):
-            if q[x, y][3]: v = sum(q[x, y][:3])/3*.5 + 96; q[x, y] = (int(v*1.03), int(v*.95), int(v*.86), 255)
-    return t
-strip([gray(mug), gray(shoe), gray(bask)], 18, 16, 'items_off.png')
 
-# ─────────────── 자취방 배경 ───────────────
+# ─────────────── 공용 그리기 ───────────────
 base = Image.new('RGBA', (W, H)); im = Image.new('RGBA', (W, 390), hx('#f0d6a8')); d = ImageDraw.Draw(im)
 def R(x,y,w,h,c): d.rectangle([x,y,x+w-1,y+h-1], fill=hx(c) if c[0]=='#' else hx(C[c]))
 def B(x,y,w,h,c,hi=None,lo=None):
     R(x,y,w,h,OL); R(x+1,y+1,w-2,h-2,c)
     if hi: R(x+1,y+1,w-2,1,hi)
     if lo: R(x+1,y+h-2,w-2,1,lo)
+
+# ─────────────── 헤어 × 옷을 따로 찍어 게임에서 겹친다(상점에서 갈아입기) ───────────────
+SKIN = {'s':'#ffdcb4','S':'#eda57c','b':'#f59a86','m':'#c9604e','k':'#2b1c28','w':'#fdfaf2','W':'#cdc3bd','g':'#93898c','t':'#e3a75e','T':'#a86a3c'}
+def ramp(q, p, P, D): return {'q':q, 'p':p, 'P':P, 'D':D}
+GREEN = ramp('#e6f0cf','#b3cf94','#86ae6e','#48704e'); SKY = ramp('#e4f0f8','#a9cbe6','#7aa6d0','#41648f'); LILAC = ramp('#ece2f6','#c6b0e2','#a085c8','#634b8c')
+CORAL = ramp('#fff0dc','#f6c9a0','#e58a62','#a84c40'); CREAM = ramp('#fffaf0','#f4e4c8','#d8bf9c','#8d6a54'); DENIM = ramp('#7f9fc8','#6686b4','#4d6b9c','#304468')
+JADE = ramp('#58ae7c','#409468','#2f7a56','#1f5040'); COAL = ramp('#5e5a6c','#4b4758','#3b3746','#262331'); WHITE = {'P':'#f4eee6','D':'#a89a98'}
+# (소매, 몸통, 바지, 신발, 무늬)
+OUTFITS = [('check',(GREEN,GREEN,GREEN,GREEN,'check')), ('stripe',(SKY,SKY,SKY,SKY,'stripe')), ('star',(LILAC,LILAC,LILAC,LILAC,'star')), ('dot',(CORAL,CORAL,CORAL,CORAL,'dot')),
+           ('overall',(CREAM,DENIM,DENIM,WHITE,'bib')), ('uniform',(JADE,JADE,COAL,WHITE,'uniform'))]
+BROWN = {'h':'#7a4836','H':'#52302c','l':'#ad7452'}
+HAIRS = [('bun',{**BROWN,'a':'#ffd866','A':'#e59a38'}), ('bob',{'h':'#4f4048','H':'#352a36','l':'#80686c'}), ('twin',{'h':'#c4703c','H':'#8a4630','l':'#eaa463','a':'#8fd0b0','A':'#4f9a80'}),
+         ('long',{'h':'#e2b04e','H':'#a8743a','l':'#fbdc88','a':'#ef8f9c','A':'#b8566c'}), ('cap',{**BROWN,'a':'#4fae6c','A':'#2c7450','w':'#fff9ea','y':'#ffd23e'})]
+NB = 19                                                # 이 줄부터 몸
+def paint(rows, dr, outfit, y0):
+    """몸 줄을 부위별 색으로 칠한다."""
+    arm, torso, leg, shoe, pat = outfit; w = max(map(len, rows)); im = Image.new('RGBA', (w+2, len(rows)+2)); n = len(rows)
+    for j, r in enumerate(rows):
+        y = j + y0
+        for x, c in enumerate(r):
+            if c == '.': continue
+            legs = j >= n-6; feet = j >= n-2 or (legs and j >= n-4 and c in 'PD' and pat != 'x' and r.count('D') >= 5 and False)
+            if dr == 'side': sl = y <= 24
+            elif dr == 'down': sl = x < 5 or x > 13
+            else: sl = x < 4 or x > 15
+            src = shoe if feet and c in 'PD' else leg if legs or (dr == 'side' and y >= 26) else arm if sl else torso
+            col = src.get(c) or SKIN.get(c) or GREEN.get(c)
+            if c == 'q' and not legs:
+                if pat == 'check' and (x//2 + y//2) % 2: col = arm['p']
+                if pat == 'stripe' and y % 3 == 1: col = arm['p']
+                if pat == 'dot' and y % 3 == 0 and (x+y) % 4 == 1: col = '#e0604e'
+            if pat == 'bib' and not legs and c in 'qpP' and y <= (22 if dr != 'side' else 21) and not sl: col = DENIM['p'] if x in ((7, 12) if dr == 'down' else (6, 13)) else CREAM['q' if c == 'q' else 'p']
+            if pat == 'bib' and dr == 'side' and c in 'qpP' and 21 <= y <= 25 and x > 10: col = DENIM['q' if c == 'q' else 'p']
+            if pat == 'uniform' and not legs and c in 'qpP':
+                if y == 24 and not (dr == 'side' and x < 5): col = '#fff6dc'
+                if y == 25 and dr != 'side': col = '#f0b840'
+                if y == 21 and dr == 'down' and x in (8, 9, 10): col = '#fff6dc'
+            im.putpixel((x+1, j+1), hx(col))
+    if pat == 'star':
+        for x, y in {'down':[(9,24),(8,25),(9,25),(10,25),(9,26)], 'up':[(9,24),(10,24),(8,25),(9,25),(10,25),(11,25),(9,26),(10,26)], 'side':[]}[dr]: im.putpixel((x+1, y-y0+1), hx('#ffd866'))
+    if pat == 'bib' and dr == 'down':
+        for x in (7, 12): im.putpixel((x+1, 23-y0+1), hx('#ffd866'))
+    return ring(im)
+def ring(im):
+    a = im.copy(); P = a.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if not P[x, y][3] and any(0 <= x+i < im.width and 0 <= y+j < im.height and P[x+i, y+j][3] for i, j in ((1,0),(-1,0),(0,1),(0,-1))): im.putpixel((x, y), hx(OL))
+    return im
+def sub(r, x, s): return r[:x] + s + r[x+len(s):]
+def head(dr, style):
+    """머리 모양별 (앞 그림 줄, 몸 뒤에 깔리는 그림 [(줄, x, y)])"""
+    r = [q for q in {'down':DOWN,'up':UP,'side':SIDE}[dr][:NB+1]]
+    cut = {'down':5, 'up':6, 'side':0}[dr]
+    for y in range(6):
+        r[y] = ''.join('aA'['pP'.index(c)] if c in 'pP' else c for c in r[y])
+    if style == 'bun': return r, []
+    # 똥머리를 지운다
+    if dr == 'side': 
+        for y in range(6): r[y] = '.'*8 + r[y][8:] if y >= 3 else '.'*20
+    else:
+        for y in range(cut): r[y] = '.'*len(r[y])
+    if dr == 'up': r[6] = '......hhhhhhhh......'
+    if style in ('bob', 'long'):
+        if dr == 'down':
+            for y, s in ((14,'HHHHHH'),(15,'hhHHH'),(16,'hhHHH'),(17,'hhHHH'),(18,'hhHH')): r[y] = sub(r[y], 1, s[:5] if y > 13 else s)
+            for y in (15,16,17,18): r[y] = sub(r[y], 15, 'Hhh')
+            r[19] = sub(sub(r[19], 1, 'HHH'), 15, 'HH')
+        elif dr == 'up':
+            for y in range(12, 18): r[y] = '.' + 'h'*18 + '.'
+            r[18] = '.HHHHHhhhhhhhhHHHHH.'; r[19] = '..HHHHHHHHHHHHHHHH..'
+        else:
+            for y in range(11, 16): r[y] = sub(r[y], 3, 'hhhhhHhH'[:8])
+            r[16] = '...hhhhHHHHssssbmm..'; r[17] = '...HhhhHHHssssssss..'; r[18] = '...HHHHHHHSSSSS.....'
+    if style == 'long':
+        if dr == 'up': return r + ['...hhhhhhhhhhhhhh...']*3 + ['...hhlhhhhhhhlhhh...', '...hhhhhhhhhhhhhh...', '....hhhhhhhhhhhH....', '....HhhHhhhHhhHH....'], []
+        if dr == 'down': return r, [(['hhh','hhh','hhh','hlh','hhh','hhH','hhH','HhH','.HH'], 0, 18), (['hhh','hhh','hhh','hlh','hhh','Hhh','Hhh','HhH','HH.'], 15, 18)]
+        return r, [(['.hhhhh','.hhhhh','hhlhhh','hhlhhh','hhhhhH','hhhhH.','HhhhH.','.HHH..'], 2, 18)]
+    if style == 'twin':
+        t = ['..aa.','.hhhh','hhlhh','hlhhh','hhhhh','hhhhH','hhhH.','HhhH.','.HH..']; m = [q[::-1] for q in t]
+        if dr == 'side': return r, [(t, 0, 12)]
+        return r, [(t, -3 if dr == 'down' else -3, 12), (m, 16 if dr == 'down' else 18, 12)]
+    if style == 'cap':
+        if dr == 'down':
+            for y, s in ((5,'......aaaaaaaa....'),(6,'....aaawwwwwaaa...'),(7,'...aaawwwwwwwaaa..'),(8,'..aaaawwyywwwaaaa.'),(9,'..aaaawwyywwwaaaa.'),(10,'.aaaaaawwwwwaaaaa.'),(11,'.AAaaaaaaaaaaaaaaa'),(12,'.hhAAAAAAAAAAAAAAA')): r[y] = s
+            return r, [(['hhh.','hlhh','hhhh','hhhH','.HH.'], -2, 13)]
+        if dr == 'up':
+            for y, s in ((6,'......aaaaaaaa......'),(7,'....aaaaaaaaaaaa....'),(8,'...aaaaaaaaaaaaaa...'),(9,'..aaaaaaaaaaaaaaaa..'),(10,'..aaaaaaaaaaaaaaaa..'),(11,'.aaaaaAAAAAAAAaaaaa.'),(12,'.AAAAAhhhhhhhhAAAAA.')): r[y] = s
+            return r + ['.......hhhhhH.......', '.......hlhhhH.......', '........hhhH........'], []
+        for y, s in ((3,'.........aaaaaa.....'),(4,'.......aaaaaaaaa....'),(5,'......aaaaaawwwaa...'),(6,'.....aaaaaawwwwwa...'),(7,'....aaaaaaawwyywa...'),(8,'....aaaaaaaawwwwaa..'),(9,'....aaaaaaaaaaaaaaaa'),(10,'...hAAAAAAAAAAAAAAAA')): r[y] = s
+        return r, [(['.hhh','hlhh','hhhh','hhhH','.HH.'], 0, 11)]
+    return r, []
+PAD = ["..wwwwwwwwwwww..",".wwwWwwwwWwwwww.","wwWwwwwWwwwwWwWw","WWWWgWWWWWgWWWWW"]
+FW, FH, AX, AY = 50, 46, 23, 43
+def pole(im, x0, y0, x1, y1):
+    n = max(abs(x1-x0), abs(y1-y0)); L = [(round(x0+(x1-x0)*k/n), round(y0+(y1-y0)*k/n)) for k in range(n+1)]; q = im.load()
+    for x, y in L:
+        for i in (-1, 2): q[x+i, y] = hx(OL)
+    for k, (x, y) in enumerate(L): a, b = ('t', 'T') if k < 5 else ('W', 'g'); q[x, y] = hx(SKIN[a]); q[x+1, y] = hx(SKIN[b])
+    q[L[0][0], L[0][1]-1] = q[L[0][0]+1, L[0][1]-1] = hx(OL)
+DIRS3 = ('down', 'up', 'side'); BASE = {'down':DOWN,'up':UP,'side':SIDE}; LEGS = {'down':DLEG,'up':ULEG,'side':SLEG}
+def place(dr): 
+    h = len(BASE[dr]) + 6 + 2; w = len(BASE[dr][0]) + 2; return AX - w//2, AY - h + 1
+def sheet(fn, name):
+    o = Image.new('RGBA', (FW*3, FH*3))
+    for r, dr in enumerate(DIRS3):
+        for f in range(3):
+            im = Image.new('RGBA', (FW, FH)); fn(im, dr, f, *place(dr)); o.alpha_composite(im, (f*FW, r*FH))
+    o.save(OUT + name)
+for nm, of in OUTFITS:
+    sheet(lambda im, dr, f, ox, top: im.alpha_composite(paint(BASE[dr][NB+1:] + LEGS[dr][f], dr, of, NB+1), (ox, top+NB+1)), f'wear_{nm}.png')
+for nm, pal in HAIRS:
+    pp = {**SKIN, **pal}
+    sheet(lambda im, dr, f, ox, top: im.alpha_composite(spr(head(dr, nm)[0], pal=pp), (ox, top)), f'hair_{nm}.png')
+    sheet(lambda im, dr, f, ox, top: [im.alpha_composite(spr(q, pal=pp), (max(0, ox+x), top+y)) for q, x, y in head(dr, nm)[1]], f'hairb_{nm}.png')
+def mop(im, dr, f, ox, top):
+    pad = spr(PAD, pal=SKIN); py = AY-5; hand = lambda x, y: im.alpha_composite(spr(["sss", "ssS"], pal=SKIN), (x, y))
+    if dr == 'up': px = ox + (13, 16, 9)[f]; im.alpha_composite(pad, (px, py)); pole(im, ox+21, top+22, px+9, py)
+    elif dr == 'down': px = ox + (9, 13, 2)[f]; im.alpha_composite(pad, (px, py)); pole(im, ox+20, top+16, px+8, py); hand(ox+15, top+26)
+    else: px = min(FW-18, ox + (14, 17, 12)[f]); im.alpha_composite(pad, (px, py)); pole(im, ox+21, top+18, px+7, py); hand(ox+16, top+24)
+sheet(mop, 'mop.png')
+
+# ─────────────── 수집품 11종 — 작게, 흰 스티커 테두리(= 줍는 것) ───────────────
+THINGS = [
+ ('pajama', ["..jjjwwjjj..",".jjxjwwjxjj.","jxjjxjjxjjxj","jjxjjojjxjjj","jjGjxjjxjGjj","..Gjjojjxg..","...xjjxjj...","...jxojjx...","...gggggg..."]),
+ ('mug', ["...cc.....",".ccccccc..",".CCCCCCC..",".gLggggLL.",".gLgggg.L.",".gLgggg.L.",".gLggggL..",".ggggGG...","..CCCC...."]),
+ ('tissue', ["....ww....","...wwWw...","..wwwwWw..",".aaaaaaaa.","aavvaavvaA","aavvaavvaA","aaaaaaaaaA","AAAAAAAAAA"]),
+ ('gloves', ["y.y.y.....","yyyyy.o.o.","yyyyyoooo.","yyyyyoooo.",".yyyyoooo.",".yyyooooo.","..yyyooo..",".oooottt..",".yyyyooo.."]),
+ ('spray', ["..rrrrr...",".rrrrrr...",".r..RR....","....ww....","...gggg...","..gLgggg..","..gLgggG..","..gwwwgG..","..gwwwgG..","..ggggGG.."]),
+ ('cushion', ["o........o",".oooooooo.",".oyoooooo.",".ooooroot."[:10],".oooorooo.",".ooorrrot."[:10],".oooorott.","oottttttto"]),
+ ('lamp', ["...yyyy...","..yccccy..",".yccccccy.",".yccccccy.","yyyyyyyyyo","....tt....","....tt....","...tttt...","..tTTTTt.."]),
+ ('plant', ["..g..g....",".gLggLg.g.","gLLgLLggLg","ggLgLggLg.","..gGgGgg..","...GGG....",".uuuuuuu..","..rrrrR...","..rrrrR...","...rrR...."]),
+ ('can', ["......aaa.","a....a...a","aa.aaaaa.a",".aavaaaaa.","..avaaaA..","..avaaaA..","..aaaaaA..","..AAAAAA.."]),
+ ('basket', ["...tttt...","..t....t..",".t......t.","uuuuuuuuuu","XtXtXtXtXt","tXtXtXtXtX",".XtXtXtXt.",".tXtXtXtX.","..TTTTTT.."]),
+ ('sneakers', ["ww........","wrw.......","wwwrww....","wwwwwwww..","uuuuuuuu..","...ww.....","...wrw....","...wwwrww.","...wwwwwww","...uuuuuuu"]),
+]
+IP = {**C, 'x':'#e6f0cf', 'j':'#9ccb68'}
+def halo(s, col='#fffdf2'):
+    o = Image.new('RGBA', (s.width+2, s.height+2)); q = s.load()
+    for y in range(s.height):
+        for x in range(s.width):
+            if q[x, y][3]:
+                for i in (-1, 0, 1):
+                    for j in (-1, 0, 1): o.putpixel((x+1+i, y+1+j), hx(col))
+    o.alpha_composite(s, (1, 1)); return o
+def gray(s):
+    t = s.copy(); q = t.load()
+    for y in range(t.height):
+        for x in range(t.width):
+            if q[x, y][3]: v = sum(q[x, y][:3])/3*.42 + 104; q[x, y] = (int(v*1.03), int(v*.95), int(v*.86), 255)
+    return t
+def strip(ims, w, h, name):
+    o = Image.new('RGBA', (w*len(ims), h))
+    for i, s in enumerate(ims): o.alpha_composite(s, (i*w + (w-s.width)//2, h-s.height))
+    o.save(OUT + name)
+TH = [spr(r, pal=IP) for _, r in THINGS]
+strip([halo(s) for s in TH], 16, 16, 'items.png'); strip([gray(s) for s in TH], 16, 16, 'items_off.png')
+g1 = [halo(spr(r, pal=IP)) for r in (["..yyyy..",".ywwwwy.","ywwkwwwy","ywwkwwwy","ywwkkkwy","ywwwwwwy",".ywwwwy.","..yyyy.."], ["..yyyy..",".yyyyyy.","yywyyyyy","yywyyyyy",".yyyyyy.","..yyyy..","..aaaa..","..AAAA.."], ["o...o...","oo..oo..","ooo.ooo.","oooooooo","ooo.ooo.","oo..oo..","o...o..."])]
+strip([s.crop((1,1,s.width-1,s.height-1)) for s in g1], 14, 14, 'tools.png')
+
+# ─────────────── 장애물 — 칸을 꽉 채우는 크기, 짙은 색, 바닥에 붙은 그림자(= 못 가는 곳) ───────────────
+def canvas(w, h):
+    global im, d
+    im = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(im)
+def oblaundry():
+    canvas(29, 31)
+    for x, y, w, h, c, hi in ((3,3,12,10,'g','L'),(12,1,12,11,'#5d8f9c','#8fc0c4'),(7,6,14,8,'#e8dcc8','#fffaf0'),(18,6,8,8,'r','#e89a7c')): B(x,y,w,h,c,hi)
+    B(1,12,27,18,'#a8703c','#cf9558','#7a4a2c')
+    for j in range(5):
+        for i in range(12): R(3+i*2+(j%2), 16+j*2+j//2, 1, 2, '#c98a4c' if (i+j)%3 else '#7a4a2c')
+    B(0,11,29,5,'#c08448','#e5b070'); R(9,20,11,3,OL); R(10,21,9,1,'#5f3530'); return im
+def obbooks():
+    canvas(29, 31); y = 30
+    for x, w, h, c, hi, lo in ((1,27,7,'#8a4a46','#b56a5e','#5f3236'),(3,24,6,'#4f7a5c','#7aa87c','#35543f'),(0,26,7,'#a87434','#d3a05a','#74502a'),(4,23,6,'#4d6a8c','#7a9ab8','#344a66')):
+        y -= h-1; B(x,y,w,h,c,hi,lo); R(x+w-5,y+2,4,h-4,'#f0e2c4'); R(x+4,y+2,2,h-4,hi)
+    B(7,2,15,6,'#7a4f7c','#a878a4','#54345a'); R(17,4,4,2,'#f0e2c4'); return im
+def obplant():
+    canvas(29, 38); lf = spr(["......GG......GG...","..GGG.GgG....GgG...",".GgggGGggG..GggG.GG","GggLgggGggGGgggGGgg".replace('G','G'),".GggLLggGgGggLgGggG","..GGggLLggggLggggG.","GG..GGggLgGgLgggG..","GggGGGgggGGGggGGGGG","GgLLgggGgGGgGGgggLg",".GggLLggGGGGgggLLgG","..GGgggGGgGGGgggGG.","....GGGGGgGGGGGG...","........GgG........"], pal={**C,'g':'#4f7f4c','G':'#345a3c','L':'#79a864'})
+    k = lf.resize((lf.width, lf.height), 0); im.alpha_composite(k, (4, 0)); im.alpha_composite(k.transpose(Image.FLIP_LEFT_RIGHT), (4, 6))
+    B(5,20,19,6,'#b06440','#d58a5e','#7c4230'); B(7,25,15,12,'#a05838','#c47850','#70392a'); R(9,27,2,7,'#d58a5e'); return im
+OB = [obbooks(), oblaundry(), obplant()]; strip(OB, 29, 38, 'obs.png')
+
+# ─────────────── 자취방 배경 ───────────────
+im = Image.new('RGBA', (W, 390), hx('#f0d6a8')); d = ImageDraw.Draw(im)
 # wall: striped paper + wainscot
 R(0,0,W,132,'#f6e2ba')
 for x in range(4,W,12):R(x,0,4,132,'#f1d8aa')
@@ -192,6 +308,13 @@ B(134,94,24,15,'#605a68');R(136,96,20,10,'#bfe0dc');R(138,98,9,1,'#ffffff');R(13
 im.alpha_composite(spr(["r.g.y","r.g.y","aaaaa","aaaaA",".aaA."]),(163,99))
 im.alpha_composite(mug,(122,98)) if False else None
 B(131,122,19,14,'g','L','G');B(129,133,23,7,'g','L','G');R(133,140,2,8,OL);R(146,140,2,8,OL)
+room = im.copy()
+R(26,186,128,54,OL); R(27,187,126,52,'#8fb07c'); R(30,190,120,46,'#f3e4c0'); R(32,192,116,42,'#a9c592')
+for x in range(26,154,4): R(x,181,2,5,'#f3e4c0'); R(x,240,2,5,'#d8c49a')
+for y in range(196,230,12):
+    for x in range(37,140,12): R(x+(y//12%2)*6,y,2,2,'#f3e4c0'); R(x-1+(y//12%2)*6,y+2,4,1,'#8fb07c')
+_t = Image.new('RGBA',(W,H)); [_t.paste(im.crop((0,0,W,1)),(0,y)) for y in range(TOP)]; _t.paste(im,(0,TOP)); _t.save(OUT+'bg_title.png')
+im = room; d = ImageDraw.Draw(im)
 X0,Y0,T=17,176,29
 R(X0-5,Y0+4,T*5+12,T*5+9,'#a86f48')
 B(X0-6,Y0-6,T*5+12,T*5+12,'#c98650','#f0ba7c','#8f5636');R(X0-6,Y0+T*5+5,T*5+12,4,OL);R(X0-5,Y0+T*5+5,T*5+10,3,'#9a5c3a');R(X0-1,Y0-1,T*5+2,T*5+2,'#7a4632')
@@ -200,7 +323,7 @@ for y in range(TOP): base.paste(im.crop((0, 0, W, 1)), (0, y))
 base.paste(im, (0, TOP)); base.save(OUT + 'bg.png')
 
 # ─────────────── 타일 6단계(0=완료 … 5) ───────────────
-im = Image.new('RGBA', (T*6, T)); d = ImageDraw.Draw(im)
+im = Image.new('RGBA', (T*7, T)); d = ImageDraw.Draw(im)
 BL = [None, (['#e3be8c'], [9]), (['#c99a6a','#b5824f'], [10.5, 6.6]), (['#c08e60','#a87048','#8d5a40'], [11.2, 7.6, 3.6]), (['#84533c','#663e34','#4d2e30'], [12.5, 9.4, 5]), (['#6d4236','#472a30','#33202a'], [13.3, 11, 7])]
 for lv in range(6):
     x = lv*T; R(x,0,T-1,T-1,'#f6dcae'); R(x,0,T-1,1,'#fff2d0'); R(x,0,1,T-1,'#fff2d0'); R(x,T-3,T-1,2,'#dcb080'); R(x+T-2,1,1,T-2,'#e6c090'); R(x+T-1,0,1,T,'#7a4632'); R(x,T-1,T,1,'#7a4632')
@@ -217,6 +340,9 @@ for lv in range(6):
                 u, v = i-13.5, j-13; a = (math.atan2(v, u)/math.tau*12) % 12; k = int(a); s = math.hypot(u, v) - r - ph[k]*(1-a+k) - ph[(k+1) % 12]*(a-k)
                 if s < 0 or (s < 1.6 and (i+j) % 2 == 0): im.putpixel((x+i, j), hx(c))
     for _ in range((lv-1)*3): R(x+rnd.randrange(5, 23), rnd.randrange(5, 22), 1 + rnd.randrange(2), 1, rnd.choice(['#6d4236', '#d9ae7c']) if lv < 5 else '#6d4236')
+x = 6*T; R(x,0,T,T,'#7a4632'); R(x,0,T-1,T-1,'#b98c62'); R(x,0,T-1,1,'#cda27a'); R(x,T-3,T-1,2,'#8f6446')   # 7번째: 장애물이 놓인 칸(어두운 발판)
+for j in range(3, T-4, 3):
+    for i in range(3, T-4, 4): R(x+i+(j//3%2)*2, j, 2, 1, '#a57850')
 im.save(OUT + 'tiles.png')
 
 # ─────────────── UI ───────────────
@@ -242,14 +368,54 @@ for i, ch in enumerate('0123456789:'):
             if b == '1': R(i*6+k*2+(2 if ch == ':' else 0), j*2, 2, 2, '#6a3f30')
 im.save(OUT+'digits.png')
 
-# ─────────────── 스테이지 3판(정답 경로로 만들어 반드시 풀린다) ───────────────
-stages = []
-for i, (dur, obs, seed, cap, items) in enumerate(((2, [(2,2,'plant')], 21, 36, [0]), (3, [(1,1,'books'),(3,3,'laundry')], 34, 44, [1,2]), (5, [(2,0,'books'),(1,3,'laundry'),(4,2,'plant')], 58, 58, [0,1])), 1):
-    ob = [{'x':x,'y':y,'type':t} for x, y, t in obs]; ban = {(x, y) for x, y, _ in obs}
-    for k in range(4000):                              # 가장 진한 얼룩이 실제로 나오면서 너무 길지 않은 판
-        g, path = build(5, ob, dur, seed+k); v = [g[y][x] for y in range(5) for x in range(5) if (x, y) not in ban]
-        if max(v) == dur and len(path) <= cap and sum(q > 1 for q in v) >= 7 + i: break
-    ok, msg = replay_ok(g, ob, {'x':0,'y':0}, path); assert ok, msg
-    it = [{**s, 'k': kk} for s, kk in zip(item_spots(5, ob, path, i, len(items)), items)]
-    stages.append({'id': i, 'grid': g, 'start': {'x':0,'y':0}, 'obstacles': ob, 'items': it, 'time': 120, 'solution': path}); print(i, '판: 최대', max(v), '·', len(path)-1, '수')
-json.dump(stages, open('pixel/stages.json', 'w'))
+# ─────────────── 화면용 그림 ───────────────
+def save(im, name): im.save(OUT + name)
+save(spr(["...yyyy...","..ywwyyo..",".ywyyyyoo.",".yyyooyyo.",".yyyoyyyo.",".yyyooyyo.",".yyyyyyoo.","..yyyyoo..","...oooo..."], pal={'y':'#f7d060','o':'#d9953a','w':'#fff6cc'}), 'coin.png')
+STAR = ["......yy......","......yy......",".....ywyy.....",".....ywyy.....","yyyyywyyyyyyyo",".yywwwyyyyyyo.","..ywyyyyyyyo..","...yyyyyyyo...","...yyyyyyyo...","..yyyyyyyyyo..","..yyyooooyyo..",".yyoo....ooyo.",".oo........oo."]
+save(spr(STAR, pal={'y':'#f9cf55','o':'#dc9436','w':'#fff4c4'}), 'star.png'); save(spr(STAR, pal={'y':'#c9b08c','o':'#ab8f6c','w':'#d8c4a4'}), 'star_off.png')
+s9 = ["...yy...","...yy...","yyywyyyo",".ywyyyo.","..yyyy..",".yyooyo.",".o....o."]
+save(spr(s9, pal={'y':'#f9cf55','o':'#dc9436','w':'#fff4c4'}), 'star_s.png'); save(spr(s9, pal={'y':'#d0b48c','o':'#b0926c','w':'#dcc8a8'}), 'star_s_off.png')
+save(spr(["..xxxx..",".xx..xx.",".x....x.","oooooooo","ooowwooo","ooowwooo","oooowooo","oooooooo"], pal={'x':'#9a8574','o':'#c4a988','w':'#6f5545'}), 'lock.png')
+ICO = {'ic_shop': ["......vv......",".....vvvv.....",".....vyvv.....","....vvvvvv....","...vvvvyvvv...","...yyyyyyyy...",".vvvvvvvvvvvv.","...k.kkkk.k...","...kkkkkkkk...","...kykkkkyk...","...kkkwwkkk...","....kwwwwk....",".....wwww....."],
+ 'ic_bag': [".....tttt.....","....t....t....","...t......t...","..t........t..","uuuuuuuuuuuuuu","XtXtXtXtXtXtXt","tXtXtXtXtXtXtX",".XtXtXtXtXtXt.",".tXtXtXtXtXtX.",".XtXtXtXtXtXt.","..TTTTTTTTTT.."],
+ 'ic_cup': ["..yyyyyyyyyo..","yyyywyyyyyoyyo","y..ywyyyyyo..o","y..ywyyyyyo..o",".y.yyyyyyyo.o.","..yyyyyyyooo..","....yyyyoo....",".....yyoo.....","......yo......",".....tttT.....","....tttttT....","...TTTTTTTT..."],
+ 'ic_snd': ["......xx..x...",".....xxx...x..","....xxxx.x..x.","xxxxxxxx..x.x.","xxxxxxxx..x.x.","xxxxxxxx..x.x.","....xxxx.x..x.",".....xxx...x..","......xx..x..."], 'ic_mute': ["......xx......",".....xxx......","....xxxx.x..x.","xxxxxxxx..xx..","xxxxxxxx..xx..","xxxxxxxx.x..x.","....xxxx......",".....xxx......","......xx......"],
+ 'ic_back': ["....xx..","...xx...","..xx....",".xx.....","xx......",".xx.....","..xx....","...xx...","....xx.."]}
+for n, rows in ICO.items(): save(spr(rows, outline=n not in ('ic_snd','ic_mute','ic_back'), pal={**C, 'v':'#8464b4', 'o':'#dc9436', **({'x':'#6a3f30'} if n in ('ic_snd','ic_mute','ic_back') else {})}), n+'.png')
+# 고양이 마법사 — 별 달린 고깔과 지팡이
+hat = spr([".......v......","......vvv.....","......vyv.....",".....vvvvv....","....vvvvvvv...","....vVvvvyv...","...vvvvvvvvv..","...yyyyyyyyy..",".VvvvvvvvvvvvV"], pal={'v':'#8464b4','V':'#5f4590','y':'#ffd866'})
+wz = Image.new('RGBA', (40, 36))
+wz.alpha_composite(spr(["..y..",".yyy.","yywyy",".yyy.","..y..","..t..","..t..","..t..","..t..","..t..","..t..","..t..","..t.."], pal={'y':'#ffd866','w':'#fffdf0','t':'#a8703c'}), (28, 8))
+wz.alpha_composite(cat_s, (4, 11)); wz.alpha_composite(hat, (6, 2)); save(wz, 'wizard.png')
+# 버튼·칸
+def cell(w, h, bg, hi, lo, name):
+    canvas(w, h); B(0,0,w,h,bg,hi); R(1,h-3,w-2,2,lo)
+    for q in ((0,0),(w-1,0),(0,h-1),(w-1,h-1)): im.putpixel(q, (0,0,0,0))
+    save(im, name)
+cell(12,12,'#fff2d0','#fffdf0','#e0a862','c_cream.png'); cell(12,12,'#a9cc86','#cfe6ae','#6f9a5c','c_green.png'); cell(12,12,'#d8c2a0','#e6d4b8','#b89c78','c_gray.png'); cell(12,12,'#ffd873','#fff0b4','#dc9a40','c_gold.png'); cell(12,12,'#f3d9a8','#fff2d0','#c9955c','c_slot.png')
+TI = ["....x....","...xxx...","..xxxxx..",".xxxxxxx."]
+for nm, k in (('btn_time', 0), ('btn_hint', 1)): pill(34, 26); im.alpha_composite(g1[k], (2, 5)); save(im, nm+'.png')
+pill(46, 26); q = ic(["...x.......","..xx.......",".xxxxxxx...","xxxxxxxxx..",".xxxxxxxxx.","..xx....xx.","...x....xx.",".......xxx.","....xxxxx..","....xxxx..."]); im.alpha_composite(q, (17, 7)); save(im, 'btn_undo.png')
+# 로고 — 갈무리14(OFL) 글자꼴을 바탕으로 2배로 키우고 획을 두껍게 해 나무 글자로 칠한다
+LOGO = [['...#.....#...', '...#.....#...', '..#.#...#.#..', '.#...#.#...#.', '#.....#.....#', '.............', '#############', '.............', '.............', '.###########.', '...........#.', '...........#.', '...........#.', '...........#.'],
+        ['..#...#....#..', '..#...#....#..', '..#...#....#..', '..#...#....###', '.#.#.#.#...#..', '.#.#.#.#...#..', '#...#...#..#..', '#...#...#..#..', '..............', '.###########..', '...........#..', '...........#..', '...........#..', '...........#..'],
+        ['#########..#', '..#...#....#', '..#...#....#', '..#...#....#', '..#...#....#', '..#...#.####', '..#...#....#', '..#...#....#', '..#...#....#', '..#...#....#', '..#...#....#', '#########..#', '...........#', '...........#'],
+        ['.###########.', '......#......', '.....#.#.....', '...##...##...', '.##.......##.', '.............', '#############', '.............', '.............', '.###########.', '...........#.', '.###########.', '.#...........', '.###########.']]
+lg = Image.new('RGBA', (170, 50))
+for i, g in enumerate(LOGO):
+    w, h = len(g[0]), len(g); ox, oy = 4 + i*41 + (15-w), 3 + [0, 3, 0, 3][i] + (14-h); on = set()
+    for y in range(h):
+        for x in range(w):
+            if g[y][x] == '#':
+                for a in range(3):
+                    for b in range(3): on.add((ox + x*5//2 + a, oy + y*5//2 + b))
+    put = lambda x, y, c: 0 <= x < 170 and 0 <= y < 50 and lg.putpixel((x, y), hx(c))
+    for x, y in on:
+        for a in range(-2, 3):
+            for b in range(-2, 5):
+                if abs(a) + abs(b) < 6 and (x+a, y+b) not in on: put(x+a, y+b, OL)
+    for x, y in on:
+        for b in (1, 2):
+            if (x, y+b) not in on: put(x, y+b, '#a8602f')
+    for x, y in on: put(x, y, '#fff0b8' if (x, y-1) not in on else '#e9a24c' if (x, y+1) not in on else '#f8c86e')
+save(lg.crop(lg.getbbox()), 'logo.png')
