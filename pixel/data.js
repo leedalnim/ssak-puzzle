@@ -1,15 +1,55 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
 const KEY = 'ssak_pixel_v1';
-export const save = Object.assign({ cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, bonus: {} },
-  (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
-export const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 저장이 막힌 환경에서도 플레이는 된다 */ } };
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
+const fresh = () => JSON.parse(JSON.stringify(FRESH));
+const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+export const save = Object.assign(fresh(), read(KEY) || read(KEY + '_backup') || {});
+/** 기기에 저장한다. 저장이 막힌 환경에서도 플레이는 되고, 설정 화면이 그 사실을 알려준다 */
+export let saved = true;
+export const store = () => { save.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(save)); saved = true; } catch { saved = false; } };
+/** 지난번 기록을 하나 더 남겨 둔다 — 원본이 깨졌을 때 쓴다 */
+export const backup = () => { try { if (read(KEY)) localStorage.setItem(KEY + '_backup', localStorage.getItem(KEY)); } catch { /* 위와 같다 */ } };
+
+// 기록 옮기기 — 'SSAK1.' 로 시작하는 한 줄 글자
+export const pack = () => 'SSAK1.' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(save))));
+/** 글자를 기록으로 되돌린다. 모르는 값은 버리고, 기록이 아니면 null */
+export function unpack(text) {
+  try {
+    const m = /SSAK1\.([A-Za-z0-9+/=\s]+)/.exec(text), o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/\s/g, '')), c => c.charCodeAt(0)))), r = fresh();
+    const int = (v, max = 1e6) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0)), nums = (v, ok, max) => Object.fromEntries(Object.entries(v || {}).filter(([k]) => ok(k)).map(([k, n]) => [k, int(n, max)]));
+    const stage = (k) => +k >= 1 && +k <= PLACE.length * 20;
+    r.cleared = int(o.cleared, PLACE.length * 20); r.stars = nums(o.stars, stage, 3); r.bonus = nums(o.bonus, stage, 1); r.pieces = nums(o.pieces, k => ITEMS.some(i => i.name === k), 99); r.bag = { ...r.bag, ...nums(o.bag, k => k in r.bag, 999) };
+    for (const k of ['coins', 'seen', 'fast', 'run', 'best', 'last']) r[k] = int(o[k]);
+    r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))];
+    if (r.own.includes(o.hair) && HAIR.some(q => q.k === o.hair)) r.hair = o.hair; for (const k of ['wear', 'plain']) if (r.own.includes(o[k]) && WEAR.some(q => q.k === o[k])) r[k] = o[k];
+    r.mute = !!o.mute; r.music = o.music !== false; return r;
+  } catch { return null; }
+}
+export const restore = (r) => { backup(); Object.assign(save, r); store(); };
+
+// 장소: 20판씩. x 는 그림 파일 이름 뒤에 붙는 말, gift 는 끝까지 닦으면 받는 옷
+export const PLACE = [
+  { name: '자취방', x: '', song: 'room', gift: 'bear' },
+  { name: '편의점', x: '_store', song: 'store', gift: 'tux', who: '편의점 사장님', theme: '첫 아르바이트', intro: '깨끗해진 방을 보니\n문득 나가고 싶어졌어요.\n집 앞 편의점에서 일을 시작해요!',
+    say: ['오늘도 수고했어요!', '완벽한 청소예요!', '역시 우리 알바생 최고!', '바닥에 내 얼굴이 비치네!', '삼각김밥 하나 먹고 해요.', '손님이 가게 옮긴 줄 알았대요.', '벌써 다 했어요? 빠르다!'] },
+  { name: '카페', x: '_cafe', song: 'cafe', gift: 'barista', who: '카페 사장님', theme: '커피 향 나는 곳', intro: '편의점 사장님이 친구네\n카페에 소개해 줬어요.\n흘린 커피부터 닦아 볼까요?',
+    say: ['커피 한 잔 내려줄게요.', '바닥에서 윤이 나네요!', '덕분에 단골이 늘었어요.', '오늘은 케이크도 가져가요.', '쉬엄쉬엄 해요, 고마워요.', '손끝이 참 야무지네요.', '표정이 많이 밝아졌어요.'] },
+  { name: '빵집', x: '_bakery', song: 'bakery', gift: 'baker', who: '빵집 사장님', theme: '갓 구운 아침', intro: '새벽부터 문을 여는 빵집이에요.\n이제 아침 일찍 일어나는 것도\n힘들지 않아요!',
+    say: ['갓 구운 빵 하나 받아요!', '밀가루가 싹 사라졌네!', '새벽부터 고생했어요.', '바닥이 빵보다 반짝여요.', '내일도 꼭 와줘요!', '이 정도면 청소 장인!', '우리 가게 보물이에요.'] }];
+export const areaOf = (id) => Math.min(PLACE.length - 1, Math.floor((id - 1) / 20));
+export const placeOf = (id) => `${PLACE[areaOf(id)].name} ${(id - 1) % 20 + 1}판`;
 
 export const HAIR = [
   { k: 'bun', name: '똥머리', price: 0 }, { k: 'bob', name: '단발', price: 40 }, { k: 'twin', name: '양갈래', price: 60 },
-  { k: 'long', name: '긴 생머리', price: 70 }, { k: 'cap', name: '알바 모자', price: 90 }];
+  { k: 'long', name: '긴 생머리', price: 70 }, { k: 'cap', name: '알바 모자', price: 90 },
+  { k: 'mint', name: '민트 양갈래', price: 100 }, { k: 'rose', name: '장미 단발', price: 100 }];
 export const WEAR = [
   { k: 'check', name: '초록 체크 잠옷', price: 0 }, { k: 'stripe', name: '하늘 줄무늬', price: 50 }, { k: 'dot', name: '살구 물방울', price: 50 },
-  { k: 'star', name: '보라 별 잠옷', price: 70 }, { k: 'overall', name: '멜빵바지', price: 100 }, { k: 'uniform', name: '편의점 유니폼', price: 120 }];
+  { k: 'star', name: '보라 별 잠옷', price: 70 }, { k: 'overall', name: '멜빵바지', price: 100 }, { k: 'uniform', name: '편의점 유니폼', price: 120 },
+  // 머리까지 한 벌인 옷. set: doll 인형옷 / job 직업옷. gift 는 사는 게 아니라 그 장소를 끝내면 받는다
+  { k: 'bear', name: '곰 인형옷', set: 'doll', gift: 0 }, { k: 'bunny', name: '토끼 인형옷', set: 'doll', price: 150 }, { k: 'frog', name: '개구리 인형옷', set: 'doll', price: 150 }, { k: 'dino', name: '공룡 인형옷', set: 'doll', price: 180 }, { k: 'tux', name: '턱시도 고양이', set: 'doll', gift: 1 },
+  { k: 'barista', name: '바리스타', set: 'job', gift: 2 }, { k: 'baker', name: '제빵사', set: 'job', gift: 3 }, { k: 'fire', name: '소방관', set: 'job', price: 160 }, { k: 'wizard', name: '마법사', set: 'job', price: 200 }, { k: 'astro', name: '우주비행사', set: 'job', price: 240 }];
+export const suit = (k) => !!WEAR.find(w => w.k === k)?.set;
 export const TOOL = [
   { k: 'time', name: '시간 +30초', price: 15, desc: '제한 시간이 30초 늘어난다냥.' }, { k: 'hint', name: '길 힌트', price: 15, desc: '다음 네 걸음을 알려준다냥.' },
   { k: 'skip', name: '건너뛰기', price: 60, desc: '막힌 판을 그냥 넘어간다냥.' }];
@@ -17,20 +57,31 @@ export const ITEMS = [
   ['구겨진 잠옷', '며칠째 입고 자던 잠옷이다냥.\n이제 자주 빨아 입는다냥!'], ['머그컵', '싱크대에 쌓여 있던 컵이다냥.\n씻어 두니 커피가 당긴다냥.'], ['티슈 상자', '손 닿는 자리에 두었다냥.\n이제 바로 닦을 수 있다냥.'],
   ['노란 고무장갑', '찌든 얼룩과 맞설 첫 장비다냥.\n뭐든 덤벼 보라냥!'], ['분무기', '칙 한 번이면 굳은 얼룩도\n말랑해진다냥.'], ['쿠션', '앉을 자리가 생겼다냥.\n여기는 내 자리다냥.'],
   ['탁상 램프', '밤에도 방이 환해졌다냥.\n책을 읽기 딱 좋다냥.'], ['작은 화분', '창가에 두었다냥. 나 말고\n살아 있는 게 또 생겼다냥.'], ['물뿌리개', '아침마다 물을 준다냥.\n일어날 이유가 생겼다냥.'],
-  ['장바구니', '현관에 걸어 두었다냥.\n장 보러 나갈 일만 남았다냥.'], ['새 운동화', '드디어 신발을 꺼냈다냥.\n문밖까지 딱 한 걸음이다냥!']].map(([name, desc], i) => ({ name, desc, i, need: 1 }));
+  ['장바구니', '현관에 걸어 두었다냥.\n장 보러 나갈 일만 남았다냥.'], ['새 운동화', '드디어 신발을 꺼냈다냥.\n문밖까지 딱 한 걸음이다냥!'],
+  ['삼각김밥', '참치마요 맛이다냥.\n참치는 내 거다냥!', 2], ['바나나우유', '일 끝나고 마시는 한 병,\n이 맛에 일한다냥.', 2], ['컵라면', '3분을 못 기다려서\n늘 꼬들꼬들하다냥.', 3], ['캔커피', '따뜻한 캔을 쥐면\n손이 녹는다냥.', 3],
+  ['아이스크림', '여름 밤에는 이거다냥.\n한 입만 달라냥!', 4], ['초콜릿', '힘들 때 한 조각씩\n꺼내 먹는다냥.', 4], ['접이식 우산', '누가 두고 갔다냥. 비 오는 날\n찾으러 올 거다냥.', 5], ['바코드 스캐너', '삑! 소리가 재밌다냥.\n나도 찍어보라냥.', 5],
+  ['라떼 한 잔', '거품 위에 고양이를\n그려 달라냥.', 2], ['원두', '고소한 냄새가 난다냥.\n먹는 건 아니다냥.', 2], ['와플', '바삭한 네모 칸마다\n꿀이 고여 있다냥.', 3], ['조각 케이크', '딸기는 맨 나중에\n먹는 거다냥.', 3],
+  ['읽다 만 책', '책갈피가 끼워져 있다냥.\n뒷이야기가 궁금하다냥.', 4], ['헤드폰', '좋아하는 노래를 들으면\n걸레질이 춤이 된다냥.', 4], ['레코드판', '지직거리는 소리가\n따뜻하게 들린다냥.', 5], ['단골 쿠폰', '도장을 다 모았다냥!\n이제 여기 단골이다냥.', 5],
+  ['식빵', '나도 이 자세 잘한다냥.\n식빵 굽는 중이다냥.', 2], ['크루아상', '겹겹이 바삭하다냥.\n부스러기는 네가 닦으라냥.', 2], ['도넛', '가운데 구멍으로\n세상을 봐라냥.', 3], ['바게트', '길어서 칼싸움하기\n딱 좋다냥.', 3],
+  ['생일 케이크', '누구 생일이냐냥?\n오늘부터 네 새 생일이다냥.', 4], ['밀대', '반죽을 미는 거다냥.\n바닥 미는 거 아니다냥!', 4], ['오븐 장갑', '뜨거운 것도 척척이다냥.\n고무장갑의 친구다냥.', 5], ['거품기', '휘휘 저으면 구름이 된다냥.\n네 하루도 폭신하길 바란다냥.', 5]
+].map(([name, desc, need = 1], i) => ({ name, desc, i, need, area: i < 11 ? 0 : 1 + Math.floor((i - 11) / 8) }));
 export const GOAL = [
-  ['첫걸음', '1판 깨기', 1, 'c'], ['반짝 청소', '5판 깨기', 5, 'c'], ['깔끔한 하루', '10판 깨기', 10, 'c'], ['청소 달인', '20판 모두 깨기', 20, 'c'],
-  ['완벽한 방', '별 3개로 10판 깨기', 10, 's'], ['멋쟁이', '헤어·옷 5개 모으기', 5, 'o'], ['수집가', '물건 11개 완성', 11, 'i']].map(([name, how, goal, t], i) => ({ name, how, goal, t, i, prize: 20 }));
+  ['첫걸음', '1판 깨기', 1, 'c'], ['반짝 청소', '5판 깨기', 5, 'c'], ['깔끔한 하루', '10판 깨기', 10, 'c'], ['청소 달인', '자취방 20판 모두 깨기', 20, 'c'],
+  ['완벽한 방', '별 3개로 10판 깨기', 10, 's'], ['멋쟁이', '헤어·옷 5개 모으기', 5, 'o'], ['수집가', '물건 11개 완성', 11, 'i'],
+  ['번개 청소', '10초 안에 한 판 깨기', 1, 'f'], ['거침없이', '막히지 않고 5판 연속 깨기', 5, 'r'], ['우수 알바생', '편의점 20판 모두 깨기', 40, 'c'], ['커피 향기', '카페 20판 모두 깨기', 60, 'c'],
+  ['아침형 인간', '빵집 20판 모두 깨기', 80, 'c'], ['변신의 귀재', '인형옷·직업옷 5벌 모으기', 5, 'd'], ['별 부자', '별 3개로 40판 깨기', 40, 's'], ['물건 박사', '물건 35개 모두 완성', 35, 'i']].map(([name, how, goal, t], i) => ({ name, how, goal, t, i, prize: 20 }));
 
 export const have = (it) => Math.min(it.need, save.pieces[it.name] || 0);
 export const full = (it) => have(it) >= it.need;
-export const short = () => ITEMS.reduce((s, it) => s + it.need - have(it), 0);
-export const progress = (g) => Math.min(g.goal, { c: () => save.cleared, s: () => Object.values(save.stars).filter(v => v === 3).length, o: () => save.own.length - 2, i: () => ITEMS.filter(full).length }[g.t]());
+export const short = (area) => ITEMS.reduce((s, it) => s + (it.area === area ? it.need - have(it) : 0), 0);
+export const progress = (g) => Math.min(g.goal, { c: () => save.cleared, s: () => Object.values(save.stars).filter(v => v === 3).length, o: () => save.own.length - 2, i: () => ITEMS.filter(full).length, f: () => save.fast, r: () => save.best, d: () => save.own.filter(suit).length }[g.t]());
 export function give(name) { save.pieces[name] = (save.pieces[name] || 0) + 1; }
-/** 가장 완성에 가까운 물건부터 n개 */
-export const nextPieces = (n) => ITEMS.filter(it => !full(it)).sort((a, b) => (a.need - have(a)) - (b.need - have(b))).slice(0, n);
+/** 그 장소에서 완성에 가장 가까운 물건부터 n개 */
+export const nextPieces = (n, area) => ITEMS.filter(it => it.area === area && !full(it)).sort((a, b) => (a.need - have(a)) - (b.need - have(b))).slice(0, n);
 /** 방금 달성한 과제에 상금을 준다 */
 export function newTrophies() {
   const got = GOAL.filter(g => !save.trophies.includes(g.i) && progress(g) >= g.goal);
   got.forEach(g => { save.trophies.push(g.i); save.coins += g.prize; }); return got;
 }
+/** 끝낸 장소의 선물 옷. 새로 받은 것만 돌려준다 */
+export function gifts() { const got = WEAR.filter(w => w.gift >= 0 && save.cleared >= (w.gift + 1) * 20 && !save.own.includes(w.k)); got.forEach(w => save.own.push(w.k)); return got; }
