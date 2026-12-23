@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=19';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=19';
+import * as Sfx from './sfx.js?v=20';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=20';
 
-const V = '?v=19', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=20', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -152,12 +152,12 @@ function win() {
   save.stars[st.id] = Math.max(s, old); save.coins += coins; const wears = gifts(), cups = newTrophies(); store();
   later(() => {
     Sfx.clear(); const row = el('div', 'stars'), im = [0, 1, 2].map(() => { const i = pic('star_off', 14, 13, 2); row.append(i); return i; });
-    const names = [...new Set([...got, ...(extra ? [extra.name] : [])])], rew = el('div', 'rew');
-    names.forEach(n => { const it = ITEMS.find(q => q.name === n); rew.append(el('div', `cell ${full(it) ? 'gold' : 'slot'}`, thing(it), el('span', '', full(it) ? '완성!' : `조각 ${have(it)}/${it.need}`))); });
+    // 받은 것은 한 상자에 같은 줄로: 그림 | 이름 | 결과. 코인은 상금까지 더한 합계 하나만
+    const names = [...new Set([...got, ...(extra ? [extra.name] : [])])], line = (im, name, out, cls = '') => el('div', cls, el('i', '', im), el('span', '', name), el('b', '', out));
     const body = [row, el('div', '', `${clockText(sec)}${s === 3 ? '  빠른 청소!' : ''}`), el('div', 'pair', girlPic(save.hair, save.wear, 0, 1.6), catPic(1.6))];
     if (st.clear) body.push(el('div', '', st.clear)); else if (P.say) body.push(el('div', 'boss', el('b', '', P.who), P.say[(st.id * 3 + save.run) % P.say.length])); 
-    body.push(el('div', 'earn', pic('coin', 12, 11, 2), el('b', '', `+${coins}`))); if (names.length) body.push(rew);
-    cups.forEach(c => body.push(el('div', 'cell gold prize', pic('ic_cup', 16, 14), el('span', '', el('b', '', '도전과제 달성!'), c.name), el('span', 'plus', pic('coin', 12, 11), `+${c.prize}`))));
+    body.push(el('div', 'got', line(pic('coin', 12, 11), '코인', `+${coins + cups.reduce((a, c) => a + c.prize, 0)}`, 'coin'),
+      ...names.map(n => { const it = ITEMS.find(q => q.name === n); return line(middle(it), n, full(it) ? '완성!' : `${have(it)}/${it.need}`, full(it) ? 'fin' : ''); }), ...cups.map(c => line(pic('ic_cup', 16, 14, .8), c.name, '달성!', 'fin'))));
     wears.forEach(w => body.push(el('div', 'line gift', girlPic(save.hair, w.k, 0, .8, [8, 0, 32, 45], false), `${P.name} 완주 선물!\n${josa(w.name, '을', '를')} 받았어요`)));
     const lastOne = cur === stages.length - 1, leave = !lastOne && areaOf(st.id + 1) !== area;
     popup('반짝반짝!', body, [lastOne ? btn('상점 가기', () => { goTitle(); shop('doll'); }, 'gold', 'shop') : btn(leave ? josa(PLACE[area + 1].name, '으로', '로') : '다음 판', () => start(cur + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), btn('메인', goTitle, '', 'home')]);
@@ -205,6 +205,12 @@ function cut(n, i, w, h, cols, k = 1) {
   e.style.backgroundSize = `calc(${w * cols * k} * var(--px)) calc(${h * k} * var(--px))`; e.style.backgroundPosition = `calc(${-w * i * k} * var(--px)) 0`; return e;
 }
 const thing = (it, k = 1, on = full(it)) => cut(on ? 'items' : 'items_off', it.i, 16, 16, ITEMS.length, k);
+/** 물건 그림을 여백 없이 잘라 낸 것 — 글씨와 나란히 놓을 때 가운데가 맞는다 */
+function middle(it) {
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 16; g.drawImage(IMG[full(it) ? 'items' : 'items_off'], it.i * 16, 0, 16, 16, 0, 0, 16, 16);
+  const a = g.getImageData(0, 0, 16, 16), on = [...Array(256).keys()].filter(i => a.data[i * 4 + 3] > 20), x = on.map(i => i % 16), y = on.map(i => i >> 4), x0 = Math.min(...x), y0 = Math.min(...y), w = Math.max(...x) - x0 + 1, h = Math.max(...y) - y0 + 1;
+  c.width = w; c.height = h; g.putImageData(a, -x0, -y0); return sz(c, w, h);
+}
 /** 겹쳐 그린 주인공. crop: 얼굴만 [x,y,w,h] */
 function girlPic(hair, wear, row = 0, k = 1, crop = [6, 0, 40, 45], mop = true) {
   const c = document.createElement('canvas'), [x, y, w, h] = crop; c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
