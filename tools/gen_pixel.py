@@ -455,3 +455,32 @@ save(lg.crop(lg.getbbox()), 'logo.png')
 # ─────────────── 스테이지 타일에 얹는 작은 별 ───────────────
 for nm, a, b in (('star_m', '#ffd24a', '#fff0a8'), ('star_m_off', '#cdb793', '#dccaa8')):
     spr(["...a...","..aba..","aabbaaa",".aaaaa.",".aa.aa."], pal={'a': a, 'b': b}).save(OUT + nm + '.png')
+
+# ─────────────── 버튼 아이콘(11칸 정사각, 한 색) — 순서는 main.js 의 MARK 와 같다 ───────────────
+UI = {
+ 'play': ["...........","..xx.......","..xxxx.....","..xxxxxx...","..xxxxxxxx.","..xxxxxxxxx","..xxxxxxxx.","..xxxxxx...","..xxxx.....","..xx.......","..........."],
+ 'next': ["...........",".....xx....",".....xxx...",".....xxxx..","xxxxxxxxxx.","xxxxxxxxxxx","xxxxxxxxxx.",".....xxxx..",".....xxx...",".....xx....","..........."],
+ 'redo': ["....xxxx..x","..xxxxxxxxx",".xxx...xxxx",".xx...xxxxx","xx.........","xx.........","xx.......xx",".xx.....xx.",".xxx...xxx.","..xxxxxxx..","....xxx...."],
+ 'fork': ["xxxx...xxxx","xxx.....xxx","xxxx...xxxx","x.xxx.xxx.x","...xxxxx...","....xxx....","....xxx....","....xxx....","....xxx....","....xxx....","....xxx...."],
+ 'home': [".....x.....","....xxx....","...xxxxx...","..xxxxxxx..",".xxxxxxxxx.","xxxxxxxxxxx",".xxxxxxxxx.",".xxx...xxx.",".xxx...xxx.",".xxx...xxx.",".xxx...xxx."],
+ 'shop': ["...xxxxx...","..xx...xx..","..x.....x..","xxxxxxxxxxx","xxxxxxxxxxx","xx.xxxxx.xx","xxx.....xxx","xxxxxxxxxxx","xxxxxxxxxxx","xxxxxxxxxxx",".xxxxxxxxx."],
+ 'note': ["....xxxxxxx","....xxxxxxx","....xx...xx","....xx...xx","....xx...xx","....xx...xx",".xxxxx.xxxx","xxxxxxxxxxx","xxxxx.xxxxx",".xxx...xxx.","..........."],
+ 'snd': ["....xx..x..","...xxx...x.","..xxxx.x..x","xxxxxx..x.x","xxxxxx..x.x","xxxxxx..x.x","xxxxxx..x.x","xxxxxx..x.x","..xxxx.x..x","...xxx...x.","....xx..x.."],
+ 'help': ["..xxxxxxx..",".xxxxxxxxx.","xxx.....xxx","xxx.....xxx",".......xxx.",".....xxxx..","....xxx....","....xxx....","...........","....xxx....","....xxx...."],
+ 'down': ["....xxx....","....xxx....","....xxx....",".xxxxxxxxx.","..xxxxxxx..","...xxxxx...","....xxx....","xx...x...xx","xx.......xx","xxxxxxxxxxx","xxxxxxxxxxx"],
+ 'up': [".....x.....","....xxx....","...xxxxx...","..xxxxxxx..",".xxxxxxxxx.","....xxx....","....xxx....","xx..xxx..xx","xx.......xx","xxxxxxxxxxx","xxxxxxxxxxx"],
+ 'copy': ["xxxxxxx....","xxxxxxx....","xx...xx....","xx.xxxxxxxx","xx.xxxxxxxx","xx.xx....xx","xx.xx....xx","xxxxx....xx","xxxxx....xx","...xxxxxxxx","...xxxxxxxx"],
+ 'paste': ["...xxxxx...","xxxxxxxxxxx","xxxxxxxxxxx","xx.......xx","xx.xxxxx.xx","xx.......xx","xx.xxxxx.xx","xx.......xx","xx.xxx...xx","xxxxxxxxxxx","xxxxxxxxxxx"],
+ 'close': ["xx.......xx","xxx.....xxx",".xxx...xxx.","..xxx.xxx..","...xxxxx...","....xxx....","...xxxxx...","..xxx.xxx..",".xxx...xxx.","xxx.....xxx","xx.......xx"],
+ 'ok': ["...........",".........xx","........xxx",".......xxx.","......xxx..","xx...xxx...","xxx.xxx....",".xxxxx.....","..xxx......","...x.......","..........."],
+ 'grid': ["xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx","...........","xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx"],
+ 'skip': ["...........","xx...xx..xx","xxx..xxx.xx","xxxx.xxxxxx","xxxxxxxxxxx","xxxxxxxxxxx","xxxxxxxxxxx","xxxx.xxxxxx","xxx..xxx.xx","xx...xx..xx","..........."],
+ 'time': ["...xxxxx...","..xxxxxxx..",".xx..x..xx.","xx...x...xx","xx...x...xx","xx...xxx.xx","xx.......xx","xx.......xx",".xx.....xx.","..xxxxxxx..","...xxxxx..."],
+ 'back': ["...........","....xx.....","...xxx.....","..xxxx.....",".xxxxxxxxxx","xxxxxxxxxxx",".xxxxxxxxxx","..xxxx.....","...xxx.....","....xx.....","..........."]}
+_u = Image.new('RGBA', (11*len(UI), 11))
+for i, (n, rows) in enumerate(UI.items()):
+    assert len(rows) == 11 and all(len(r) == 11 for r in rows), n
+    for y, r in enumerate(rows):
+        for x, c in enumerate(r):
+            if c == 'x': _u.putpixel((i*11+x, y), hx('#5b3428'))
+_u.save(OUT + 'ui.png')
