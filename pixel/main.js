@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=9';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies } from './data.js?v=9';
+import * as Sfx from './sfx.js?v=10';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies } from './data.js?v=10';
 
-const V = '?v=9', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=10', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -37,7 +37,7 @@ function load(i) {
   // 처음 깨는 판에서만 물건 조각이 나온다 — 남은 판에 골고루 나눠서
   const n = st.id > save.cleared && short() ? Math.min(3, Math.max(1, Math.ceil(short() / (stages.length - save.cleared)))) : 0;
   items = nextPieces(n).map((it, k) => ({ ...st.spots[k], i: it.i, name: it.name, got: false, pop: 0 }));
-  dur[hero.y][hero.x]--; scene = 'play'; state = 'play'; count();
+  dur[hero.y][hero.x]--; scene = 'play'; state = 'play'; Sfx.music('room'); count();
 }
 const count = () => { left = dur.flat().filter(v => v > 0).length; };
 const open = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !wall[at(x, y)] && dur[y][x] > 0;
@@ -143,7 +143,7 @@ function help(first) {
 }
 function pause() {
   if (state !== 'play') return; state = 'pause';
-  popup('잠깐 쉬는 중', [], [btn('이어하기', () => { state = 'play'; }, 'gold'), btn('처음부터', () => load(cur)), btn('도움말', () => help(false)), btn(save.mute ? '소리 켜기' : '소리 끄기', () => { sound(); state = 'play'; pause(); }), btn('메인으로', goTitle)]);
+  popup('잠깐 쉬는 중', [], [btn('이어하기', () => { state = 'play'; }, 'gold'), btn('처음부터', () => load(cur)), ...soundButtons(() => { state = 'play'; pause(); }), btn('도움말', () => help(false)), btn('메인으로', goTitle)]);
 }
 const clockText = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -169,11 +169,16 @@ function popup(title, body, row) {
   row.forEach(b => { const f = b.onclick; b.onclick = () => { $('popup').classList.add('hidden'); f(); }; }); $('popRow').replaceChildren(...row); $('popup').classList.remove('hidden');
 }
 function coins() { document.querySelectorAll('.coins').forEach(e => { e.textContent = save.coins; }); }
-function sound() { save.mute = !save.mute; Sfx.mute(save.mute); store(); muteIcon(); }
-const muteIcon = () => { $('tMute').firstElementChild.src = `assets/${save.mute ? 'ic_mute' : 'ic_snd'}.png${V}`; };
+const muteIcon = () => { $('tMute').firstElementChild.src = `assets/${save.mute && !save.music ? 'ic_mute' : 'ic_snd'}.png${V}`; };
+/** 음악과 효과음을 따로 켜고 끄는 단추 두 개 */
+function soundButtons(again) {
+  const one = (name, isOn, fn) => btn(`${name} ${isOn ? '켜짐' : '꺼짐'}`, () => { fn(); store(); muteIcon(); again(); }, isOn ? 'green' : 'gray');
+  return [one('음악', save.music, () => { save.music = !save.music; Sfx.musicOn(save.music); }), one('효과음', !save.mute, () => { save.mute = !save.mute; Sfx.mute(save.mute); })];
+}
+function sound() { popup('소리', [], [...soundButtons(sound), btn('닫기', () => {}, 'gold')]); }
 const doneItems = () => ITEMS.filter(full).length;
 function goTitle() {
-  scene = state = 'title'; $('page').classList.add('hidden'); $('title').classList.remove('hidden'); coins(); muteIcon();
+  Sfx.music('title'); scene = state = 'title'; $('page').classList.add('hidden'); $('title').classList.remove('hidden'); coins(); muteIcon();
   $('tStart').textContent = !save.cleared ? '시작하기' : save.cleared < stages.length ? `이어하기  ${save.cleared + 1}판` : '다시 하기';
   document.querySelector('.dot').classList.toggle('hidden', doneItems() <= save.seen);
 }
@@ -193,7 +198,7 @@ function stagePage() {
 
 let look = {};
 function shop(tab) {
-  const b = page('고양이 상점'); look = { hair: save.hair, wear: save.wear };
+  const b = page('고양이 상점'); Sfx.music('shop'); look = { hair: save.hair, wear: save.wear };
   for (const [k, n] of [['hair', '헤어'], ['wear', '옷'], ['tool', '도구']]) { const t = el('button', `tab ${k === tab ? 'gold' : 'slot'}`, n); t.type = 'button'; t.onclick = () => { Sfx.tap(); shop(k); }; $('pTabs').append(t); }
   const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 34, 44, 1.15), say);
   const mirror = el('div', 'fit'), g = el('div', 'g3'); if (tab !== 'tool') b.append(mirror); b.append(g);
@@ -303,7 +308,7 @@ function tap(x, y) {
 }
 
 async function boot() {
-  fit(); addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  fit(); addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
   const names = ['bg', 'bg_title', 'mop', 'tiles', 'obs', 'items', 'items_off', 'cat', 'digits', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`)];
   const json = (u) => fetch(u).then(r => r.json());
   const [, , s, q, n] = await Promise.all([document.fonts?.load("12px Galmuri11"), Promise.all(names.map(k => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = no; i.src = `assets/${k}.png${V}`; }))), json('../stages/stages.json'), json('../stages/solutions.json'), json('../stages/items.json')]);
@@ -311,7 +316,7 @@ async function boot() {
   initInput(cv, { onMove: (d) => { Sfx.unlock(); if (scene === 'play') move(d); }, onTap: tap });
   const on = (id, fn) => { $(id).onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; };
   on('tStart', () => (save.cleared < stages.length ? play(save.cleared) : stagePage())); on('tStages', stagePage); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tBag', bagPage); on('tCup', cupPage); on('tMute', sound); on('pBack', goTitle);
-  Sfx.mute(save.mute); goTitle(); requestAnimationFrame(loop);
+  Sfx.mute(save.mute); Sfx.musicOn(save.music); goTitle(); requestAnimationFrame(loop);
   window.__pixel = { move: (d) => { hero.t = 1; move(d); }, info: () => ({ state, left, id: st?.id, got: items.map(i => i.got), save }), route: () => route() };   // 자동 시험용
 }
 boot().catch(e => { console.error(e); popup('불러오지 못했어요', [], [btn('새로고침', () => location.reload(), 'gold')]); });

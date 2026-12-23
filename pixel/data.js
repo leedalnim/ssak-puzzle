@@ -1,6 +1,6 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
 const KEY = 'ssak_pixel_v1';
-export const save = Object.assign({ cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, bonus: {} },
+export const save = Object.assign({ cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, bonus: {} },
   (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 export const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 저장이 막힌 환경에서도 플레이는 된다 */ } };
 
