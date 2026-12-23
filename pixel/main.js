@@ -198,7 +198,7 @@ function tap(x, y) {
 async function boot() {
   fit(); addEventListener('resize', fit);
   const names = ['bg', 'girl', 'tiles', 'obs', 'cat', 'digits', 'items', 'items_off', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', 'btn_help', 'btn_undo', 'btn_redo'];
-  await Promise.all(names.map(n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = no; i.src = `assets/${n}.png?v=2`; })));
+  await Promise.all(names.map(n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = no; i.src = `assets/${n}.png?v=3`; })));
   stages = await (await fetch('stages.json')).json();
   initInput(cv, { onMove: (d) => { Audio.unlockAudio(); move(d); }, onTap: tap });
   load(0); help(true); requestAnimationFrame(loop);

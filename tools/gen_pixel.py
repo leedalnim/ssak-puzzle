@@ -32,18 +32,39 @@ def spr(rows,mir=False,outline=True,extra=None,pal=None):
     return im
 
 # ─────────────── 주인공: 정면·뒤·옆 × (서기·걷기2) ───────────────
-# 기획 노션의 분홍 잠옷 캐릭터 시트를 밑그림으로, 7.5px 격자에 맞춰 다시 찍었다.
-GP = {'h':'#9c6432','H':'#6a3e24','l':'#cc8f4c','s':'#ffdca4','S':'#f2a670','b':'#f59a86','m':'#cf6a50','k':'#24182a',
-      'q':'#ffd6e4','p':'#ffb3cf','P':'#ef7ba6','D':'#b8446f','w':'#fdfbfa','W':'#c3bfcc','g':'#8d8a9c','G':'#5f5c70'}
+# 기획 노션의 잠옷 캐릭터 시트를 밑그림으로, 7.5px 격자에 맞춰 다시 찍었다.
+# 옷·머리·소품 색 묶음. q p P D = 옷(밝음→윤곽), a A = 머리끈, t T = 자루 손잡이, x = 가슴 무늬
+SKIN = {'s':'#ffdcb4','S':'#eda57c','b':'#f59a86','m':'#c9604e','k':'#2b1c28','w':'#fdfaf2','W':'#cdc3bd','g':'#93898c'}
+LOOKS = {
+ 'sage':  ({'h':'#7a4836','H':'#52302c','l':'#ad7452','q':'#e6f0cf','p':'#b3cf94','P':'#86ae6e','D':'#48704e','a':'#ffd866','A':'#e59a38','t':'#e3a75e','T':'#a86a3c','x':'#86ae6e'}, 'check'),
+ 'sky':   ({'h':'#5a4240','H':'#3c2b34','l':'#8a6a5e','q':'#e4f0f8','p':'#a9cbe6','P':'#7aa6d0','D':'#41648f','a':'#ff9f7a','A':'#d9614f','t':'#f3c65a','T':'#c48a35','x':'#7aa6d0'}, 'stripe'),
+ 'lilac': ({'h':'#8a4a34','H':'#5c2f2c','l':'#c27a4e','q':'#ece2f6','p':'#c6b0e2','P':'#a085c8','D':'#634b8c','a':'#a8dcc0','A':'#5fa58a','t':'#a8dcc0','T':'#5fa58a','x':'#ffd866'}, 'star'),
+ 'coral': ({'h':'#4c3c48','H':'#33283a','l':'#7c6470','q':'#fff0dc','p':'#f6c9a0','P':'#e58a62','D':'#a84c40','a':'#7fc0b8','A':'#437f86','t':'#7fc0b8','T':'#437f86','x':'#e0604e'}, 'dot'),
+}
+LOOK = os.environ.get('LOOK', 'sage')
+GP = {**SKIN, **LOOKS[LOOK][0]}
+def dress(rows):
+    """머리끈 색을 나누고, 옷의 가장 밝은 면에 무늬를 넣는다."""
+    kind, out = LOOKS[LOOK][1], []
+    for y, r in enumerate(rows):
+        r = list(r)
+        for x, c in enumerate(r):
+            if y < 6 and c in 'pP': r[x] = 'aA'['pP'.index(c)]
+            elif y >= 19 and c == 'q':
+                if kind == 'check' and (x//2 + y//2) % 2: r[x] = 'p'
+                if kind == 'stripe' and y % 3 == 1: r[x] = 'p'
+                if kind == 'dot' and y % 3 == 0 and (x + y) % 4 == 1: r[x] = 'x'
+        out.append(''.join(r))
+    return out
 DOWN = ["......hhhh........",".....hllhhH.......",".....hhhhhH.......",".....HHHppP.......","......pppP........","......hhhhhhhh....","....hhhhhhhhhhh...","...hhhhhhhhhhhhh..","..hhhllhhhllhhhh..",
         "..hhlllhhlllhhlhh.",".hhhhhhHhhhhhhhhh.",".hhhHhhHhhhHhshhh.",".hhHhhHHhhHssssHh.",".hhHHhHHssssssssH.",".HHHHHsssssssssHH.",".ssHHsskksssskksH.",".sSsHsskksssskksH.",".sSsHsskksssskks..",
-        "..ssssbbssmmssbb..","....sssssssssss...","......SSSSSSSS....","...pqqqppppqqpp...","..pqqDqqqqqqqpDp..","..pqqDqqPqPqqpDpp.","..pppDqqPPPqppDpp.","..pppDqqqPqqppDpp.","..ppPDqqqqqqppDpP.","..ssSDpqqqqpppDsS.",
+        "..ssssbbssmmssbb..","....sssssssssss...","......SSSSSSSS....","...pqqqppppqqpp...","..pqqDqqqqqqqpDp..","..pqqDqqqqqqqpDpp.","..pppDqqqqqqppDpp.","..pppDqqqqqqppDpp.","..ppPDqqqqqqppDpP.","..ssSDpqqqqpppDsS.",
         "...sSDDDDDDDDDD..."]
 DLEG = [[".....qpppkqppP....",".....qpppkqppP....",".....pppPkpppP....",".....DDDDkDDDD....","....PPPPDkPPPPD...","....DDDDDkDDDDD..."],
         [".....qpppkqppP....",".....pppPkqppP....","....DDDDDkpppP....","....PPPPDkDDDD....","....DDDDDkPPPPD...","..........DDDDD..."],
         [".....qpppkqppP....",".....qpppkpppP....",".....pppPkDDDDD...",".....DDDDkPPPPD...","....PPPPDkDDDDD...","....DDDDD........."]]
 _up = ["......hhhh",".....hllhh",".....hhhhh",".....HHhhh",".....ppppp","......PPPP","......hhHH","....hhhhhh","...hhhhhhh","..hhhhhhhh","..hhhhhhhh",".hllhhhhhh",".hhhhllhhh","shhhhhhhhh","sSHhhhhhhh","sSHhhhhhhh",".SHHhhhhhh","..HHHHhhhh","...HHHHHHH","......SSSS",
-       "....PPPPPP","..pqqqqqqq",".pqqDqqPPq",".pqqDqqPPP",".ppqDqqqPP",".pppDqqqqP",".ppPDqqqqq",".sSPDpqqqq","...sDDDDDD"]
+       "....PPPPPP","..pqqqqqqq",".pqqDqqqqq",".pqqDqqqqq",".ppqDqqqqq",".pppDqqqqq",".ppPDqqqqq",".sSPDpqqqq","...sDDDDDD"]
 UP = [r + r[::-1] for r in _up]
 ULEG = [["....qqppPkkPppqq....","....qqppPkkPppqq....","....ppppPkkPpppp....","....DDDDDkkDDDDD....","...PPPPPDkkDPPPPP...","...DDDDDDkkDDDDDD..."],
         ["....qqppPkkPppqq....","....ppppPkkPppqq....","...DDDDDDkkPpppp....","...PPPPPDkkDDDDD....","...DDDDDDkkDPPPPP...","...........DDDDDD..."],
@@ -57,16 +78,17 @@ SLEG = [[".....qqpppppPP......",".....qpppppPPP......",".....ppppppPPP......",".
 PAD = ["..wwwwwwwwwwww..",".wwwWwwwwWwwwww.","wwWwwwwWwwwwWwWw","WWWWgWWWWWgWWWWW"]
 FW, FH, AX, AY = 50, 46, 23, 43
 def pole(im, x0, y0, x1, y1):
-    """은색 자루 + 분홍 손잡이(위쪽 5칸)."""
+    """은색 자루 + 색 손잡이(위쪽 5칸)."""
     n = max(abs(x1-x0), abs(y1-y0)); L = [(round(x0+(x1-x0)*k/n), round(y0+(y1-y0)*k/n)) for k in range(n+1)]; q = im.load()
     for x, y in L:
         for i in (-1, 2): q[x+i, y] = hx(OL)
-    for k, (x, y) in enumerate(L): a, b = ('P', 'D') if k < 5 else ('W', 'g'); q[x, y] = hx(GP[a]); q[x+1, y] = hx(GP[b])
+    for k, (x, y) in enumerate(L): a, b = ('t', 'T') if k < 5 else ('W', 'g'); q[x, y] = hx(GP[a]); q[x+1, y] = hx(GP[b])
     q[L[0][0], L[0][1]-1] = q[L[0][0]+1, L[0][1]-1] = hx(OL)
 def girl(dr, f):
     im = Image.new('RGBA', (FW, FH)); pad = spr(PAD, pal=GP); py = AY - 5
     rows = {'down': DOWN, 'up': UP, 'side': SIDE}[dr] + {'down': DLEG, 'up': ULEG, 'side': SLEG}[dr][f]
-    b = spr(rows, pal=GP); ox, top = AX - b.width//2, AY - b.height + 1; hand = lambda x, y: im.alpha_composite(spr(["sss", "ssS"], pal=GP), (x, y))
+    rows = dress(rows); star = [(9,24),(8,25),(9,25),(10,25),(9,26)] if LOOKS[LOOK][1] == 'star' and dr == 'down' else []
+    b = spr(rows, pal=GP, extra=[(x, y, 'x') for x, y in star]); ox, top = AX - b.width//2, AY - b.height + 1; hand = lambda x, y: im.alpha_composite(spr(["sss", "ssS"], pal=GP), (x, y))
     if dr == 'up':                                     # 걸레가 몸 앞(=화면 뒤쪽)이라 먼저 그린다
         px = ox + (13, 16, 9)[f]; im.alpha_composite(pad, (px, py)); pole(im, ox+21, top+22, px+9, py); im.alpha_composite(b, (ox, top)); return im
     if dr == 'down':
