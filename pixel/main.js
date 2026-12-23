@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=6';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies } from './data.js?v=6';
+import * as Sfx from './sfx.js?v=7';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies } from './data.js?v=7';
 
-const V = '?v=6', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=7', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -161,7 +161,7 @@ function girlPic(hair, wear, row = 0, k = 1, crop = [6, 3, 40, 42], mop = true) 
   layers(hair, wear, row, mop).forEach(n => g.drawImage(IMG[n], x, row * FH + y, w, h, 0, 0, w, h)); return sz(c, w * k, h * k);
 }
 function layers(hair, wear, row, mop = true) { const m = mop ? ['mop'] : [], b = [`hairb_${hair}`, `wear_${wear}`, `hair_${hair}`]; return row === 1 ? [...m, ...b] : [...b, ...m]; }
-const catPic = (k = 1) => { const c = document.createElement('canvas'); c.width = 28; c.height = 24; c.getContext('2d').drawImage(IMG.cat, 0, 0, 28, 24, 0, 0, 28, 24); return sz(c, 28 * k, 24 * k); };
+const catPic = (k = 1) => { const c = document.createElement('canvas'); c.width = 30; c.height = 28; c.getContext('2d').drawImage(IMG.cat, 0, 0, 30, 28, 0, 0, 30, 28); return sz(c, 30 * k, 28 * k); };
 const catSay = (t) => el('div', 'pair', catPic(1.4), el('div', 'say', t));
 
 function popup(title, body, row) {
@@ -195,7 +195,7 @@ let look = {};
 function shop(tab) {
   const b = page('고양이 상점'); look = { hair: save.hair, wear: save.wear };
   for (const [k, n] of [['hair', '헤어'], ['wear', '옷'], ['tool', '도구']]) { const t = el('button', `tab ${k === tab ? 'gold' : 'slot'}`, n); t.type = 'button'; t.onclick = () => { Sfx.tap(); shop(k); }; $('pTabs').append(t); }
-  const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 40, 36, 1.15), say);
+  const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 46, 44, 1.15), say);
   const mirror = el('div', 'fit'), g = el('div', 'g3'); if (tab !== 'tool') b.append(mirror); b.append(g);
   const show = () => mirror.replaceChildren(...[0, 2, 1].map(r => girlPic(look.hair, look.wear, r, H > 350 ? 1.25 : 1.1)));
   foot(tab === 'tool' ? '막힐 때 쓰면 좋다냥.\n코인은 판을 깨면 모인다냥!' : '눌러서 입어보라냥.\n마음에 들면 데려가라냥!'); show();
@@ -244,12 +244,12 @@ function person(cx, cy, dir, f, hop = 0) {
   if (dir === 'left') { ctx.translate(cx * 2 + 1, 0); ctx.scale(-1, 1); }
   layers(save.hair, save.wear, row).forEach(n => ctx.drawImage(IMG[n], f * FW, row * FH, FW, FH, cx - AX, cy - AY - hop, FW, FH)); ctx.restore();
 }
-const cat = (x, y, hop = 0) => ctx.drawImage(IMG.cat, clock % 3.4 < .16 ? 28 : 0, 0, 28, 24, x, y - hop, 28, 24);
+const cat = (x, y, hop = 0) => ctx.drawImage(IMG.cat, clock % 3.4 < .16 ? 30 : 0, 0, 30, 28, x, y - hop, 30, 28);
 const spark = (x, y, r) => { ctx.fillStyle = '#fffdf0'; ctx.fillRect(x - r, y, r * 2 + 1, 1); ctx.fillRect(x, y - r, 1, r * 2 + 1); };
 
 function drawTitle() {
   const dy = OY + 44; ctx.drawImage(IMG.bg_title, 0, dy - TOP); const y = 226 + dy, sweep = Math.floor(clock * 2.2) % 4;
-  person(78, y, 'down', [0, 1, 0, 2][sweep]); cat(104, y - 22);
+  person(78, y, 'down', [0, 1, 0, 2][sweep]); cat(103, y - 25);
   if (sweep % 2) spark(sweep === 1 ? 104 : 66, y - 6, 1);
   const h = new Date().getHours();
   if (h >= 19 || h < 6) {                              // 밤에 켜면 방도 밤 — 스탠드만 켜져 있다
@@ -258,7 +258,7 @@ function drawTitle() {
   }
 }
 function drawPlay() {
-  ctx.drawImage(IMG.bg, 0, OY - TOP); const won = state === 'end' && !left; cat(147, 146 + OY, won ? Math.round(Math.abs(Math.sin(clock * 8 + 1)) * 6) : 0);
+  ctx.drawImage(IMG.bg, 0, OY - TOP); const won = state === 'end' && !left; cat(146, 142 + OY, won ? Math.round(Math.abs(Math.sin(clock * 8 + 1)) * 6) : 0);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) tile(wall[at(x, y)] ? 6 : Math.min(5, dur[y][x]), x, y);
   wipes.forEach(wipe);
   if (guide) guide.forEach(([x, y], i) => { if ((clock * 5 | 0) % (guide.length + 1) < i) return; const cx = BX + x * T + 14, cy = BY + y * T + 14; ctx.fillStyle = '#3b2430'; ctx.fillRect(cx - 4, cy - 4, 9, 9); ctx.fillStyle = '#ffd866'; ctx.fillRect(cx - 3, cy - 3, 7, 7); ctx.fillStyle = '#fff6cc'; ctx.fillRect(cx - 3, cy - 3, 7, 1); });

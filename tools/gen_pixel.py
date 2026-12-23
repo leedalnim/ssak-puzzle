@@ -51,15 +51,48 @@ SLEG = [[".....qqpppppPP......",".....qpppppPPP......",".....ppppppPPP......",".
         [".....qqpppqppPP.....","....qqpppPDqppPP....","...qpppP...DpppPP...","...DDDDD....DDDDD...","...PPPPPP...PPPPPP..","...DDDDDD...DDDDDD.."],
         [".....qqpppppPP......","......qppppPPP......",".....DDDDDpppP......",".....PPPPPDDDDD.....","......DDD.PPPPPP....","..........DDDDDD...."]]
 # ─────────────── 고양이 · 물건 ───────────────
-cat=["..k......",".kkk.....",".kpkk....",".kppkkkkk",".kkkkkkkw","kkkkkkkkw","kkkyykkww","kkkykkkww","kkkykkwww","kkkkkwwwn",".kkkwwwww","..kkwwwww","...kkwwww","..kkkkwww",".kkkkkwww",".kkkkkkww",".kkkkkkkw",".kkkkkkkk",".kkwwwkkk","..kwwwkkk"]
-cx=[(4,6,'w'),(13,6,'w'),(4,7,'K'),(13,7,'K'),(4,8,'K'),(13,8,'K'),(3,7,'y'),(14,7,'y'),(3,8,'y'),(14,8,'y'),(6,10,'e'),(11,10,'e'),(7,11,'e'),(10,11,'e'),(8,10,'e'),(9,10,'e')]
-for y in range(13,18): cx+=[(1,y,'K')]
-cat_b=spr(cat,True,extra=cx)
-cat_s=Image.new('RGBA',(28,24));tl=spr(["...ww","...kk","...kk","..kkk","kkkk.","kkk.."]);cat_s.alpha_composite(tl,(16,12));cat_s.alpha_composite(cat_b,(0,1))
-blink = Image.new('RGBA', (28, 24)); blink.alpha_composite(tl, (16, 12))
-_bx = [e for e in cx if e[1] >= 10] + [(x, y, 'k') for x in (3,4,13,14) for y in (6,8)] + [(x, 7, 'e') for x in (3,4,13,14)]
-blink.alpha_composite(spr(cat, True, extra=_bx), (0, 1))
-o = Image.new('RGBA', (56, 24)); o.alpha_composite(cat_s, (0, 0)); o.alpha_composite(blink, (28, 0)); o.save(OUT + 'cat.png')
+# ─────────────── 고양이 · 고양이 마법사 ───────────────
+CATP = {'k':'#4a4452','d':'#332e3c','h':'#625b6c','p':'#eba49c','w':'#fff9ec','W':'#ddd0c4','y':'#ffd457','e':'#241a28','n':'#e88a84'}
+CAT_HEAD = ["..kk......",".kkkk.....",".kppkk....",".kpphhhhhh",".kkhhkkkkk",".kkkkkkkkw","kkkkkkkkkw","kkkkyykkkw","kkkyeeykww","kkkyeeykww","kkkkyykwwn",".kkkkkwwww",".kkkkwwwww","..kkkwwwww","....kkkwww"]
+CAT_BODY = ["....kkkwww","...kkkkwww","..kkkkkwww","..kkkkkkww",".kkkkkkkkw",".kkkdkkkkk",".kkkdkkdkk",".kkkdkkdkk",".kkkkwwwdk","..wwwwwWWd"]
+CAT_TAIL = ["..ww.",".kww.",".kkk.","..kkk","..kkk","..kkk",".kkkk","kkkk.","kkk.."]
+CW, CH = 30, 28
+MOUTH = [(7,11,'e'),(8,12,'e'),(9,11,'e'),(10,11,'e'),(11,12,'e'),(12,11,'e')]
+SHINE = [(4,8,'w'),(14,8,'w')]
+def draw_cat(blink=False, tail=True):
+    ex = MOUTH + SHINE
+    if blink: ex = MOUTH + [(x, y, 'k') for x in (3,4,5,6,13,14,15,16) for y in (7,8,9,10)] + [(x, 9, 'e') for x in (4,5,14,15)] + [(x, 8, 'e') for x in (3,6,13,16)]
+    o = Image.new('RGBA', (CW, CH))
+    if tail: o.alpha_composite(spr(CAT_TAIL, pal=CATP), (19, 16))
+    o.alpha_composite(spr(CAT_HEAD + CAT_BODY, True, extra=ex, pal=CATP), (0, 1)); return o
+o = Image.new('RGBA', (CW*2, CH)); o.alpha_composite(draw_cat(), (0, 0)); o.alpha_composite(draw_cat(True), (CW, 0)); o.save(OUT + 'cat.png')
+def wizard():
+    """모자는 귀 사이로 눌러 쓰고, 망토를 두르고, 앞발로 지팡이를 쥔다."""
+    P = {**CATP, 'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','t':'#c58a4c','T':'#8a5630','s':'#fff6cc'}
+    o = Image.new('RGBA', (46, 44)); ox, oy = 2, 16
+    o.alpha_composite(draw_cat(tail=False), (ox, oy))
+    # 망토(어깨를 감싸고 옆으로 퍼진다) + 별 단추
+    cape = spr(["....vvvvvvvvvv....","..vvlvvvvvvvvlvv..",".vvlvvV....Vvvlvv.",".vvvvV......Vvvvv.","vvvvV........Vvvvv","vvvvV........Vvvvv","vvvV..........Vvvv","VVV............VVV"], pal=P)
+    o.alpha_composite(cape, (ox+1, oy+15)); o.alpha_composite(spr([".g.","gsg",".G."], pal=P), (ox+9, oy+15))
+    # 지팡이 → 그 위에 쥔 앞발
+    q = o.load()
+    line = [(ox+24+k//3, oy+22-k) for k in range(17)]
+    for x, y in line:
+        for i in (-1, 2): q[x+i, y] = hx(OL)
+    for x, y in line: q[x, y] = hx(P['t']); q[x+1, y] = hx(P['T'])
+    for i in range(-1, 3): q[line[0][0]+i, line[0][1]+1] = hx(OL)
+    o.alpha_composite(spr(["...g...","..gsg..","gggsggg",".ggggG.",".ggGgg.",".G...G."], pal=P), (line[-1][0]-3, line[-1][1]-6))
+    o.alpha_composite(spr(["..kk.","kkkww","kkwww",".kwwW"], pal=P), (ox+19, oy+15))
+    # 모자 — 끝이 살짝 꺾이고, 챙이 이마를 덮는다
+    hat = spr(["..........vvv...","........vvvvVV..",".......vlvv..V..","......vlvvv.....","......vlvvvv....",".....vlvvgvv....",".....vlvgsgv....","....vlvvvgvvV...","....vlvvvvvvV...","...vlvvvvvvvVV..","...GggggggggGG..",".vlvvvvvvvvvvvV.","VVVVVVVVVVVVVVVV"], pal=P)
+    o.alpha_composite(hat, (ox+2, oy-9))
+    ear = spr(["..kk.",".kkkk",".kppk",".kppk",".kppk"], pal=P)             # 귀는 챙 앞으로 쏙 나온다
+    o.alpha_composite(ear, (ox-1, oy-1)); o.alpha_composite(ear.transpose(Image.FLIP_LEFT_RIGHT), (ox+16, oy-1))
+    for x, y, r in ((40, 25, 1), (33, 5, 1), (44, 15, 0)):
+        for a in range(-r, r+1): 
+            if 0 <= x+a < 46: q = o.load(); q[x+a, y] = hx('#fff3b8'); q[x, y+a] = hx('#fff3b8')
+    return o
+WIZ = wizard(); WIZ.save(OUT + 'wizard.png')
 
 # ─────────────── 공용 그리기 ───────────────
 base = Image.new('RGBA', (W, H)); im = Image.new('RGBA', (W, 390), hx('#f0d6a8')); d = ImageDraw.Draw(im)
@@ -376,17 +409,12 @@ save(spr(STAR, pal={'y':'#f9cf55','o':'#dc9436','w':'#fff4c4'}), 'star.png'); sa
 s9 = ["...yy...","...yy...","yyywyyyo",".ywyyyo.","..yyyy..",".yyooyo.",".o....o."]
 save(spr(s9, pal={'y':'#f9cf55','o':'#dc9436','w':'#fff4c4'}), 'star_s.png'); save(spr(s9, pal={'y':'#d0b48c','o':'#b0926c','w':'#dcc8a8'}), 'star_s_off.png')
 save(spr(["..xxxx..",".xx..xx.",".x....x.","oooooooo","ooowwooo","ooowwooo","oooowooo","oooooooo"], pal={'x':'#9a8574','o':'#c4a988','w':'#6f5545'}), 'lock.png')
-ICO = {'ic_shop': ["......vv......",".....vvvv.....",".....vyvv.....","....vvvvvv....","...vvvvyvvv...","...yyyyyyyy...",".vvvvvvvvvvvv.","...k.kkkk.k...","...kkkkkkkk...","...kykkkkyk...","...kkkwwkkk...","....kwwwwk....",".....wwww....."],
+ICO = {'ic_shop': ["........vv....","......vvvVV...",".....vlvv.V...",".....vlvvv....","....vlvyvv....","....vlyyyvV...","...vlvvyvvV...","...vlvvvvvVV..","...yyyyyyyoo..",".vlvvvvvvvvvV.","VVVVVVVVVVVVVV"],
  'ic_bag': [".....tttt.....","....t....t....","...t......t...","..t........t..","uuuuuuuuuuuuuu","XtXtXtXtXtXtXt","tXtXtXtXtXtXtX",".XtXtXtXtXtXt.",".tXtXtXtXtXtX.",".XtXtXtXtXtXt.","..TTTTTTTTTT.."],
  'ic_cup': ["..yyyyyyyyyo..","yyyywyyyyyoyyo","y..ywyyyyyo..o","y..ywyyyyyo..o",".y.yyyyyyyo.o.","..yyyyyyyooo..","....yyyyoo....",".....yyoo.....","......yo......",".....tttT.....","....tttttT....","...TTTTTTTT..."],
  'ic_snd': ["......xx..x...",".....xxx...x..","....xxxx.x..x.","xxxxxxxx..x.x.","xxxxxxxx..x.x.","xxxxxxxx..x.x.","....xxxx.x..x.",".....xxx...x..","......xx..x..."], 'ic_mute': ["......xx......",".....xxx......","....xxxx.x..x.","xxxxxxxx..xx..","xxxxxxxx..xx..","xxxxxxxx.x..x.","....xxxx......",".....xxx......","......xx......"],
  'ic_back': ["....xx..","...xx...","..xx....",".xx.....","xx......",".xx.....","..xx....","...xx...","....xx.."]}
-for n, rows in ICO.items(): save(spr(rows, outline=n not in ('ic_snd','ic_mute','ic_back'), pal={**C, 'v':'#8464b4', 'o':'#dc9436', **({'x':'#6a3f30'} if n in ('ic_snd','ic_mute','ic_back') else {})}), n+'.png')
-# 고양이 마법사 — 별 달린 고깔과 지팡이
-hat = spr([".......v......","......vvv.....","......vyv.....",".....vvvvv....","....vvvvvvv...","....vVvvvyv...","...vvvvvvvvv..","...yyyyyyyyy..",".VvvvvvvvvvvvV"], pal={'v':'#8464b4','V':'#5f4590','y':'#ffd866'})
-wz = Image.new('RGBA', (40, 36))
-wz.alpha_composite(spr(["..y..",".yyy.","yywyy",".yyy.","..y..","..t..","..t..","..t..","..t..","..t..","..t..","..t..","..t.."], pal={'y':'#ffd866','w':'#fffdf0','t':'#a8703c'}), (28, 8))
-wz.alpha_composite(cat_s, (4, 11)); wz.alpha_composite(hat, (6, 2)); save(wz, 'wizard.png')
+for n, rows in ICO.items(): save(spr(rows, outline=n not in ('ic_snd','ic_mute','ic_back'), pal={**C, 'v':'#8a6ac0', 'V':'#614a94', **({'l':'#ab8edb'} if n == 'ic_shop' else {}), 'o':'#dc9436', **({'x':'#6a3f30'} if n in ('ic_snd','ic_mute','ic_back') else {})}), n+'.png')
 # 버튼·칸
 def cell(w, h, bg, hi, lo, name):
     canvas(w, h); B(0,0,w,h,bg,hi); R(1,h-3,w-2,2,lo)
