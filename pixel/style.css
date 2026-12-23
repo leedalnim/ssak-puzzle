@@ -1,0 +1,25 @@
+/* 도트 버전 — 모든 크기는 '게임 1픽셀'(--px)의 배수로 잡아 격자가 어긋나지 않게 한다 */
+@font-face { font-family: 'Galmuri11'; src: url(assets/Galmuri11-Bold.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; background: #3a2632; touch-action: none; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+body { display: flex; justify-content: center; font: 700 calc(6 * var(--px)) 'Galmuri11', sans-serif; color: #5b3428; }
+#stage { position: relative; }
+canvas { display: block; image-rendering: pixelated; touch-action: none; }
+#popup { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(42, 26, 38, .62); }
+#popup.hidden { display: none; }
+.card { width: calc(148 * var(--px)); padding: calc(8 * var(--px)) calc(6 * var(--px)); text-align: center; image-rendering: pixelated;
+  border: calc(6 * var(--px)) solid; border-image: url(assets/frame.png) 6 fill / calc(6 * var(--px)) stretch; }
+h1 { font-size: calc(12 * var(--px)); line-height: 1.4; }
+#popBody { margin: calc(5 * var(--px)) 0 calc(7 * var(--px)); line-height: 1.7; white-space: pre-line; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: calc(3 * var(--px)); padding: calc(5 * var(--px)); white-space: nowrap;
+  color: #fff6e0; background: #5f3d38; margin-top: calc(4 * var(--px)); }
+.legend span { display: flex; align-items: center; gap: calc(3 * var(--px)); }
+.legend i { width: calc(17 * var(--px)); height: calc(17 * var(--px)); flex: none; image-rendering: pixelated;
+  background: url(assets/tiles.png) calc(var(--n) * -17 * var(--px)) 0 / calc(102 * var(--px)) calc(17 * var(--px)); }
+.row { display: flex; gap: calc(4 * var(--px)); justify-content: center; }
+button { font: inherit; color: inherit; cursor: pointer; min-width: calc(50 * var(--px)); padding: calc(4 * var(--px)) calc(5 * var(--px)); background: none; image-rendering: pixelated;
+  border: calc(4 * var(--px)) solid; border-image: url(assets/frame.png) 6 fill / calc(4 * var(--px)) stretch; }
+button:active { transform: translateY(var(--px)); }
+button:focus-visible { outline: var(--px) solid #4a7050; }
+button[hidden] { display: none; }
