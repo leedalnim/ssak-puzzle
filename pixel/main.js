@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=14';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=14';
+import * as Sfx from './sfx.js?v=15';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=15';
 
-const V = '?v=14', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=15', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -15,7 +15,8 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls = '', ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
 const btn = (text, fn, cls = '') => { const b = el('button', `btn ${cls}`, text); b.type = 'button'; b.onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; return b; };
 const later = (fn, ms) => setTimeout(fn, ms);
-const cv = $('game'), ctx = cv.getContext('2d'), IMG = {};
+const cv = $('game'), ctx = cv.getContext('2d'), IMG = {}, SRC = {};
+const APP = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches), HEAD = APP ? 10 : 0;   // 홈 화면 앱은 아이폰이 위쪽 가장자리를 흐리게 덮으므로 그만큼 내린다
 let lift = 0, H = 390, OY = 0, BY = 176, stages = [], sols = {}, cur = 0, st, dur, wall, hero, trail, undo, left, timeLeft, elapsed, state = 'title';
 let items = [], fx = [], wipes = [], guide = null, gloom = 0, dusk = 0, P = PLACE[0], last = 0, clock = 0, scene = 'title';
 
@@ -39,7 +40,7 @@ function load(i) {
   // 처음 깨는 판에서만 물건 조각이 나온다 — 남은 판에 골고루 나눠서
   const area = areaOf(st.id), lack = short(area), n = st.id > save.cleared && lack ? Math.min(3, Math.max(1, Math.ceil(lack / ((area + 1) * 20 - save.cleared)))) : 0;
   items = nextPieces(n, area).map((it, k) => ({ ...st.spots[k], i: it.i, name: it.name, got: false, pop: 0 }));
-  dur[hero.y][hero.x]--; scene = 'play'; state = 'play'; Sfx.music(P.song); count(); gloom = dusk = left; }
+  dur[hero.y][hero.x]--; scene = 'play'; state = 'play'; Sfx.music(P.song); skin(P.wall); count(); gloom = dusk = left; }
 const count = () => { left = dur.flat().filter(v => v > 0).length; };
 const open = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !wall[at(x, y)] && dur[y][x] > 0;
 
@@ -91,7 +92,7 @@ function useTime() {
   if (state !== 'play') return;
   if (!st.time) return need('시간 제한이 없는 판', '천천히 닦아도 된다냥.\n이건 아껴 두라냥!', '알겠어요');
   if (!save.bag.time) return need('시간 아이템이 없어요', '고양이 상점에서 살 수 있다냥.');
-  save.bag.time--; store(); timeLeft += 30; Sfx.coin(); fx.push({ txt: 1, x: 40, y: 40, vx: 0, vy: -14, t: .9 });
+  save.bag.time--; store(); timeLeft += 30; Sfx.coin(); fx.push({ txt: 1, x: 40, y: 40 + HEAD, vx: 0, vy: -14, t: .9 });
 }
 function need(title, body, ok) {
   state = 'pause'; const go = () => { state = 'play'; };
@@ -118,7 +119,7 @@ function win() {
     wears.forEach(w => body.push(el('div', 'line gift', girlPic(save.hair, w.k, 0, .8, [8, 0, 32, 45], false), `${P.name} 완주 선물!\n${josa(w.name, '을', '를')} 받았어요`)));
     const lastOne = cur === stages.length - 1, leave = !lastOne && areaOf(st.id + 1) !== area;
     popup('반짝반짝!', body, [btn('다시', () => load(cur)), btn('메인', goTitle), lastOne ? btn('상점 가기', () => { goTitle(); shop('doll'); }, 'gold') : btn(leave ? josa(PLACE[area + 1].name, '으로', '로') : '다음 판', () => start(cur + 1), 'gold')]);
-    for (let i = 0; i < s; i++) later(() => { im[i].src = `assets/star.png${V}`; im[i].classList.add('in'); Sfx.star(i); }, 900 + i * 300);
+    for (let i = 0; i < s; i++) later(() => { im[i].src = SRC.star; im[i].classList.add('in'); Sfx.star(i); }, 900 + i * 300);
     later(Sfx.coin, 900 + s * 300 + 120);
   }, 650);
 }
@@ -155,9 +156,9 @@ const clockText = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).pad
 
 // ═════════════════════════════ 화면 조각 ═════════════════════════════
 const sz = (e, w, h) => { e.style.width = `calc(${w} * var(--px))`; e.style.height = `calc(${h} * var(--px))`; return e; };
-const pic = (n, w, h, k = 1) => { const i = sz(new Image(), w * k, h * k); i.src = `assets/${n}.png${V}`; i.alt = ''; return i; };
+const pic = (n, w, h, k = 1) => { const i = sz(new Image(), w * k, h * k); i.src = SRC[n]; i.alt = ''; return i; };
 function cut(n, i, w, h, cols, k = 1) {
-  const e = sz(el('i', 'px'), w * k, h * k); e.style.backgroundImage = `url(assets/${n}.png${V})`;
+  const e = sz(el('i', 'px'), w * k, h * k); e.style.backgroundImage = `url(${SRC[n]})`;
   e.style.backgroundSize = `calc(${w * cols * k} * var(--px)) calc(${h * k} * var(--px))`; e.style.backgroundPosition = `calc(${-w * i * k} * var(--px)) 0`; return e;
 }
 const thing = (it, k = 1, on = full(it)) => cut(on ? 'items' : 'items_off', it.i, 16, 16, ITEMS.length, k);
@@ -174,6 +175,8 @@ function popup(title, body, row) {
   $('popTitle').textContent = title; $('popBody').replaceChildren(...body); $('popBody').classList.toggle('hidden', !body.length);
   row.forEach(b => { const f = b.onclick; b.onclick = () => { $('popup').classList.add('hidden'); f(); }; }); $('popRow').replaceChildren(...row); $('popup').classList.remove('hidden');
 }
+/** 화면 맨 위 색을 휴대폰 상태 줄에도 이어 준다 */
+function skin(c) { document.documentElement.style.background = document.body.style.background = innerWidth <= cv.clientWidth + 1 ? c : ''; document.querySelector('meta[name=theme-color]').content = c; }
 function coins() { document.querySelectorAll('.coins').forEach(e => { e.textContent = save.coins; }); }
 /** 음악과 효과음을 따로 켜고 끄는 단추 두 개 */
 function soundButtons(again) {
@@ -220,33 +223,39 @@ const doneItems = () => ITEMS.filter(full).length;
 /** 메인. 배경은 지금 다니는 곳으로 바뀐다 */
 function goTitle() {
   Sfx.music('title'); if (scene === 'play' && state === 'pause' && undo.length) { save.run = 0; store(); } scene = state = 'title'; P = PLACE[areaOf(Math.min(stages.length, save.cleared + 1))];
-  $('page').classList.add('hidden'); $('title').classList.remove('hidden'); coins();
+  $('page').classList.add('hidden'); $('title').classList.remove('hidden'); const h = new Date().getHours(); skin(h >= 19 || h < 6 ? P.night : P.wall); coins();
   $('tStart').replaceChildren(...(!save.cleared ? ['시작하기'] : save.cleared < stages.length ? ['이어하기 ', el('small', '', placeOf(save.cleared + 1))] : ['다시 하기']));
   document.querySelector('.dot').classList.toggle('hidden', doneItems() <= save.seen);
 }
 function play(i) { $('title').classList.add('hidden'); $('page').classList.add('hidden'); start(i); }
-function page(title) { $('title').classList.add('hidden'); $('pTitle').textContent = title; $('pTabs').replaceChildren(); $('pFoot').replaceChildren(); $('pBody').className = ''; $('pBody').replaceChildren(); $('page').classList.remove('hidden'); coins(); return $('pBody'); }
+function page(title) { $('title').classList.add('hidden'); $('pTitle').textContent = title; $('pTabs').replaceChildren(); $('pFoot').replaceChildren(); $('pBody').className = ''; $('pBody').replaceChildren(); $('page').style.background = ''; $('page').classList.remove('shut'); $('page').classList.remove('hidden'); skin('#f6e2ba'); coins(); return $('pBody'); }
 
 /** 화면 위쪽 탭. 줄 하나: [열쇠, 이름, 잠김?] */
 function tabs(list, now, go) { $('pTabs').replaceChildren(...list.map(([k, n, lock]) => { const t = el('button', `tab ${k === now ? 'gold' : lock ? 'gray' : 'slot'}`, n); t.type = 'button'; t.onclick = () => { Sfx.unlock(); Sfx.tap(); go(k); }; return t; })); }
+/** 스테이지 고르기 — 뒤에는 그 장소, 앞에는 그 장소의 바닥. 깬 판은 깨끗한 타일, 남은 판은 얼룩진 타일 */
 function stagePage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
-  const b = page('스테이지'), g = el('div', 'g5'), shut = save.cleared < area * 20; tabs(PLACE.map((p, i) => [i, p.name, save.cleared < i * 20]), area, stagePage);
+  const b = page('스테이지'), p = PLACE[area], shut = save.cleared < area * 20, g = el('div', 'floor'), [c0, c1, c2] = p.frame;
+  tabs(PLACE.map((q, i) => [i, q.name, save.cleared < i * 20]), area, stagePage); b.className = 'stage'; $('page').classList.toggle('shut', shut); skin(shut ? p.night : p.wall);
+  g.style.setProperty('--f', c0); g.style.setProperty('--fh', c1); g.style.setProperty('--fl', c2);
   stages.slice(area * 20, area * 20 + 20).forEach((s, k) => {
-    const done = s.id <= save.cleared, now = s.id === save.cleared + 1, c = el('button', `cell lvl ${done ? 'green' : now ? 'gold' : 'gray'}`, String(k + 1)), row = el('span', 'st');
-    if (done) for (let q = 0; q < 3; q++) row.append(pic(q < (save.stars[s.id] || 0) ? 'star_s' : 'star_s_off', 10, 9, .8)); else if (!now) row.append(pic('lock', 10, 10, .8));
-    c.type = 'button'; c.append(row); c.disabled = !done && !now; c.onclick = () => { Sfx.unlock(); Sfx.tap(); play(s.id - 1); }; g.append(c);
+    const done = s.id <= save.cleared, now = s.id === save.cleared + 1, c = cut('tiles' + p.x, done ? 0 : now ? 2 : 1 + (k * 7 + area) % 2, T, T, 7), t = el('button', `lvl ${done ? 'done' : now ? 'now' : 'yet'}`, el('b', '', String(k + 1))), row = el('span', 'st');
+    if (done) for (let q = 0; q < 3; q++) row.append(pic(q < (save.stars[s.id] || 0) ? 'star_m' : 'star_m_off', 9, 7)); else if (!now) row.append(pic('lock', 10, 10, .8));
+    t.type = 'button'; t.prepend(c); t.append(row); t.disabled = !done && !now; t.setAttribute('aria-label', `${p.name} ${k + 1}판${done ? `, 별 ${save.stars[s.id] || 0}개` : now ? '' : ', 잠김'}`); t.onclick = () => { Sfx.unlock(); Sfx.tap(); play(s.id - 1); }; g.append(t);
   });
   const w = WEAR.find(q => q.gift === area), mine = save.own.includes(w.k), n = Math.max(0, Math.min(20, save.cleared - area * 20));
-  b.append(g, el('div', `cell soon ${mine ? 'gold' : shut ? 'gray' : ''}`, girlPic(save.hair, w.k, 0, .9, [8, 0, 32, 45], false), el('span', '', shut ? `${PLACE[area - 1].name} 20판을 모두 깨면\n열려요` : mine ? `완주 선물\n${josa(w.name, '을', '를')} 받았어요!` : `20판을 다 깨면 선물!\n${w.name}  ${n}/20`)));
+  b.append(el('div', 'view'), g, el('div', `cell soon ${mine ? 'gold' : shut ? 'gray' : ''}`, girlPic(save.hair, w.k, 0, 1, [10, 8, 28, 24], false), el('span', '', shut ? `${josa(PLACE[area - 1].name, '을', '를')} 모두 깨면 열려요` : mine ? `${w.name} 선물을 받았어요!` : `다 깨면 ${w.name} 선물!  ${n}/20`)));
+  scenery(p);
 }
+/** 가구가 바닥 틀 바로 위에 서도록 배경 자리를 맞춘다 */
+function scenery(p) { const e = $('page'), u = cv.clientWidth / W, f = document.querySelector('.floor'); if (!f) return; const y = Math.round((f.getBoundingClientRect().top - e.getBoundingClientRect().top) / u) - 283; e.style.background = `url(${SRC['bg_title' + p.x]}) 0 ${Math.min(0, y) * u}px / 100% auto no-repeat ${p.wall}`; view = p; }
 
-let look = {};
+let look = {}, view = PLACE[0];
 const TABS = [['hair', '헤어'], ['wear', '옷'], ['doll', '인형옷'], ['job', '직업옷'], ['tool', '도구']];
 function shop(tab) {
   const slot = tab === 'doll' || tab === 'job' ? 'wear' : tab;      // 인형옷·직업옷도 입는 자리는 옷
   const b = page('고양이 상점'); Sfx.music('shop'); look = { hair: save.hair, wear: tab === 'hair' && suit(save.wear) ? save.plain : save.wear }; tabs(TABS, tab, shop);
   const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 34, 44, 1.15), say);
-  const mirror = el('div', 'fit'), g = el('div', 'g3'); if (tab !== 'tool') b.append(mirror); b.append(g);
+  const mirror = el('div', 'fit'), g = el('div', tab === 'tool' ? 'g1' : 'g3'); if (tab !== 'tool') b.append(mirror); b.append(g);
   const show = () => mirror.replaceChildren(...[0, 2, 1].map(r => girlPic(look.hair, look.wear, r, H > 350 ? 1.2 : 1)));
   foot(tab === 'tool' ? '막힐 때 쓰면 좋다냥.\n코인은 판을 깨면 모인다냥!' : (tab === 'hair' && suit(save.wear) ? '헤어를 바꾸면\n잠옷으로 갈아입는다냥.' : tab === 'doll' || tab === 'job' ? '모자까지 한 벌이다냥.\n눌러서 입어보라냥!' : '눌러서 입어보라냥.\n마음에 들면 데려가라냥!')); show();
   const list = { hair: HAIR, wear: WEAR.filter(w => !w.set), tool: TOOL }[tab] || WEAR.filter(w => w.set === tab);
@@ -255,7 +264,7 @@ function shop(tab) {
   list.forEach((o) => {
     const own = save.own.includes(o.k), on = save[slot] === o.k && !(tab === 'hair' && suit(save.wear));
     const art = tab === 'tool' ? cut('tools', TOOL.indexOf(o), 14, 14, 3, 1.8) : tab === 'hair' ? girlPic(o.k, look.wear, 0, 1.15, [8, 4, 30, 30], false) : girlPic(save.hair, o.k, 0, .95, o.set ? [8, 0, 32, 45] : [8, 4, 30, 40], false);
-    const c = el('button', `cell ${on ? 'green' : tab !== 'tool' && own ? '' : 'slot'}`, art, el('span', '', o.name), tab === 'tool' ? el('span', 'pr', `${save.bag[o.k]}개 있음`) : on ? el('span', 'pr', '입는 중') : own ? el('span', 'pr', '있음') : o.gift >= 0 ? el('span', 'pr', '완주 선물') : price(o.price)); c.type = 'button';
+    const c = tab === 'tool' ? el('button', 'cell row', art, el('span', 'what', el('b', '', `${o.name}  ×${save.bag[o.k]}`), o.desc), price(o.price)) : el('button', `cell ${on ? 'green' : own ? '' : 'slot'}`, art, el('span', '', o.name), on ? el('span', 'pr', '입는 중') : own ? el('span', 'pr', '있음') : o.gift >= 0 ? el('span', 'pr', '완주 선물') : price(o.price)); c.type = 'button';
     c.onclick = () => {
       g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); Sfx.wear();
       if (tab === 'tool') return foot(`${o.name}\n${o.desc}`, pay(o.price, () => { save.bag[o.k]++; shop(tab); $('pFoot').lastElementChild.replaceChildren('고맙다냥! 잘 쓰라냥.'); }));
@@ -299,7 +308,8 @@ const cat = (x, y, hop = 0) => ctx.drawImage(IMG.cat, clock % 3.4 < .16 ? 30 : 0
 const spark = (x, y, r) => { ctx.fillStyle = '#fffdf0'; ctx.fillRect(x - r, y, r * 2 + 1, 1); ctx.fillRect(x, y - r, 1, r * 2 + 1); };
 
 function drawTitle() {
-  const dy = OY + 44; ctx.drawImage(IMG['bg_title' + P.x], 0, dy - TOP); const y = 226 + dy, sweep = Math.floor(clock * 2.2) % 4;
+  // 양탄자는 가구 아래와 단추 사이. 짧은 화면에서는 단추에 조금 가려도 발은 가리지 않는다
+  const dy = OY + 44, menu = Math.round($('tStart').offsetTop * W / cv.clientWidth + $('tStart').parentNode.offsetTop * W / cv.clientWidth), ry = Math.min(181 + dy, menu - 60); ctx.drawImage(IMG['bg_title' + P.x], 0, dy - TOP); ctx.drawImage(IMG['rug' + P.x], 26, ry); const y = ry + 46, sweep = Math.floor(clock * 2.2) % 4;
   person(78, y, 'down', [0, 1, 0, 2][sweep]); cat(103, y - 25);
   if (sweep % 2) spark(sweep === 1 ? 104 : 66, y - 6, 1);
   const h = new Date().getHours();
@@ -330,9 +340,9 @@ function drawPlay() {
   }]);
   list.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
   for (const p of fx) { const x = Math.round(p.x), y = Math.round(p.y); if (p.txt) { num('30', x, y); } else if (p.c) { ctx.fillStyle = p.c; ctx.fillRect(x, y, 2, 2); } else spark(x, y, p.t > .25 ? 2 : 1); }
-  ctx.drawImage(IMG.hud_time, 2, 8); ctx.drawImage(IMG.hud_tiles, 115, 8); ctx.drawImage(IMG.btn_pause, 159, 8); num(String(left), 142, 12);
-  items.forEach((i, n) => { const x = Math.round(86 + (n - (items.length - 1) / 2) * 18 - 9); ctx.drawImage(IMG.slot, x, 8); ctx.drawImage(i.got ? IMG.items : IMG.items_off, i.i * 16, 0, 16, 16, x + 1, 9, 16, 16); });
-  if (!st.time || timeLeft > 15 || clock % .6 < .4) num(clockText(st.time ? Math.ceil(timeLeft) : elapsed), 35, 12);
+  const hy = 8 + HEAD; ctx.drawImage(IMG.hud_time, 2, hy); ctx.drawImage(IMG.hud_tiles, 115, hy); ctx.drawImage(IMG.btn_pause, 159, hy); num(String(left), 142, hy + 4);
+  items.forEach((i, n) => { const x = Math.round(86 + (n - (items.length - 1) / 2) * 18 - 9); ctx.drawImage(IMG.slot, x, hy); ctx.drawImage(i.got ? IMG.items : IMG.items_off, i.i * 16, 0, 16, 16, x + 1, hy + 1, 16, 16); });
+  if (!st.time || timeLeft > 15 || clock % .6 < .4) num(clockText(st.time ? Math.ceil(timeLeft) : elapsed), 35, hy + 4);
   for (const b of BTN) { ctx.globalAlpha = b.k === 'btn_undo' && !undo.length || b.n && !b.n() ? .6 : 1; ctx.drawImage(IMG[b.k], b.x, btnY()); if (b.n) num(String(Math.min(99, b.n())), b.x + 24, btnY() + 7); } ctx.globalAlpha = 1;
 }
 function loop(now) {
@@ -352,17 +362,24 @@ function loop(now) {
 }
 function tap(x, y) {
   Sfx.unlock(); if (scene !== 'play' || state !== 'play') return;
-  if (x >= 156 && y <= 32) { Sfx.tap(); pause(); return; }
+  if (x >= 156 && y <= 32 + HEAD) { Sfx.tap(); pause(); return; }
   const b = BTN.find(b => x >= b.x - 2 && x <= b.x + b.w + 2 && y >= btnY() - 4 && y <= btnY() + 30); if (b) { b.f(); return; }
   const dx = Math.floor((x - BX) / T) - hero.x, dy = Math.floor((y - BY) / T) - hero.y;
   if (Math.abs(dx) + Math.abs(dy) === 1) move(dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up');
 }
 
+/** 그림 하나를 통째로 받아 둔다. 나중에 화면을 열 때는 인터넷을 쓰지 않는다. 실패하면 두 번 더 해본다 */
+async function grab(k, n = 0) {
+  try {
+    const r = await fetch(`assets/${k}.png${V}`); if (!r.ok) throw new Error(k); const u = URL.createObjectURL(await r.blob()), i = new Image();
+    await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error(k)); i.src = u; }); IMG[k] = i; SRC[k] = u;
+  } catch (e) { if (n > 1) throw e; await new Promise(ok => later(ok, 400)); return grab(k, n + 1); }
+}
 async function boot() {
-  fit(); addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
-  const names = [...PLACE.flatMap(p => ['bg', 'bg_title', 'tiles', 'obs'].map(n => n + p.x)), 'mop', 'items', 'items_off', 'cat', 'digits', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`)];
+  document.documentElement.style.setProperty('--head', HEAD); fit(); addEventListener('resize', () => { fit(); if (document.querySelector('.floor')) scenery(view); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
+  const names = ['star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'mop', 'items', 'items_off', 'cat', 'digits', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`)];
   const json = (u) => fetch(u).then(r => r.json());
-  const [, , s, q, n, more] = await Promise.all([document.fonts?.load("12px Galmuri11"), Promise.all(names.map(k => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = no; i.src = `assets/${k}.png${V}`; }))), json('../stages/stages.json'), json('../stages/solutions.json'), json('../stages/items.json'), json(`stages.json${V}`)]);
+  const [, , s, q, n, more] = await Promise.all([document.fonts?.load("12px Galmuri11"), Promise.all([...new Set(names)].map(grab)), json('../stages/stages.json'), json('../stages/solutions.json'), json('../stages/items.json'), json(`stages.json${V}`)]);
   stages = [...s, ...more]; sols = q; ITEMS.forEach(i => { i.need = n[i.name] || i.need; }); backup(); if (gifts().length) store();
   initInput(cv, { onMove: (d) => { Sfx.unlock(); if (scene === 'play') move(d); }, onTap: tap });
   const on = (id, fn) => { $(id).onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; };

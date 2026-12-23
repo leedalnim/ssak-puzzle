@@ -45,8 +45,8 @@ ULEG = [["....qqppPkkPppqq....","....qqppPkkPppqq....","....ppppPkkPpppp....",".
         ["....qqppPkkPppqq....","....ppppPkkPppqq....","...DDDDDDkkPpppp....","...PPPPPDkkDDDDD....","...DDDDDDkkDPPPPP...","...........DDDDDD..."],
         ["....qqppPkkPppqq....","....qqppPkkPpppp....","....ppppPkkDDDDDD...","....DDDDDkkDPPPPP...","...PPPPPDkkDDDDDD...","...DDDDDD..........."]]
 SIDE = ["..hhhh..............",".hllhhH.............","hhhhhHpP............","hhhHHppP.hhhhhh.....",".HHHppP.hhhhhhhhh...","..HpP..hhhhhhhhhhh..","......hhllhhhllhhh..",".....hhlllhhlllhhhh.","....hhhhhhhhhhhhhhH.","....hhhhhHhhhHhhssH.",
-        "...hhHhhhHhhHHssssH.","...hHHhhHHhHHsssssH.","...HHHhHHssHHssskks.","...HHHHHHssSHssskks.","....HHHHHsSHsssskks.",".....HHHHHHHsssbbss.","......HHHHHsssssbmm.",".........sssssssss..","..........SSSSS.....",".....pqqqqqppp......",
-        "....pqqDqqqqppP.....","....pqqDqqqqqpP.....","....pqqDqqqqppP.....","....ppqqDDDqqpP.....","....pppqqqpDDDsss...",".....pppppppppssS...",".....DDDDDDDDDD....."]
+        "...hhHhhhHhhHHssssH.","...hHHhhHHhHHsssssH.","...HHHhHHssHHssskks.","...HHHHHHssSHssskks.","....HHHHHsSHsssskks.",".....HHHHHHHsssbbss.","......HHHHHsssssbsm.",".........sssssssss..","..........SSSSS.....",".....pqqqqqppp......",
+        ".....pqqDqqqpP......","....pqqqDqqqqpP.....","....pqqqDqqqqpP.....","....ppqqDDDqqpP.....","....pppqqqpDDDsss...",".....pppppppppssS...",".....DDDDDDDDDD....."]
 SLEG = [[".....qqpppppPP......",".....qpppppPPP......",".....ppppppPPP......",".....DDDDDDDDD......",".....PPPPPPPPPP.....",".....DDDDDDDDDD....."],
         [".....qqpppqppPP.....","....qqpppPDqppPP....","...qpppP...DpppPP...","...DDDDD....DDDDD...","...PPPPPP...PPPPPP..","...DDDDDD...DDDDDD.."],
         [".....qqpppppPP......","......qppppPPP......",".....DDDDDpppP......",".....PPPPPDDDDD.....","......DDD.PPPPPP....","..........DDDDDD...."]]
@@ -146,6 +146,7 @@ def head(dr, style):
     """머리 모양별 (앞 그림 줄, 몸 뒤에 깔리는 그림 [(줄, x, y)])"""
     r = [q for q in {'down':DOWN,'up':UP,'side':SIDE}[dr][:NB+1]]
     cut = {'down':5, 'up':6, 'side':0}[dr]
+    if dr == 'side': r[NB] = '.'*20                   # 옷깃은 몸 그림에 있다
     for y in range(6):
         r[y] = ''.join('aA'['pP'.index(c)] if c in 'pP' else c for c in r[y])
     if style == 'bun': return r, []
@@ -165,7 +166,7 @@ def head(dr, style):
             r[18] = '.HHHHHhhhhhhhhHHHHH.'; r[19] = '..HHHHHHHHHHHHHHHH..'
         else:
             for y in range(11, 16): r[y] = sub(r[y], 3, 'hhhhhHhH'[:8])
-            r[16] = '...hhhhHHHHssssbmm..'; r[17] = '...HhhhHHHssssssss..'; r[18] = '...HHHHHHHSSSSS.....'
+            r[16] = '...hhhhHHHHssssbsm..'; r[17] = '...HhhhHHHssssssss..'; r[18] = '...HHHHHHHSSSSS.....'
     if style == 'long':
         if dr == 'up': return r + ['...hhhhhhhhhhhhhh...']*3 + ['...hhlhhhhhhhlhhh...', '...hhhhhhhhhhhhhh...', '....hhhhhhhhhhhH....', '....HhhHhhhHhhHH....'], []
         if dr == 'down': return r, [(['hhh','hhh','hhh','hlh','hhh','hhH','hhH','HhH','.HH'], 0, 18), (['hhh','hhh','hhh','hlh','hhh','Hhh','Hhh','HhH','HH.'], 15, 18)]
@@ -195,18 +196,18 @@ def pole(im, x0, y0, x1, y1):
 DIRS3 = ('down', 'up', 'side'); BASE = {'down':DOWN,'up':UP,'side':SIDE}; LEGS = {'down':DLEG,'up':ULEG,'side':SLEG}
 def place(dr): 
     h = len(BASE[dr]) + 6 + 2; w = len(BASE[dr][0]) + 2; return AX - w//2, AY - h + 1
-def sheet(fn, name):
+def sheet(fn, name, top=False):                         # top: 머리 그림. 옆모습은 머리를 뒤로 2, 아래로 1 옮겨 목이 앞으로 빠지지 않게 한다
     o = Image.new('RGBA', (FW*3, FH*3))
     for r, dr in enumerate(DIRS3):
         for f in range(3):
-            im = Image.new('RGBA', (FW, FH)); fn(im, dr, f, *place(dr)); o.alpha_composite(im, (f*FW, r*FH))
+            im = Image.new('RGBA', (FW, FH)); x, y = place(dr); fn(im, dr, f, *((x-2, y+1) if top and dr == 'side' else (x, y))); o.alpha_composite(im, (f*FW, r*FH))
     o.save(OUT + name)
 for nm, of in OUTFITS:
     sheet(lambda im, dr, f, ox, top: im.alpha_composite(paint(BASE[dr][NB+1:] + LEGS[dr][f], dr, of, NB+1), (ox, top+NB+1)), f'wear_{nm}.png')
 for nm, pal in HAIRS:
     pp = {**SKIN, **pal}
-    sheet(lambda im, dr, f, ox, top: im.alpha_composite(spr(head(dr, nm)[0], pal=pp), (ox, top)), f'hair_{nm}.png')
-    sheet(lambda im, dr, f, ox, top: [im.alpha_composite(spr(q, pal=pp), (max(0, ox+x), top+y)) for q, x, y in head(dr, nm)[1]], f'hairb_{nm}.png')
+    sheet(lambda im, dr, f, ox, top: im.alpha_composite(spr(head(dr, nm)[0], pal=pp), (ox, top)), f'hair_{nm}.png', True)
+    sheet(lambda im, dr, f, ox, top: [im.alpha_composite(spr(q, pal=pp), (max(0, ox+x), top+y)) for q, x, y in head(dr, nm)[1]], f'hairb_{nm}.png', True)
 def mop(im, dr, f, ox, top):
     pad = spr(PAD, pal=SKIN); py = AY-5; hand = lambda x, y: im.alpha_composite(spr(["sss", "ssS"], pal=SKIN), (x, y))
     if dr == 'up': px = ox + (13, 16, 9)[f]; im.alpha_composite(pad, (px, py)); pole(im, ox+21, top+22, px+9, py)
@@ -341,10 +342,14 @@ def bare(x0, y0, w, h):                               # 메인에서는 로고 �
             if y0 <= y-1 and y+2 < y0+h: R(x,y,1,1,'#dcae84'); R(x-1,y+1,3,1,'#dcae84'); R(x,y+2,1,1,'#dcae84')
     p = im.crop((x0,y0,x0+w,y0+h)); im.paste(keep, (0,0)); im.paste(p, (x0,y0))
 bare(12, 36, 30, 40); bare(126, 36, 52, 36)
-R(26,186,128,54,OL); R(27,187,126,52,'#8fb07c'); R(30,190,120,46,'#f3e4c0'); R(32,192,116,42,'#a9c592')
-for x in range(26,154,4): R(x,181,2,5,'#f3e4c0'); R(x,240,2,5,'#d8c49a')
-for y in range(196,230,12):
-    for x in range(37,140,12): R(x+(y//12%2)*6,y,2,2,'#f3e4c0'); R(x-1+(y//12%2)*6,y+2,4,1,'#8fb07c')
+def rug(edge, trim, mid, fringe):                      # 메인의 양탄자(128×64) — 자리는 main.js 가 화면에 맞춰 정한다
+    p = Image.new('RGBA', (128, 64)); d = ImageDraw.Draw(p); r = lambda x, y, w, h, c: d.rectangle([x, y, x+w-1, y+h-1], fill=hx(c) if isinstance(c, str) else c)
+    for x in range(0, 128, 4): r(x, 0, 2, 5, trim); r(x, 59, 2, 5, fringe)
+    r(0, 5, 128, 54, OL); r(1, 6, 126, 52, edge); r(4, 9, 120, 46, trim); r(6, 11, 116, 42, mid)
+    for y in range(16, 48, 12):
+        for x in range(12+(y//12%2)*6, 116, 12): r(x, y, 2, 2, trim); r(x-1, y+2, 4, 1, edge)
+    return p
+rug('#8fb07c', '#f3e4c0', '#a9c592', '#d8c49a').save(OUT+'rug.png')
 _t = Image.new('RGBA',(W,H)); [_t.paste(im.crop((0,0,W,1)),(0,y)) for y in range(TOP)]; _t.paste(im,(0,TOP)); _t.save(OUT+'bg_title.png')
 im = room; d = ImageDraw.Draw(im)
 X0,Y0,T=17,176,29
@@ -446,3 +451,7 @@ for i, g in enumerate(LOGO):
             if (x, y+b) not in on: put(x, y+b, '#a8602f')
     for x, y in on: put(x, y, '#fff0b8' if (x, y-1) not in on else '#e9a24c' if (x, y+1) not in on else '#f8c86e')
 save(lg.crop(lg.getbbox()), 'logo.png')
+
+# ─────────────── 스테이지 타일에 얹는 작은 별 ───────────────
+for nm, a, b in (('star_m', '#ffd24a', '#fff0a8'), ('star_m_off', '#cdb793', '#dccaa8')):
+    spr(["...a...","..aba..","aabbaaa",".aaaaa.",".aa.aa."], pal={'a': a, 'b': b}).save(OUT + nm + '.png')

@@ -125,11 +125,7 @@ def board(p, k):
     c, hi, lo, edge = FRAME[k]; n = T*5; x, y = 17, 176; p.shade(x-5, y+4, n+12, n+9)
     p.b(x-6, y-6, n+12, n+12, c, hi, lo); p.r(x-6, y+n+5, n+12, 4, OL); p.r(x-5, y+n+5, n+10, 3, edge); p.r(x-1, y-1, n+2, n+2, edge)
 for k, fn in SCENES.items():
-    p = Pen(); fn(p); t = Pen(); fn(t, True); a, b, c = RUG[k]
-    t.r(26, 186, 128, 54, OL); t.r(27, 187, 126, 52, a); t.r(30, 190, 120, 46, b); t.r(32, 192, 116, 42, c)
-    for x in range(26, 154, 4): t.r(x, 181, 2, 5, b); t.r(x, 240, 2, 5, b)
-    for y in range(197, 230, 12):
-        for x in range(38+(y//12 % 2)*6, 144, 12): t.r(x, y, 2, 2, b); t.r(x-1, y+2, 4, 1, a)
+    p = Pen(); fn(p); t = Pen(); fn(t, True); g.rug(*RUG[k], RUG[k][1]).save(OUT + f'rug_{k}.png')
     t.im.save(OUT + f'bg_title_{k}.png'); board(p, k); p.im.save(OUT + f'bg_{k}.png')
 
 # ═══════════════════════ 타일(장소마다 바닥색만 다르게) ═══════════════════════
@@ -263,9 +259,9 @@ def dress(im, dr, f, ox, top, k):
     im.alpha_composite(body(dr, f, k), (ox, top + g.NB+1))
     if k in TAILS and dr == 'up': t = spr(TAILS[k], pal=P); im.alpha_composite(t, (ox + 11 - t.width//2, top + 26))
 for k in SUITS:
-    g.sheet(lambda im, dr, f, ox, top: dress(im, dr, f, ox, top, k), f'wear_{k}.png'); g.sheet(lambda im, dr, f, ox, top: suit_head(im, dr, k, ox, top), f'suit_{k}.png')
+    g.sheet(lambda im, dr, f, ox, top: dress(im, dr, f, ox, top, k), f'wear_{k}.png'); g.sheet(lambda im, dr, f, ox, top: suit_head(im, dr, k, ox, top), f'suit_{k}.png', True)
 for nm, base, pal in (('mint', 'twin', {'h':'#7cc8bc','H':'#4c968e','l':'#b8ece0','a':'#ffd866','A':'#e59a38'}), ('rose', 'bob', {'h':'#e88fa0','H':'#b85c74','l':'#ffc4cc'})):
-    q = {**g.SKIN, **pal}; g.sheet(lambda im, dr, f, ox, top: im.alpha_composite(spr(g.head(dr, base)[0], pal=q), (ox, top)), f'hair_{nm}.png'); g.sheet(lambda im, dr, f, ox, top: [im.alpha_composite(spr(z, pal=q), (max(0, ox+x), top+y)) for z, x, y in g.head(dr, base)[1]], f'hairb_{nm}.png')
+    q = {**g.SKIN, **pal}; g.sheet(lambda im, dr, f, ox, top: im.alpha_composite(spr(g.head(dr, base)[0], pal=q), (ox, top)), f'hair_{nm}.png', True); g.sheet(lambda im, dr, f, ox, top: [im.alpha_composite(spr(z, pal=q), (max(0, ox+x), top+y)) for z, x, y in g.head(dr, base)[1]], f'hairb_{nm}.png', True)
 
 g.save(spr([".....xx.....",".x..xxxx..x.","xxxxxxxxxxxx",".xxxx..xxxx.",".xxx....xxx.","xxx......xxx","xxx......xxx",".xxx....xxx.",".xxxx..xxxx.","xxxxxxxxxxxx",".x..xxxx..x.",".....xx....."], outline=False, pal={**IP, 'x':'#6a3f30'}), 'ic_set.png')   # 설정 톱니
 

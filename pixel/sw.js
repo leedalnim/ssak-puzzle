@@ -1,10 +1,10 @@
 // 게임을 기기에 저장해 두는 일꾼 — 한 번 열어 본 뒤에는 인터넷이 없어도 켜진다.
 // ?v= 가 붙은 파일은 저장본을 바로 쓰고, 나머지는 새 파일을 먼저 찾다가 3초 안에 안 오면 저장본을 쓴다.
-const BOX = 'ssak-pixel-1';
+const BOX = 'ssak-pixel-2';
 const mine = (u) => u.origin === location.origin && /\/(pixel|stages|js)\//.test(u.pathname);
-const keep = async (req, res) => { if (res && res.ok) (await caches.open(BOX)).put(req, res.clone()); return res; };
+const keep = async (req, res) => { if (res && res.ok) try { const copy = res.clone(); await (await caches.open(BOX)).put(req, copy); } catch { /* 저장 공간이 모자라도 게임은 돌아간다 */ } return res; };
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then(a => Promise.all(a.filter(k => k.startsWith('ssak-pixel-') && k !== BOX).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || !mine(u)) return;
   e.respondWith((async () => {

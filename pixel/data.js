@@ -29,12 +29,12 @@ export const restore = (r) => { backup(); Object.assign(save, r); store(); };
 
 // 장소: 20판씩. x 는 그림 파일 이름 뒤에 붙는 말, gift 는 끝까지 닦으면 받는 옷
 export const PLACE = [
-  { name: '자취방', x: '', song: 'room', gift: 'bear' },
-  { name: '편의점', x: '_store', song: 'store', gift: 'tux', who: '편의점 사장님', theme: '첫 아르바이트', intro: '깨끗해진 방을 보니\n문득 나가고 싶어졌어요.\n집 앞 편의점에서 일을 시작해요!',
+  { name: '자취방', x: '', wall: '#f6e2ba', night: '#8a7f8f', frame: ['#c98650', '#eab277', '#8a5630'], song: 'room', gift: 'bear' },
+  { name: '편의점', x: '_store', wall: '#eef0d8', night: '#8587a6', frame: ['#5c9f82', '#8fcaae', '#3d7560'], song: 'store', gift: 'tux', who: '편의점 사장님', theme: '첫 아르바이트', intro: '깨끗해진 방을 보니\n문득 나가고 싶어졌어요.\n집 앞 편의점에서 일을 시작해요!',
     say: ['오늘도 수고했어요!', '완벽한 청소예요!', '역시 우리 알바생 최고!', '바닥에 내 얼굴이 비치네!', '삼각김밥 하나 먹고 해요.', '손님이 가게 옮긴 줄 알았대요.', '벌써 다 했어요? 빠르다!'] },
-  { name: '카페', x: '_cafe', song: 'cafe', gift: 'barista', who: '카페 사장님', theme: '커피 향 나는 곳', intro: '편의점 사장님이 친구네\n카페에 소개해 줬어요.\n흘린 커피부터 닦아 볼까요?',
+  { name: '카페', x: '_cafe', wall: '#f1e3cc', night: '#877f9d', frame: ['#7a4a30', '#a86f48', '#54301f'], song: 'cafe', gift: 'barista', who: '카페 사장님', theme: '커피 향 나는 곳', intro: '편의점 사장님이 친구네\n카페에 소개해 줬어요.\n흘린 커피부터 닦아 볼까요?',
     say: ['커피 한 잔 내려줄게요.', '바닥에서 윤이 나네요!', '덕분에 단골이 늘었어요.', '오늘은 케이크도 가져가요.', '쉬엄쉬엄 해요, 고마워요.', '손끝이 참 야무지네요.', '표정이 많이 밝아졌어요.'] },
-  { name: '빵집', x: '_bakery', song: 'bakery', gift: 'baker', who: '빵집 사장님', theme: '갓 구운 아침', intro: '새벽부터 문을 여는 빵집이에요.\n이제 아침 일찍 일어나는 것도\n힘들지 않아요!',
+  { name: '빵집', x: '_bakery', wall: '#fbe3cf', night: '#8c7fa0', frame: ['#d98a70', '#f2b498', '#a85c48'], song: 'bakery', gift: 'baker', who: '빵집 사장님', theme: '갓 구운 아침', intro: '새벽부터 문을 여는 빵집이에요.\n이제 아침 일찍 일어나는 것도\n힘들지 않아요!',
     say: ['갓 구운 빵 하나 받아요!', '밀가루가 싹 사라졌네!', '새벽부터 고생했어요.', '바닥이 빵보다 반짝여요.', '내일도 꼭 와줘요!', '이 정도면 청소 장인!', '우리 가게 보물이에요.'] }];
 export const areaOf = (id) => Math.min(PLACE.length - 1, Math.floor((id - 1) / 20));
 export const placeOf = (id) => `${PLACE[areaOf(id)].name} ${(id - 1) % 20 + 1}판`;
