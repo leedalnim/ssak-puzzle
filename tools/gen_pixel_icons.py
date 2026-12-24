@@ -70,7 +70,44 @@ def i_duo():
     im = bg(38, '#a9d3d8', '#9dc9cf', 4); g = girl(); im.alpha_composite(g.crop((9, 5, 36, 38)), (-0, 5)); c = op('cat').crop((0, 0, 23, 28)); im.alpha_composite(c, (15, 17)); star(im, 31, 7); star(im, 26, 11, 1); return im
 def i_logo():
     im = bg(48, '#8a4f34', '#7f4830', 6); l = op('logo'); im.alpha_composite(l.crop((0, 0, 38, 50)), (5, 4)); star(im, 42, 6); star(im, 40, 41, 1); return im
-ICONS = {'girl': i_girl, 'cat': i_cat, 'duo': i_duo, 'wizard': i_wizard, 'mop': i_mop, 'logo': i_logo}
+def hero(pose=0, hair='bun', wear='check'):
+    """주인공 한 자세(56×48). 0 대걸레 들고 서기, 10 만세, 17 뿌듯"""
+    x, y = pose % 3 * 56, pose // 3 * 48; o = Image.new('RGBA', (56, 48))
+    for l in (f'hairb_{hair}', f'wear_{wear}', f'hair_{hair}'): o.alpha_composite(op(l).crop((x, y, x+56, y+48)))
+    return o
+def rays(n, cx, cy, a, b, k=12):
+    im = Image.new('RGBA', (n, n))
+    for y in range(n):
+        for x in range(n): im.putpixel((x, y), hx(a if int((math.atan2(y-cy+.5, x-cx+.5)/math.pi+1)*k) % 2 else b))
+    return im
+def halo(im, s, x, y, c='#fffdf2'):
+    """그림 둘레에 한 칸 밝은 테를 둘러 작은 크기에서도 또렷하게"""
+    m = Image.new('RGBA', s.size, hx(c)); m.putalpha(s.getchannel('A').point(lambda v: 255 if v else 0))
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1): im.paste(m, (x+i, y+j), m)
+    im.paste(s, (x, y), s)
+def floor(im, y0, cut):
+    """바닥: cut 보다 왼쪽은 반짝이는 타일, 오른쪽은 찌든 때"""
+    import random; r = random.Random(7)
+    for y in range(y0, im.height):
+        for x in range(im.width):
+            e = x - cut - (y-y0)*.5 + 1.4*math.sin(y*1.1); seam = (y-y0) % 9 == 8 or (x + (y-y0)//9*5) % 11 == 10
+            c = ('#e6c08a' if seam else '#fdeecb') if e < 0 else '#c89660' if e < 2 else '#7c4c34' if seam else '#6f4230' if r.random() < .10 else '#a4704a' if r.random() < .12 else '#8c5a3c'
+            im.putpixel((x, y), hx(c))
+    for x in range(im.width): im.putpixel((x, y0), hx('#5b3428'))
+def i_joy(pad=0, cat=True):
+    """지금 쓰는 아이콘. pad 는 안드로이드가 둥글게 잘라낼 여백"""
+    n = 42 + pad*2; im = rays(n, pad+18, pad+24, '#ffd566', '#ffc548'); halo(im, hero(10).crop((8, 0, 44, 48)), pad-1, pad+1)
+    if cat: c = op('cat').crop((90, 0, 120, 28)); b = c.getbbox(); c = c.crop(b); halo(im, c, pad+21, pad+47-c.height)
+    star(im, pad+35, pad+7); star(im, pad+27, pad+4, 1); return im
+def i_face():
+    im = rays(34, 17, 18, '#a8d07c', '#9ac66e'); h = hero(0); halo(im, h.crop(h.getbbox()), 5, 3); star(im, 29, 6); star(im, 3, 9, 1); return im
+def i_pair():
+    im = rays(44, 24, 20, '#a9d9e4', '#9acfdd'); floor(im, 31, 29); h = hero(0); h = h.crop(h.getbbox()); halo(im, h, 43-h.width, 3); c = op('cat').crop((0, 0, 30, 28)); c = c.crop(c.getbbox()); halo(im, c, 1, 17); star(im, 6, 8); star(im, 12, 13, 1); return im
+def i_clean():
+    # 가까이서 본 얼굴 둘: 주인공과 고양이
+    im = rays(36, 18, 17, '#ffd566', '#ffc548'); h = hero(17); h = h.crop(h.getbbox()); halo(im, h, 10, 3); c = op('cat').crop((0, 0, 30, 28)); c = c.crop(c.getbbox()); halo(im, c, 0, 14); star(im, 31, 6); star(im, 4, 7, 1); return im
+ICONS = {'joy': i_joy, 'face': i_face, 'pair': i_pair, 'clean': i_clean, 'girl': i_girl, 'cat': i_cat, 'duo': i_duo, 'wizard': i_wizard, 'mop': i_mop, 'logo': i_logo}
 def big(im, size):
     """정수배로 키운 뒤 맞춰 줄여 픽셀 모서리를 살린다."""
     k = max(1, -(-size // im.width)) * 2; return im.resize((im.width*k, im.height*k), Image.NEAREST).resize((size, size), Image.BOX if size > 100 else Image.LANCZOS).convert('RGB')
@@ -78,8 +115,8 @@ if __name__ == '__main__':
     if sys.argv[1:2] == ['--use']:
         im = ICONS[sys.argv[2]](); os.makedirs('pixel/icons', exist_ok=True)
         for s in (180, 192, 512): big(im, s).save(f'pixel/icons/icon-{s}.png', optimize=True)
-        n = round(im.width * 1.25); o = (n-im.width)//2; m = Image.new('RGBA', (n, n)); [m.putpixel((x, y), im.getpixel((min(im.width-1, max(0, x-o)), min(im.width-1, max(0, y-o))))) for x in range(n) for y in range(n)]; big(m, 512).save('pixel/icons/maskable-512.png', optimize=True)   # 안드로이드가 둥글게 잘라도 안전한 여백판
-        big(im, 32).save('pixel/icons/favicon-32.png')
+        big(i_joy(6), 512).save('pixel/icons/maskable-512.png', optimize=True)     # 안드로이드가 둥글게 잘라도 안전한 여백판
+        f = i_joy(0, False).crop((5, 10, 29, 34)); big(f, 32).save('pixel/icons/favicon-32.png'); big(f, 48).save('favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)])   # 브라우저 탭은 얼굴만
     else:
         out = sys.argv[1] if len(sys.argv) > 1 else '.'
         for n, f in ICONS.items(): big(f(), 512).save(f'{out}/icon_{n}.png')
