@@ -1,10 +1,15 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=40';
+import { ROOM } from './room.js?v=41';
 const KEY = 'ssak_pixel_v1';
-const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 export const save = Object.assign(fresh(), read(KEY) || read(KEY + '_backup') || {});
+/** 빨간 알림: 탭마다 몇 판까지 닦았을 때 보았는지 적어 둔다. 그 뒤에 열린 물건이 새 물건이다. 옛 기록은 이미 본 것으로 친다 */
+const sawNow = (r) => ({ shop: r.cleared, room: r.roomSeen, cup: r.trophies.length });
+if (!save.saw) save.saw = sawNow(save);
+export const sawOf = (k) => save.saw[k] ?? save.saw[k.startsWith('r_') ? 'room' : 'shop'] ?? 0;
+export const isNew = (o, k, from = sawOf(k)) => { const n = o.need || ((o.gift ?? o.open ?? -1) + 1) * 20; return n > from && n <= save.cleared; };
 /** 기기에 저장한다. 저장이 막힌 환경에서도 플레이는 되고, 설정 화면이 그 사실을 알려준다 */
 export let saved = true;
 export const store = () => { save.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(save)); saved = true; } catch { saved = false; } };
@@ -21,7 +26,7 @@ export function unpack(text) {
     const stage = (k) => +k >= 1 && +k <= PLACE.length * 20;
     r.cleared = int(o.cleared, PLACE.length * 20); r.stars = nums(o.stars, stage, 3); r.bonus = nums(o.bonus, stage, 1); r.pieces = nums(o.pieces, k => ITEMS.some(i => i.name === k), 99); r.bag = { ...r.bag, ...nums(o.bag, k => k in r.bag, 999) };
     for (const k of ['coins', 'seen', 'fast', 'run', 'best', 'last', 'roomSeen']) r[k] = int(o[k]);
-    r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR, ...ACC, ...ROOM].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))];
+    r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR, ...ACC, ...ROOM].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))]; r.saw = o.saw ? nums(o.saw, k => /^(r_)?[a-z]{2,6}$/.test(k), 999) : sawNow(r);
     if (r.own.includes(o.hair) && HAIR.some(q => q.k === o.hair)) r.hair = o.hair; for (const k of ['wear', 'plain']) if (r.own.includes(o[k]) && WEAR.some(q => q.k === o[k])) r[k] = o[k];
     for (const a of ACC) if (r.own.includes(a.k) && o.acc?.[a.at] === a.k) r.acc[a.at] = a.k;
     for (const a of ROOM) if (r.own.includes(a.k) && o.room?.[a.at] === a.k) r.room[a.at] = a.k;
@@ -66,7 +71,7 @@ export const ACC = [
   { k: 'scarf', at: 'neck', name: '줄무늬 목도리', price: 70 }, { k: 'bag', at: 'body', name: '크로스백', price: 90 }, { k: 'wings', at: 'body', name: '천사 날개', price: 150 },
   { k: 'bell', at: 'cat', name: '방울 목걸이', price: 60 }, { k: 'tie', at: 'cat', name: '나비넥타이', price: 60 },
   // 고양이 털색. 처음은 턱시도(값 0, 저장에는 비워 둔다)
-  { k: 'tuxedo', at: 'catfur', name: '턱시도', price: 0 }, { k: 'fur_cream', at: 'catfur', name: '크림 줄무늬', price: 150 }, { k: 'fur_mack', at: 'catfur', name: '갈색 고등어', price: 150 }, { k: 'fur_ochre', at: 'catfur', name: '황토 고등어', price: 150 },
+  { k: 'tuxedo', at: 'catfur', name: '턱시도', price: 0 }, { k: 'fur_cream', at: 'catfur', name: '크림 줄무늬', price: 150 }, { k: 'fur_mack', at: 'catfur', name: '갈색 고등어', price: 150 }, { k: 'fur_ochre', at: 'catfur', name: '황토 고등어', price: 150 }, { k: 'fur_calico', at: 'catfur', name: '삼색이', price: 150 }, { k: 'fur_gray', at: 'catfur', name: '푸른 회색', price: 150 },
   // 고양이 것: 머리·얼굴·목에 하나씩. open 은 그 장소 20판을 모두 깨야 살 수 있다
   { k: 'cscarf', at: 'cat', name: '빨강 스카프', price: 50 }, { k: 'cmuff', at: 'cat', name: '꿀벌 목도리', price: 80 }, { k: 'cpearl', at: 'cat', name: '진주 목걸이', price: 120 }, { k: 'cfish', at: 'cat', name: '생선 목걸이', price: 70, open: 0 },
   { k: 'csprout', at: 'cathat', name: '새싹 핀', price: 30 }, { k: 'cribbon', at: 'cathat', name: '분홍 리본', price: 40 }, { k: 'cparty', at: 'cathat', name: '고깔모자', price: 60 }, { k: 'cflower', at: 'cathat', name: '꽃 화관', price: 70 },

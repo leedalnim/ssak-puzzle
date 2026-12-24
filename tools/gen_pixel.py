@@ -71,17 +71,23 @@ MOODS = {  # 이름: (얼굴에 찍는 점, 머리 위 기호, 기호 자리)
 # 줄무늬 고양이들: 몸 모양은 같아서(모자·안경이 그대로 맞는다) 무늬와 색만 다르다. s 줄무늬, c 목줄, i 눈동자 색
 TABBY = ["..kk...",".kkkk..",".kpksks","kkkksks","kkkkkks","kkkkkkk","skkkkkk","kkkkkkk","sskkkww","kkkkwww",".kkkkkk","..ccccc",".kkkwww","skkkkww","sskkkkk","kkkkkkk","kkkwwwk"]
 OCHRE = ["..ss...",".skks..",".kpkssk","kkkskks","kkskkks","kkkkkkk","ssskkkk","kkkkkkk","sskkkww","kkkkwww",".kkkkkk","..ccccc",".skkwww","kskkkww","sskkkkk","ksskkkk","kkkwwwk"]   # 이마 M자, 옆구리 겹줄
+PLAIN = [r.replace('s', 'k') for r in TABBY]
+CAL_L = ["..oo...",".oooo..",".opooow","ooooook","ooooook","oooookk","oooookk","koookkk","kkkkkww","kkkkwww",".kkkkkk","..ccccc",".kkkwww","kkkkkww","ookkkkk","oookkkk","kkkwwwk"]      # 삼색이 왼쪽: 주황
+CAL_R = ["..bb...",".bbbb..",".bpbbbk","bbbbbkk","bbbbkkk","kbbkkkk","kkkkkkk","kkkkkkk","kkkkkww","kkkkwww",".kkkkkk","..ccccc",".bbkwww","bbbkkww","bbbkkkk","kbbkkkk","kkkwwwk"]      # 오른쪽: 까망(눈은 피한다)
+CALICO = [a + b[::-1] for a, b in zip(CAL_L, CAL_R)]
 EYE = [(3,6,'i'),(4,6,'i'),(3,7,'i'),(4,7,'e'),(9,6,'i'),(10,6,'i'),(9,7,'i'),(10,7,'e')]
 FURS = {  # 이름: (몸 그림, 색)
  'cream': (TABBY, {'k':'#f6d6b2','s':'#e2aa78','w':'#fffaf0','p':'#f5aca2','i':'#4f8f6e','c':'#5fa868','y':'#5a3a30'}),
  'mack': (TABBY, {'k':'#b28a56','s':'#64462f','w':'#ecd0a2','p':'#d8958a','i':'#d2d85c','c':'#4a7cc0','y':'#2b1c28'}),
- 'ochre': (OCHRE, {'k':'#9a6a30','s':'#4c311d','w':'#e4bd7e','p':'#cf8574','i':'#f0c84a','c':'#d0524a','y':'#24161c'})}
+ 'ochre': (OCHRE, {'k':'#9a6a30','s':'#4c311d','w':'#e4bd7e','p':'#cf8574','i':'#f0c84a','c':'#d0524a','y':'#24161c'}),
+ 'calico': (CALICO, {'k':'#fffaf0','s':'#5a4c58','o':'#f2a558','b':'#5a4c58','w':'#ffffff','p':'#f5aca2','i':'#6fa04c','c':'#e0566a','y':'#3a2832'}),
+ 'gray': (PLAIN, {'k':'#8c9cb4','s':'#6c7c96','w':'#e6edf5','p':'#eea6ae','i':'#f4c84e','c':'#f0b84c','y':'#2c2634'})}
 def draw_cat(mood='basic', tail=0, fur=None):
     face, sym, at = MOODS[mood]; o = Image.new('RGBA', (CW, CH)); body, pal = FURS[fur] if fur else (CAT, {}); pal = {**CATP, **pal}; tl = CAT_TAIL[tail]
     if fur:
         tl = [r.replace('k', 's') if j % 2 == 0 else r for j, r in enumerate(tl)]
         if (3,6,'y') in face and (3,7,'y') in face: face = EYE + [q for q in face if q[2] != 'y']       # 뜬 눈은 색 눈동자 + 까만 동공
-    o.alpha_composite(spr(tl, pal=pal), (CX+13, CY+12)); o.alpha_composite(spr(body, True, extra=[(6,8,'n'),(7,8,'n')] + face, pal=pal), (CX-1, CY-1)); q = o.load()
+    o.alpha_composite(spr(tl, pal=pal), (CX+13, CY+12)); o.alpha_composite(spr(body, body is not CALICO, extra=[(6,8,'n'),(7,8,'n')] + face, pal=pal), (CX-1, CY-1)); q = o.load()
     for y in (7, 9):
         for x in (-2, 15): q[CX+x, CY+y] = hx(OL)                     # 수염
     if mood == 'shock':                                              # 이마에 드리운 그늘
