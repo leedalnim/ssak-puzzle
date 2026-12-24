@@ -68,9 +68,20 @@ MOODS = {  # 이름: (얼굴에 찍는 점, 머리 위 기호, 기호 자리)
  'cry': (both([(2,6),(3,6)]) + twin([(x, y, 't') for x in (2, 3) for y in range(7, 12)]), None, None),
  'angry': (both([(2,6),(3,7)]), [".R.R.","RR.RR",".....","RR.RR",".R.R."], (22, 7)),
  'sing': (both(LINE) + twin(BLUSH), [".eeee",".e..e",".e..e","ee.ee","ee.ee"], (16, 3))}
-def draw_cat(mood='basic', tail=0):
-    face, sym, at = MOODS[mood]; o = Image.new('RGBA', (CW, CH))
-    o.alpha_composite(spr(CAT_TAIL[tail], pal=CATP), (CX+13, CY+12)); o.alpha_composite(spr(CAT, True, extra=[(6,8,'n'),(7,8,'n')] + face, pal=CATP), (CX-1, CY-1)); q = o.load()
+# 줄무늬 고양이들: 몸 모양은 같아서(모자·안경이 그대로 맞는다) 무늬와 색만 다르다. s 줄무늬, c 목줄, i 눈동자 색
+TABBY = ["..kk...",".kkkk..",".kpksks","kkkksks","kkkkkks","kkkkkkk","skkkkkk","kkkkkkk","sskkkww","kkkkwww",".kkkkkk","..ccccc",".kkkwww","skkkkww","sskkkkk","kkkkkkk","kkkwwwk"]
+OCHRE = ["..ss...",".skks..",".kpkssk","kkkskks","kkskkks","kkkkkkk","ssskkkk","kkkkkkk","sskkkww","kkkkwww",".kkkkkk","..ccccc",".skkwww","kskkkww","sskkkkk","ksskkkk","kkkwwwk"]   # 이마 M자, 옆구리 겹줄
+EYE = [(3,6,'i'),(4,6,'i'),(3,7,'i'),(4,7,'e'),(9,6,'i'),(10,6,'i'),(9,7,'i'),(10,7,'e')]
+FURS = {  # 이름: (몸 그림, 색)
+ 'cream': (TABBY, {'k':'#f6d6b2','s':'#e2aa78','w':'#fffaf0','p':'#f5aca2','i':'#4f8f6e','c':'#5fa868','y':'#5a3a30'}),
+ 'mack': (TABBY, {'k':'#b28a56','s':'#64462f','w':'#ecd0a2','p':'#d8958a','i':'#d2d85c','c':'#4a7cc0','y':'#2b1c28'}),
+ 'ochre': (OCHRE, {'k':'#9a6a30','s':'#4c311d','w':'#e4bd7e','p':'#cf8574','i':'#f0c84a','c':'#d0524a','y':'#24161c'})}
+def draw_cat(mood='basic', tail=0, fur=None):
+    face, sym, at = MOODS[mood]; o = Image.new('RGBA', (CW, CH)); body, pal = FURS[fur] if fur else (CAT, {}); pal = {**CATP, **pal}; tl = CAT_TAIL[tail]
+    if fur:
+        tl = [r.replace('k', 's') if j % 2 == 0 else r for j, r in enumerate(tl)]
+        if (3,6,'y') in face and (3,7,'y') in face: face = EYE + [q for q in face if q[2] != 'y']       # 뜬 눈은 색 눈동자 + 까만 동공
+    o.alpha_composite(spr(tl, pal=pal), (CX+13, CY+12)); o.alpha_composite(spr(body, True, extra=[(6,8,'n'),(7,8,'n')] + face, pal=pal), (CX-1, CY-1)); q = o.load()
     for y in (7, 9):
         for x in (-2, 15): q[CX+x, CY+y] = hx(OL)                     # 수염
     if mood == 'shock':                                              # 이마에 드리운 그늘
@@ -79,9 +90,11 @@ def draw_cat(mood='basic', tail=0):
                 if q[x, y][3] and q[x, y] != hx(OL): q[x, y] = tuple(round(a*.45 + b*.55) for a, b in zip(q[x, y][:3], (150, 190, 215))) + (255,)
     if sym: o.alpha_composite(spr(sym, outline=False, pal=CATP), (at[0]-1, at[1]-1))
     return o
-o = Image.new('RGBA', (CW*len(MOODS), CH*2))              # 가로: 감정, 세로: 꼬리 두 장
-for k, m in enumerate(MOODS): [o.alpha_composite(draw_cat(m, t), (k*CW, t*CH)) for t in (0, 1)]
-o.save(OUT + 'cat.png')
+def cat_sheet(name, fur=None):                          # 가로: 감정, 세로: 꼬리 두 장
+    o = Image.new('RGBA', (CW*len(MOODS), CH*2))
+    for k, m in enumerate(MOODS): [o.alpha_composite(draw_cat(m, t, fur), (k*CW, t*CH)) for t in (0, 1)]
+    o.save(OUT + name)
+cat_sheet('cat.png'); [cat_sheet(f'acc_fur_{k}.png', k) for k in FURS]
 def wizard():
     """모자는 귀 사이로 눌러 쓰고, 망토를 두른다."""
     P = {**CATP, 'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','s':'#fff6cc'}

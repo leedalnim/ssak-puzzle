@@ -109,4 +109,4 @@ def build():
         def f(pose): s = Pen(pose); fn(s); return s.im
         return f
     for n, fn in (('glasses', glasses), ('shades', shades), ('bow', bow), ('flower', flower), ('scarf', scarf), ('phones', phones), ('bag', bag), ('wings', wings)): sheet(draw(fn), f'acc_{n}.png')
-    sheet(draw(wings_back), 'accb_wings.png'); cat_acc('bell'); cat_acc('tie')
+    sheet(draw(wings_back), 'accb_wings.png'); cat_acc('bell'); cat_acc('tie'); import gen_pixel_cat; gen_pixel_cat.build()

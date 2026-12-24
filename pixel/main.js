@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=35';
-import * as Sfx from './sfx.js?v=35';
-import { save, store, HAIR, WEAR, ACC, seen, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=35';
+import { initInput, DIRS } from './input.js?v=36';
+import * as Sfx from './sfx.js?v=36';
+import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=36';
 
-const V = '?v=35', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=36', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -183,7 +183,7 @@ function win() {
     // 받은 것은 가로 한 줄로: 그림 아래 결과만. 코인은 상금까지 더한 합계 하나, 도전과제도 한 칸으로 모은다
     const names = [...new Set([...got, ...(extra ? [extra.name] : [])])], tile = (im, name, out, cls = '') => { const e = el('div', cls, el('i', '', im), el('b', '', out)); e.title = name; return e; };
     const body = [row, el('div', '', `${clockText(sec)}${s === 3 ? '  빠른 청소!' : ''}`), cur === stages.length - 1 || areaOf(st.id + 1) !== area ? petPic() : el('div', 'pair cheer', confetti(), joyGirl(), joyCat())];
-    wears.forEach(w => body.push(el('div', 'line gift', girlPic(save.hair, w.k, 0, 1, [10, 7, 32, 39], false), el('div', '', el('small', '', `${P.name} 완주 선물`), el('b', '', w.name)))));   // 제일 반가운 것이라 그림 바로 아래
+    wears.forEach(w => body.push(el('div', 'line gift', girlPic(save.hair, w.k, 0, 1, [10, 7, 32, 39], false), el('div', '', el('small', '', `${P.name} 완주 선물`), el('b', '', w.name), ...ACC.filter(a => a.open === w.gift).map(a => el('small', '', `상점에 ${a.name} 입고!`))))));   // 제일 반가운 것이라 그림 바로 아래
     if (st.clear) body.push(el('div', '', st.clear)); else if (P.say) body.push(el('div', 'boss', el('b', '', P.who), P.say[(st.id * 3 + save.run) % P.say.length])); 
     body.push(el('div', 'got', tile(pic('coin', 12, 11), '코인', `+${coins + cups.reduce((a, c) => a + c.prize, 0)}`, 'coin'),
       ...names.map(n => { const it = ITEMS.find(q => q.name === n); return tile(middle(it), n, full(it) ? '완성!' : `${have(it)}/${it.need}`, full(it) ? 'fin' : ''); }), ...(cups.length ? [tile(pic('ic_cup', 16, 14, .8), `도전과제: ${cups.map(c => c.name).join(', ')}`, cups.length > 1 ? `${cups.length}개` : '달성!', 'fin')] : [])));
@@ -254,8 +254,12 @@ const layers = (hair, wear, acc) => {
 
 /** 고양이 감정(cat.png 가로 순서) */
 const MOOD = ['basic', 'blink', 'happy', 'love', 'shock', 'cry', 'angry', 'sing'];
-const catDraw = (g, mood, tail, x = 0, y = 0, acc = save.acc.cat) => { g.drawImage(IMG.cat, MOOD.indexOf(mood) * 30, tail * 28, 30, 28, x, y, 30, 28); if (acc) g.drawImage(IMG[`acc_${acc}`], x, y); };
-const catPic = (k = 1.6, mood = 'basic', acc = save.acc.cat) => { const c = document.createElement('canvas'); c.width = 30; c.height = 28; catDraw(c.getContext('2d'), mood, 0, 0, 0, acc); return sz(c, 30, 28, k); };
+const catDraw = (g, mood, tail, x = 0, y = 0, acc = save.acc) => {
+  const m = MOOD.indexOf(mood) * 30, up = acc.cathat && (mood === 'love' || mood === 'sing') ? 9 : 0;     // 모자를 쓰면 하트·음표는 모자 옆으로 비켜 준다
+  const fur = IMG[acc.catfur ? `acc_${acc.catfur}` : 'cat']; g.drawImage(fur, m, tail * 28 + up, 30, 28 - up, x, y + up, 30, 28 - up); ['cat', 'catface', 'cathat'].forEach(at => acc[at] && g.drawImage(IMG[`acc_${acc[at]}`], x, y));
+  if (up) g.drawImage(fur, m + 12, tail * 28, 11, 9, x + 19, y, 11, 9);
+};
+const catPic = (k = 1.6, mood = 'basic', acc = save.acc) => { const c = document.createElement('canvas'); c.width = 30; c.height = 28; catDraw(c.getContext('2d'), mood, 0, 0, 0, acc); return sz(c, 30, 28, k); };
 /** 만세! 두 장(서서·폴짝)을 겹쳐 두고 번갈아 보여준다 */
 function joy(w, h, draw, cls = '') {
   return el('div', `joy ${cls}`, ...[0, 1].map(f => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), f); return sz(c, w, h, 1.6); }));
@@ -393,7 +397,7 @@ function drawTown() {
   const star = (x, y, r) => { dot(x - r, y, r * 2 + 1, 1, '#fffdf0'); dot(x, y - r, 1, r * 2 + 1, '#fffdf0'); };          // 다 치운 곳은 반짝반짝
   TOWN.forEach((q, i) => { if (PLACE[i] && save.cleared >= (i + 1) * 20) { const [x, y, w] = q.hit; [[-1, 18], [w - 3, 8], [w * .5, 34], [4, 46]].forEach(([a, b], n) => { const f = (k + n * 5 + i * 3) % 20; if (f < 6) star(Math.round(x + a), y + b, f === 0 || f === 5 ? 1 : 2); }); } });
   const [hx, hy] = TOWN[at].at, sh = (x, y, w) => { g.fillStyle = 'rgba(58,60,50,.28)'; g.fillRect(x - w / 2 + 2, y, w - 4, 1); g.fillRect(x - w / 2, y + 1, w, 2); g.fillRect(x - w / 2 + 2, y + 3, w - 4, 1); };
-  sh(hx, hy - 1, 18); girlDraw(g, [0, 1, 0, 2][Math.floor(clock * 2.2) % 4], hx - AX, hy - AY); const side = TOWN[at].cat || -25; sh(hx + side, hy + 4, 18); g.drawImage(IMG.cat, 0, 0, 30, 28, hx + side - 15, hy - 20, 30, 28);
+  sh(hx, hy - 1, 18); girlDraw(g, [0, 1, 0, 2][Math.floor(clock * 2.2) % 4], hx - AX, hy - AY); const side = TOWN[at].cat || -25; sh(hx + side, hy + 4, 18); catDraw(g, 'basic', 0, hx + side - 15, hy - 20);
   g.translate(0, -TY); [[20, -4], [84, -8], [146, -5], [184, 3], [112, 8], [50, 12], [4, 14], [158, 17]].forEach(([x, y], i) => g.drawImage(IMG.town_cloud, Math.round(x - 32 + Math.sin(clock * .22 + i * 1.7) * 5), y));                      // 위쪽은 구름에 가려진 아직 모르는 곳
 }
 /** 스테이지 고르기 — 뒤에는 그 장소, 앞에는 그 장소의 바닥. 깬 판은 깨끗한 타일, 남은 판은 얼룩진 타일 */
@@ -434,36 +438,44 @@ function melt(g, p, name, y) {
 function stripes(g, h) { g.fillStyle = '#f1d8aa'; for (let x = 0; x < W; x += 12) g.fillRect(x, 0, 4, h); }
 
 let look = {}, view = PLACE[0];
-const TABS = [['hair', '헤어'], ['wear', '옷'], ['acc', '악세서리'], ['tool', '도구']];
+const TABS = [['hair', '헤어'], ['wear', '옷'], ['acc', '악세서리'], ['cat', '고양이'], ['tool', '도구']];
+const CATAT = ['catfur', 'cathat', 'catface', 'cat'];
 let mirrorCat = () => {}, proud = false;                                  // 방금 갈아입었으면 거울 앞에서 뿌듯해한다
+/** 잠긴 물건을 눌렀을 때: 여는 방법과 지금 얼마나 왔는지 */
+function keyTo(o, n) {
+  const k = Math.max(0, Math.min(20, save.cleared - n * 20)), bar = el('span', 'bar', el('u'), el('b', '', `${k}/20`)); bar.firstChild.style.width = `calc(${k / 20} * (100% - 2 * var(--px)))`;
+  return [`${o.name}\n${josa(PLACE[n].name, '을', '를')} 다 닦으면 ${o.gift >= 0 ? '선물이다냥!' : '판다냥!'}`, bar];
+}
 function shop(tab, keep = 0) {
   const slot = tab, b = page('고양이 상점'); Sfx.music('shop'); look = { hair: save.hair, wear: tab === 'hair' && suit(save.wear) ? save.plain : save.wear, acc: { ...save.acc } }; tabs(TABS, tab, (k) => shop(k));
   const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 34, 28, 1.6), say);
   const mirror = el('div', 'fit'), g = el('div', tab === 'tool' ? 'g1' : 'g3'); if (tab !== 'tool') b.append(mirror); b.append(g);
   const fine = proud; proud = false;
   const show = (r0 = 0) => mirror.replaceChildren(...[r0, 2, 1].map(r => girlPic(look.hair, look.wear, r, H > 350 ? 1.15 : 1, [6, 0, 46, 47], true, look.acc)));
-  const showCat = () => { mirror.style.minHeight = `${mirror.offsetHeight}px`; mirror.replaceChildren(...['basic', 'happy', 'love'].map(m => catPic(H > 350 ? 1.6 : 1.4, m, look.acc.cat))); };
-  foot(tab === 'tool' ? '막힐 때 쓰면 좋다냥.\n코인은 판을 깨면 모인다냥!' : (tab === 'hair' && suit(save.wear) ? '헤어를 바꾸면\n잠옷으로 갈아입는다냥.' : tab === 'acc' ? '자리마다 하나씩 쓴다냥.\n안경에 가방까지 다 된다냥!' : '눌러서 입어보라냥.\n마음에 들면 데려가라냥!')); show(fine ? POSE.proud / 3 : 0);
-  const list = { hair: HAIR, wear: WEAR, acc: ACC, tool: TOOL }[tab]; let set = null;
+  const showCat = () => { mirror.style.minHeight = `${mirror.offsetHeight}px`; mirror.replaceChildren(...['basic', 'happy', 'love'].map(m => catPic(H > 350 ? 1.6 : 1.4, m, look.acc))); };
+  foot(tab === 'tool' ? '막힐 때 쓰면 좋다냥.\n코인은 판을 깨면 모인다냥!' : (tab === 'hair' && suit(save.wear) ? '헤어를 바꾸면\n잠옷으로 갈아입는다냥.' : tab === 'cat' ? '누구랑 청소할 거냥?\n모자랑 안경도 골라 달라냥!' : tab === 'acc' ? '자리마다 하나씩 쓴다냥.\n안경에 가방까지 다 된다냥!' : '눌러서 입어보라냥.\n마음에 들면 데려가라냥!')); show(fine ? POSE.proud / 3 : 0); if (tab === 'cat') showCat();
+  const list = { hair: HAIR, wear: WEAR, acc: ACC.filter(a => !isCat(a.at)), cat: ACC.filter(a => isCat(a.at)).sort((a, b) => CATAT.indexOf(a.at) - CATAT.indexOf(b.at)), tool: TOOL }[tab]; let set = null;
   const price = (n) => el('span', 'pr', pic('coin', 12, 11, .8), String(n));
   const pay = (p, fn) => btn(save.coins >= p ? `${p}코인에 사기` : `코인이 ${p - save.coins} 모자라요`, () => { if (save.coins < p) return Sfx.nope(); save.coins -= p; fn(); newTrophies(); store(); coins(); later(Sfx.buy, 60); }, save.coins >= p ? 'gold' : 'gray', 'coin');
   list.forEach((o) => {
     if (tab === 'wear' && set !== (set = o.set || '')) g.append(el('h3', '', { '': '편한 옷', doll: '인형옷', job: '직업옷' }[set]));
-    if (tab === 'acc' && set !== (set = o.at === 'cat' ? 'cat' : 'me')) g.append(el('h3', '', set === 'cat' ? '고양이 것' : '내가 쓰는 것'));   // 옷은 한 탭에, 종류는 작은 제목으로만
-    const own = save.own.includes(o.k), on = o.at ? save.acc[o.at] === o.k : save[slot] === o.k && !(tab === 'hair' && suit(save.wear));
-    const art = tab === 'tool' ? cut('tools', TOOL.indexOf(o), 14, 14, 3, 1.8) : o.at === 'cat' ? catPic(1.4, 'basic', o.k) : o.at ? girlPic(save.hair === 'cap' && o.at === 'head' ? 'bun' : save.hair, save.plain, 0, .95, [6, 5, 40, 41], false, { [o.at]: o.k }) : tab === 'hair' ? girlPic(o.k, look.wear, 0, 1.15, [9, 9, 34, 30], false) : girlPic(save.hair, o.k, 0, .95, o.set ? [10, 0, 32, 46] : [10, 7, 32, 39], false);
-    const c = tab === 'tool' ? el('button', 'cell row', art, el('span', 'what', el('b', '', `${o.name}  ×${save.bag[o.k]}`), o.desc), price(o.price)) : el('button', `cell ${on ? 'green' : own ? '' : 'slot'}`, art, el('span', '', o.name), on ? el('span', 'pr', o.at ? '하는 중' : '입는 중') : own ? el('span', 'pr', '있음') : o.gift >= 0 ? el('span', 'pr', '완주 선물') : price(o.price)); c.type = 'button';
+    if (tab === 'cat' && set !== (set = o.at)) g.append(el('h3', '', { catfur: '털색', cathat: '머리', catface: '얼굴', cat: '목' }[set]));   // 종류는 작은 제목으로만
+    const first = o.k === 'tuxedo', own = first || save.own.includes(o.k), shut = tab === 'tool' ? -1 : lockOf(o), on = first ? !save.acc.catfur : o.at ? save.acc[o.at] === o.k : save[slot] === o.k && !(tab === 'hair' && suit(save.wear));
+    const art = tab === 'tool' ? cut('tools', TOOL.indexOf(o), 14, 14, 3, 1.8) : tab === 'cat' ? catPic(1.4, 'basic', first ? {} : { catfur: save.acc.catfur, [o.at]: o.k }) : o.at ? girlPic(save.hair === 'cap' && o.at === 'head' ? 'bun' : save.hair, save.plain, 0, .95, [6, 5, 40, 41], false, { [o.at]: o.k }) : tab === 'hair' ? girlPic(o.k, look.wear, 0, 1.15, [9, 9, 34, 30], false) : girlPic(save.hair, o.k, 0, .95, o.set ? [10, 0, 32, 46] : [10, 7, 32, 39], false);
+    const c = tab === 'tool' ? el('button', 'cell row', art, el('span', 'what', el('b', '', `${o.name}  ×${save.bag[o.k]}`), o.desc), price(o.price)) : el('button', `cell ${on ? 'green' : own ? '' : shut >= 0 ? 'gray locked' : 'slot'}`, art, el('span', '', o.name), on ? el('span', 'pr', o.at === 'catfur' ? '함께 있음' : o.at ? '하는 중' : '입는 중') : own ? el('span', 'pr', '있음') : shut >= 0 ? el('span', 'pr', pic('lock', 10, 10), PLACE[shut].name) : price(o.price)); c.type = 'button';
     c.onclick = () => {
       g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); Sfx.wear();
       if (tab === 'tool') return foot(`${o.name}\n${o.desc}`, pay(o.price, () => { save.bag[o.k]++; shop(tab); $('pFoot').lastElementChild.replaceChildren('고맙다냥! 잘 쓰라냥.'); }));
       if (o.at) {                                                    // 악세서리: 자리마다 하나. 쓰고 있는 것을 누르면 벗을 수 있다
-        const hid = !seen(o.at, save.wear); look.acc = { ...save.acc, [o.at]: o.k }; look.wear = hid ? save.plain : save.wear; o.at === 'cat' ? showCat() : show();
-        const put = (k, txt) => { if (k) save.acc[o.at] = k; else delete save.acc[o.at]; store(); proud = !!k && o.at !== 'cat' && !hid; shop(tab, b.scrollTop); if (o.at === 'cat') { look.acc = { ...save.acc }; mirrorCat(); } $('pFoot').lastElementChild.replaceChildren(txt); };
-        const nice = o.at === 'cat' ? '나한테 딱이다냥! 고맙다냥.' : hid ? '지금 옷에는 안 보인다냥.\n다른 옷을 입으면 보인다냥!' : '잘 어울린다냥!';
+        const hid = !seen(o.at, save.wear); look.acc = { ...save.acc, [o.at]: first ? '' : o.k }; look.wear = hid ? save.plain : save.wear; tab === 'cat' ? showCat() : show();
+        if (shut >= 0) return foot(...keyTo(o, shut));
+        const put = (k, txt) => { if (k) save.acc[o.at] = k; else delete save.acc[o.at]; store(); proud = !!k && tab !== 'cat' && !hid; shop(tab, b.scrollTop); if (tab === 'cat') { look.acc = { ...save.acc }; mirrorCat(); } $('pFoot').lastElementChild.replaceChildren(txt); };
+        const nice = o.at === 'catfur' ? '잘 부탁한다냥!\n오늘부터 내가 따라다닌다냥.' : tab === 'cat' ? '나한테 딱이다냥! 고맙다냥.' : hid ? '지금 옷에는 안 보인다냥.\n다른 옷을 입으면 보인다냥!' : '잘 어울린다냥!';
+        if (o.at === 'catfur' && own) return on ? foot(`${o.name}\n지금 함께 있다냥.`) : foot(`${o.name}, 불렀냥?`, btn('함께하기', () => put(first ? '' : o.k, nice), 'green', 'ok'));
         return on ? foot(`${o.name}\n지금 하고 있다냥.`, btn('벗기', () => put('', '벗었다냥. 또 쓰라냥!'), '', 'close')) : own ? foot(`${o.name}, 이미 있다냥.`, btn('이걸로 하기', () => put(o.k, nice), 'green', 'ok')) : foot(`${o.name}, 어떠냥?`, pay(o.price, () => { save.own.push(o.k); put(o.k, nice); }));
       }
       look[slot] = o.k; show(); const wear = () => { save[slot] = o.k; if (slot === 'wear' && !o.set) save.plain = o.k; if (tab === 'hair') save.wear = look.wear; store(); proud = true; shop(tab, b.scrollTop); $('pFoot').lastElementChild.replaceChildren('잘 어울린다냥!'); };
-      if (on) foot(`${o.name}\n지금 하고 있다냥.`); else if (own) foot(`${o.name}, 이미 있다냥.`, btn('이걸로 바꾸기', wear, 'green', 'ok')); else if (o.gift >= 0) foot(`${o.name}\n${PLACE[o.gift].name} 20판을 모두 깨면\n선물로 준다냥!`); else foot(`${o.name}, 어떠냥?`, pay(o.price, () => { save.own.push(o.k); wear(); }));
+      if (on) foot(`${o.name}\n지금 하고 있다냥.`); else if (own) foot(`${o.name}, 이미 있다냥.`, btn('이걸로 바꾸기', wear, 'green', 'ok')); else if (shut >= 0) foot(...keyTo(o, shut)); else foot(`${o.name}, 어떠냥?`, pay(o.price, () => { save.own.push(o.k); wear(); }));
     };
     g.append(c);
   });
@@ -584,7 +596,7 @@ async function grab(k, n = 0) {
 }
 async function boot() {
   $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!town && !$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
-  const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'cat', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.map(a => `acc_${a.k}`), 'accb_wings'];
+  const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'cat', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.filter(a => a.k !== 'tuxedo').map(a => `acc_${a.k}`), 'accb_wings'];
   const json = (u) => fetch(u).then(r => r.json());
   const [, , s, q, n, more] = await Promise.all([Promise.all(['12px Galmuri11', '700 10px Galmuri9H'].map(f => document.fonts?.load(f))), Promise.all([...new Set(names)].map(grab)), json('room/stages.json'), json('room/solutions.json'), json('room/items.json'), json(`stages.json${V}`)]);
   stages = [...s, ...more]; sols = q; ITEMS.forEach(i => { i.need = n[i.name] || i.need; }); backup(); if (gifts().length) store();

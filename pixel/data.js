@@ -60,9 +60,20 @@ export const ACC = [
   { k: 'glasses', at: 'face', name: '둥근 안경', price: 60 }, { k: 'shades', at: 'face', name: '선글라스', price: 80 },
   { k: 'bow', at: 'head', name: '빨강 리본', price: 40 }, { k: 'flower', at: 'head', name: '데이지 핀', price: 40 }, { k: 'phones', at: 'head', name: '분홍 헤드폰', price: 100 },
   { k: 'scarf', at: 'neck', name: '줄무늬 목도리', price: 70 }, { k: 'bag', at: 'body', name: '크로스백', price: 90 }, { k: 'wings', at: 'body', name: '천사 날개', price: 150 },
-  { k: 'bell', at: 'cat', name: '방울 목걸이', price: 60 }, { k: 'tie', at: 'cat', name: '나비넥타이', price: 60 }];
+  { k: 'bell', at: 'cat', name: '방울 목걸이', price: 60 }, { k: 'tie', at: 'cat', name: '나비넥타이', price: 60 },
+  // 고양이 털색. 처음은 턱시도(값 0, 저장에는 비워 둔다)
+  { k: 'tuxedo', at: 'catfur', name: '턱시도', price: 0 }, { k: 'fur_cream', at: 'catfur', name: '크림 줄무늬', price: 150 }, { k: 'fur_mack', at: 'catfur', name: '갈색 고등어', price: 150 }, { k: 'fur_ochre', at: 'catfur', name: '황토 고등어', price: 150 },
+  // 고양이 것: 머리·얼굴·목에 하나씩. open 은 그 장소 20판을 모두 깨야 살 수 있다
+  { k: 'cscarf', at: 'cat', name: '빨강 스카프', price: 50 }, { k: 'cmuff', at: 'cat', name: '꿀벌 목도리', price: 80 }, { k: 'cpearl', at: 'cat', name: '진주 목걸이', price: 120 }, { k: 'cfish', at: 'cat', name: '생선 목걸이', price: 70, open: 0 },
+  { k: 'csprout', at: 'cathat', name: '새싹 핀', price: 30 }, { k: 'cribbon', at: 'cathat', name: '분홍 리본', price: 40 }, { k: 'cparty', at: 'cathat', name: '고깔모자', price: 60 }, { k: 'cflower', at: 'cathat', name: '꽃 화관', price: 70 },
+  { k: 'cstraw', at: 'cathat', name: '밀짚모자', price: 80 }, { k: 'csanta', at: 'cathat', name: '산타 모자', price: 100 }, { k: 'ccrown', at: 'cathat', name: '왕관', price: 200 },
+  { k: 'calba', at: 'cathat', name: '알바 모자', price: 90, open: 1 }, { k: 'cberet', at: 'cathat', name: '화가 베레모', price: 100, open: 2 }, { k: 'cbread', at: 'cathat', name: '식빵 모자', price: 110, open: 3 }, { k: 'cjjim', at: 'cathat', name: '양머리 수건', price: 120, open: 4 }, { k: 'chead', at: 'cathat', name: '게임 헤드셋', price: 130, open: 5 },
+  { k: 'cglass', at: 'catface', name: '빨강 안경', price: 60 }, { k: 'cshade', at: 'catface', name: '선글라스', price: 80 }, { k: 'cheart', at: 'catface', name: '하트 안경', price: 100 }];
+export const isCat = (at) => at.startsWith('cat');
+/** 아직 잠긴 물건이면 어느 장소를 끝내야 하는지(번호), 아니면 -1 */
+export const lockOf = (o) => { const n = o.gift ?? o.open ?? -1; return n >= 0 && !save.own.includes(o.k) && save.cleared < (n + 1) * 20 ? n : -1; };
 /** 지금 옷에서 보이는 자리인가. 모자까지 한 벌인 옷은 머리를, 우주 헬멧은 얼굴과 목도 가린다 */
-export const seen = (at, wear) => at === 'cat' || at === 'body' || (at === 'head' ? !suit(wear) : wear !== 'astro');
+export const seen = (at, wear) => isCat(at) || at === 'body' || (at === 'head' ? !suit(wear) : wear !== 'astro');
 export const suit = (k) => !!WEAR.find(w => w.k === k)?.set;
 export const TOOL = [
   { k: 'time', name: '시간 +30초', price: 15, desc: '제한 시간이 30초 늘어난다냥.' }, { k: 'hint', name: '길 힌트', price: 15, desc: '다음 네 걸음을 알려준다냥.' },
