@@ -263,7 +263,8 @@ def strip(ims, w, h, name):
 TH = [spr(r, pal=IP) for _, r in THINGS]
 strip([halo(s) for s in TH], 16, 16, 'items.png'); strip([gray(s) for s in TH], 16, 16, 'items_off.png')
 g1 = [halo(spr(r, pal=IP)) for r in (["..yyyy..",".ywwwwy.","ywwkwwwy","ywwkwwwy","ywwkkkwy","ywwwwwwy",".ywwwwy.","..yyyy.."], ["..yyyy..",".yyyyyy.","yywyyyyy","yywyyyyy",".yyyyyy.","..yyyy..","..aaaa..","..AAAA.."], ["o...o...","oo..oo..","ooo.ooo.","oooooooo","ooo.ooo.","oo..oo..","o...o..."])]
-strip([s.crop((1,1,s.width-1,s.height-1)) for s in g1], 14, 14, 'tools.png')
+def middle(s): q = s.crop(s.getbbox()); o = Image.new('RGBA', (14, 14)); o.paste(q, ((14-q.width)//2, (14-q.height)//2)); return o      # 글씨와 나란히 놓이니 칸 한가운데로
+strip([middle(s.crop((1,1,s.width-1,s.height-1))) for s in g1], 14, 14, 'tools.png')
 
 # ─────────────── 장애물 — 칸을 꽉 채우는 크기, 짙은 색, 바닥에 붙은 그림자(= 못 가는 곳) ───────────────
 def canvas(w, h):
