@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=27';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=27';
+import * as Sfx from './sfx.js?v=28';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=28';
 
-const V = '?v=27', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=28', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -152,15 +152,15 @@ function win() {
   save.stars[st.id] = Math.max(s, old); save.coins += coins; const wears = gifts(), cups = newTrophies(); store();
   later(() => {
     Sfx.clear(); const row = el('div', 'stars'), im = [0, 1, 2].map(() => { const i = pic('star_off', 14, 13, 2); row.append(i); return i; });
-    // 받은 것은 한 상자에 같은 줄로: 그림 | 이름 | 결과. 코인은 상금까지 더한 합계 하나만
-    const names = [...new Set([...got, ...(extra ? [extra.name] : [])])], line = (im, name, out, cls = '') => el('div', cls, el('i', '', im), el('span', '', name), el('b', '', out));
+    // 받은 것은 가로 한 줄로: 그림 아래 결과만. 코인은 상금까지 더한 합계 하나, 도전과제도 한 칸으로 모은다
+    const names = [...new Set([...got, ...(extra ? [extra.name] : [])])], tile = (im, name, out, cls = '') => { const e = el('div', cls, el('i', '', im), el('b', '', out)); e.title = name; return e; };
     const body = [row, el('div', '', `${clockText(sec)}${s === 3 ? '  빠른 청소!' : ''}`), cur === stages.length - 1 || areaOf(st.id + 1) !== area ? petPic() : el('div', 'pair cheer', confetti(), joyGirl(), joyCat())];
+    wears.forEach(w => body.push(el('div', 'line gift', girlPic(save.hair, w.k, 0, 1, [10, 7, 32, 39], false), el('div', '', el('small', '', `${P.name} 완주 선물`), el('b', '', w.name)))));   // 제일 반가운 것이라 그림 바로 아래
     if (st.clear) body.push(el('div', '', st.clear)); else if (P.say) body.push(el('div', 'boss', el('b', '', P.who), P.say[(st.id * 3 + save.run) % P.say.length])); 
-    body.push(el('div', 'got', line(pic('coin', 12, 11), '코인', `+${coins + cups.reduce((a, c) => a + c.prize, 0)}`, 'coin'),
-      ...names.map(n => { const it = ITEMS.find(q => q.name === n); return line(middle(it), n, full(it) ? '완성!' : `${have(it)}/${it.need}`, full(it) ? 'fin' : ''); }), ...cups.map(c => line(pic('ic_cup', 16, 14, .8), c.name, '달성!', 'fin'))));
-    wears.forEach(w => body.push(el('div', 'line gift', girlPic(save.hair, w.k, 0, .8, [10, 0, 32, 46], false), `${P.name} 완주 선물!\n${josa(w.name, '을', '를')} 받았어요`)));
+    body.push(el('div', 'got', tile(pic('coin', 12, 11), '코인', `+${coins + cups.reduce((a, c) => a + c.prize, 0)}`, 'coin'),
+      ...names.map(n => { const it = ITEMS.find(q => q.name === n); return tile(middle(it), n, full(it) ? '완성!' : `${have(it)}/${it.need}`, full(it) ? 'fin' : ''); }), ...(cups.length ? [tile(pic('ic_cup', 16, 14, .8), `도전과제: ${cups.map(c => c.name).join(', ')}`, cups.length > 1 ? `${cups.length}개` : '달성!', 'fin')] : [])));
     const lastOne = cur === stages.length - 1, leave = !lastOne && areaOf(st.id + 1) !== area;
-    popup('반짝반짝!', body, [lastOne ? btn('상점 가기', () => { goTitle(); shop('doll'); }, 'gold', 'shop') : btn(leave ? josa(PLACE[area + 1].name, '으로', '로') : '다음 판', () => start(cur + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), btn('메인', goTitle, '', 'home')]);
+    popup('반짝반짝!', body, [lastOne ? btn('상점 가기', () => { goTitle(); shop('wear'); }, 'gold', 'shop') : btn(leave ? josa(PLACE[area + 1].name, '으로', '로') : '다음 판', () => start(cur + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), btn('메인', goTitle, '', 'home')]);
     for (let i = 0; i < s; i++) later(() => { im[i].src = SRC.star; im[i].classList.add('in'); Sfx.star(i); }, 900 + i * 300);
     later(Sfx.coin, 900 + s * 300 + 120);
   }, 650);
@@ -345,31 +345,32 @@ function melt(g, p, name, y) {
 function stripes(g, h) { g.fillStyle = '#f1d8aa'; for (let x = 0; x < W; x += 12) g.fillRect(x, 0, 4, h); }
 
 let look = {}, view = PLACE[0];
-const TABS = [['hair', '헤어'], ['wear', '옷'], ['doll', '인형옷'], ['job', '직업옷'], ['tool', '도구']];
+const TABS = [['hair', '헤어'], ['wear', '옷'], ['tool', '도구']];
 let proud = false;                                  // 방금 갈아입었으면 거울 앞에서 뿌듯해한다
-function shop(tab) {
-  const slot = tab === 'doll' || tab === 'job' ? 'wear' : tab;      // 인형옷·직업옷도 입는 자리는 옷
-  const b = page('고양이 상점'); Sfx.music('shop'); look = { hair: save.hair, wear: tab === 'hair' && suit(save.wear) ? save.plain : save.wear }; tabs(TABS, tab, shop);
+function shop(tab, keep = 0) {
+  const slot = tab, b = page('고양이 상점'); Sfx.music('shop'); look = { hair: save.hair, wear: tab === 'hair' && suit(save.wear) ? save.plain : save.wear }; tabs(TABS, tab, (k) => shop(k));
   const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 34, 28, 1.6), say);
   const mirror = el('div', 'fit'), g = el('div', tab === 'tool' ? 'g1' : 'g3'); if (tab !== 'tool') b.append(mirror); b.append(g);
   const fine = proud; proud = false;
   const show = (r0 = 0) => mirror.replaceChildren(...[r0, 2, 1].map(r => girlPic(look.hair, look.wear, r, H > 350 ? 1.15 : 1, [6, 0, 46, 47])));
-  foot(tab === 'tool' ? '막힐 때 쓰면 좋다냥.\n코인은 판을 깨면 모인다냥!' : (tab === 'hair' && suit(save.wear) ? '헤어를 바꾸면\n잠옷으로 갈아입는다냥.' : tab === 'doll' || tab === 'job' ? '모자까지 한 벌이다냥.\n눌러서 입어보라냥!' : '눌러서 입어보라냥.\n마음에 들면 데려가라냥!')); show(fine ? POSE.proud / 3 : 0);
-  const list = { hair: HAIR, wear: WEAR.filter(w => !w.set), tool: TOOL }[tab] || WEAR.filter(w => w.set === tab);
+  foot(tab === 'tool' ? '막힐 때 쓰면 좋다냥.\n코인은 판을 깨면 모인다냥!' : (tab === 'hair' && suit(save.wear) ? '헤어를 바꾸면\n잠옷으로 갈아입는다냥.' : '눌러서 입어보라냥.\n마음에 들면 데려가라냥!')); show(fine ? POSE.proud / 3 : 0);
+  const list = { hair: HAIR, wear: WEAR, tool: TOOL }[tab]; let set = null;
   const price = (n) => el('span', 'pr', pic('coin', 12, 11, .8), String(n));
   const pay = (p, fn) => btn(save.coins >= p ? `${p}코인에 사기` : `코인이 ${p - save.coins} 모자라요`, () => { if (save.coins < p) return Sfx.nope(); save.coins -= p; fn(); newTrophies(); store(); coins(); later(Sfx.buy, 60); }, save.coins >= p ? 'gold' : 'gray', 'coin');
   list.forEach((o) => {
+    if (tab === 'wear' && set !== (set = o.set || '')) g.append(el('h3', '', { '': '편한 옷', doll: '인형옷', job: '직업옷' }[set]));   // 옷은 한 탭에, 종류는 작은 제목으로만
     const own = save.own.includes(o.k), on = save[slot] === o.k && !(tab === 'hair' && suit(save.wear));
     const art = tab === 'tool' ? cut('tools', TOOL.indexOf(o), 14, 14, 3, 1.8) : tab === 'hair' ? girlPic(o.k, look.wear, 0, 1.15, [9, 9, 34, 30], false) : girlPic(save.hair, o.k, 0, .95, o.set ? [10, 0, 32, 46] : [10, 7, 32, 39], false);
     const c = tab === 'tool' ? el('button', 'cell row', art, el('span', 'what', el('b', '', `${o.name}  ×${save.bag[o.k]}`), o.desc), price(o.price)) : el('button', `cell ${on ? 'green' : own ? '' : 'slot'}`, art, el('span', '', o.name), on ? el('span', 'pr', '입는 중') : own ? el('span', 'pr', '있음') : o.gift >= 0 ? el('span', 'pr', '완주 선물') : price(o.price)); c.type = 'button';
     c.onclick = () => {
       g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); Sfx.wear();
       if (tab === 'tool') return foot(`${o.name}\n${o.desc}`, pay(o.price, () => { save.bag[o.k]++; shop(tab); $('pFoot').lastElementChild.replaceChildren('고맙다냥! 잘 쓰라냥.'); }));
-      look[slot] = o.k; show(); const wear = () => { save[slot] = o.k; if (slot === 'wear' && !o.set) save.plain = o.k; if (tab === 'hair') save.wear = look.wear; store(); proud = true; shop(tab); $('pFoot').lastElementChild.replaceChildren('잘 어울린다냥!'); };
+      look[slot] = o.k; show(); const wear = () => { save[slot] = o.k; if (slot === 'wear' && !o.set) save.plain = o.k; if (tab === 'hair') save.wear = look.wear; store(); proud = true; shop(tab, b.scrollTop); $('pFoot').lastElementChild.replaceChildren('잘 어울린다냥!'); };
       if (on) foot(`${o.name}\n지금 하고 있다냥.`); else if (own) foot(`${o.name}, 이미 있다냥.`, btn('이걸로 바꾸기', wear, 'green', 'ok')); else if (o.gift >= 0) foot(`${o.name}\n${PLACE[o.gift].name} 20판을 모두 깨면\n선물로 준다냥!`); else foot(`${o.name}, 어떠냥?`, pay(o.price, () => { save.own.push(o.k); wear(); }));
     };
     g.append(c);
   });
+  b.scrollTop = keep;
 }
 function bagPage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
   const all = ITEMS.filter(it => it.area === area), b = page('수집함'), g = el('div', 'g3'), say = el('div', 'cell say', `${PLACE[area].name} ${all.filter(full).length}/${all.length}, 모두 ${doneItems()}/${ITEMS.length}개다냥.\n물건을 눌러보라냥!`); save.seen = doneItems(); store();
