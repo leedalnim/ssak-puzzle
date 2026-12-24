@@ -9,7 +9,7 @@ import math, random
 from PIL import Image
 OUT = 'pixel/assets/'; W, H, TY = 180, 600, 190; OL = '#46303a'                # 위로 TY 칸 더 있다. 새 장소가 생기면 TY 를 늘리고 음수 자리에 그린다
 hx = lambda c: tuple(int(c[i:i+2], 16) for i in (1, 3, 5)) + (255,)
-def scene(dim):
+def scene(dim, skip=()):
     """dim 이면 자취방 말고는 불을 꺼 둔다"""
     R=random.Random(11)
     im=Image.new('RGBA',(W,H+TY))
@@ -325,7 +325,8 @@ def scene(dim):
     z(414,table,20,414,('#e0676c','#c4505c'),('#fff6e0','#e4d4bc'));z(369,menu,76,366);z(392,bench,122,392);z(330,lamp,114,336)
     z(-30,cone,84,-36);z(184,bench,14,182);z(20,lamp,62,22);None;z(240,lamp,66,240);z(500,lamp,112,506)
     z(441,petals,30,462);z(521,petals,166,524)
-    for y,f,a,k in sorted(Z,key=lambda q:q[0]):f(*a,**k)
+    for y,f,a,k in sorted(Z,key=lambda q:q[0]):
+        if f.__name__ not in skip and getattr(a[0] if a else 0,'__name__','') not in skip:f(*a,**k)
     # 맨 위는 구름에 가려진, 아직 모르는 곳
     def cloud(x,y,s):
         m={}
