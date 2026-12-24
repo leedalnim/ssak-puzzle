@@ -1,6 +1,6 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
 const KEY = 'ssak_pixel_v1';
-const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 export const save = Object.assign(fresh(), read(KEY) || read(KEY + '_backup') || {});
@@ -20,8 +20,9 @@ export function unpack(text) {
     const stage = (k) => +k >= 1 && +k <= PLACE.length * 20;
     r.cleared = int(o.cleared, PLACE.length * 20); r.stars = nums(o.stars, stage, 3); r.bonus = nums(o.bonus, stage, 1); r.pieces = nums(o.pieces, k => ITEMS.some(i => i.name === k), 99); r.bag = { ...r.bag, ...nums(o.bag, k => k in r.bag, 999) };
     for (const k of ['coins', 'seen', 'fast', 'run', 'best', 'last']) r[k] = int(o[k]);
-    r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))];
+    r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR, ...ACC].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))];
     if (r.own.includes(o.hair) && HAIR.some(q => q.k === o.hair)) r.hair = o.hair; for (const k of ['wear', 'plain']) if (r.own.includes(o[k]) && WEAR.some(q => q.k === o[k])) r[k] = o[k];
+    for (const a of ACC) if (r.own.includes(a.k) && o.acc?.[a.at] === a.k) r.acc[a.at] = a.k;
     r.mute = !!o.mute; r.music = o.music !== false; return r;
   } catch { return null; }
 }
@@ -49,6 +50,14 @@ export const WEAR = [
   // 머리까지 한 벌인 옷. set: doll 인형옷 / job 직업옷. gift 는 사는 게 아니라 그 장소를 끝내면 받는다
   { k: 'bear', name: '곰 인형옷', set: 'doll', gift: 0 }, { k: 'bunny', name: '토끼 인형옷', set: 'doll', price: 150 }, { k: 'frog', name: '개구리 인형옷', set: 'doll', price: 150 }, { k: 'dino', name: '공룡 인형옷', set: 'doll', price: 180 }, { k: 'tux', name: '턱시도 고양이', set: 'doll', gift: 1 },
   { k: 'barista', name: '바리스타', set: 'job', gift: 2 }, { k: 'baker', name: '제빵사', set: 'job', gift: 3 }, { k: 'fire', name: '소방관', set: 'job', price: 160 }, { k: 'wizard', name: '마법사', set: 'job', price: 200 }, { k: 'astro', name: '우주비행사', set: 'job', price: 240 }];
+/** 악세서리. at 은 착용하는 자리 — 자리마다 하나씩 */
+export const ACC = [
+  { k: 'glasses', at: 'face', name: '둥근 안경', price: 60 }, { k: 'shades', at: 'face', name: '선글라스', price: 80 },
+  { k: 'bow', at: 'head', name: '빨강 리본', price: 40 }, { k: 'flower', at: 'head', name: '데이지 핀', price: 40 }, { k: 'phones', at: 'head', name: '분홍 헤드폰', price: 100 },
+  { k: 'scarf', at: 'neck', name: '줄무늬 목도리', price: 70 }, { k: 'bag', at: 'body', name: '크로스백', price: 90 }, { k: 'wings', at: 'body', name: '천사 날개', price: 150 },
+  { k: 'bell', at: 'cat', name: '방울 목걸이', price: 60 }, { k: 'tie', at: 'cat', name: '나비넥타이', price: 60 }];
+/** 지금 옷에서 보이는 자리인가. 모자까지 한 벌인 옷은 머리를, 우주 헬멧은 얼굴과 목도 가린다 */
+export const seen = (at, wear) => at === 'cat' || at === 'body' || (at === 'head' ? !suit(wear) : wear !== 'astro');
 export const suit = (k) => !!WEAR.find(w => w.k === k)?.set;
 export const TOOL = [
   { k: 'time', name: '시간 +30초', price: 15, desc: '제한 시간이 30초 늘어난다냥.' }, { k: 'hint', name: '길 힌트', price: 15, desc: '다음 네 걸음을 알려준다냥.' },
@@ -74,7 +83,7 @@ export const GOAL = [
 export const have = (it) => Math.min(it.need, save.pieces[it.name] || 0);
 export const full = (it) => have(it) >= it.need;
 export const short = (area) => ITEMS.reduce((s, it) => s + (it.area === area ? it.need - have(it) : 0), 0);
-export const progress = (g) => Math.min(g.goal, { c: () => save.cleared, s: () => Object.values(save.stars).filter(v => v === 3).length, o: () => save.own.length - 2, i: () => ITEMS.filter(full).length, f: () => save.fast, r: () => save.best, d: () => save.own.filter(suit).length }[g.t]());
+export const progress = (g) => Math.min(g.goal, { c: () => save.cleared, s: () => Object.values(save.stars).filter(v => v === 3).length, o: () => save.own.filter(k => !ACC.some(a => a.k === k)).length - 2, i: () => ITEMS.filter(full).length, f: () => save.fast, r: () => save.best, d: () => save.own.filter(suit).length }[g.t]());
 export function give(name) { save.pieces[name] = (save.pieces[name] || 0) + 1; }
 /** 그 장소에서 완성에 가장 가까운 물건부터 n개 */
 export const nextPieces = (n, area) => ITEMS.filter(it => it.area === area && !full(it)).sort((a, b) => (a.need - have(a)) - (b.need - have(b))).slice(0, n);

@@ -212,6 +212,7 @@ HATS = {
 HP = {'baker': {'w':'#fffdf6','W':'#d8cfc4'}, 'barista': {'u':'#8f5a3a','v':'#b8805a','U':'#5f3a28'}, 'fire': {'r':'#d2524a','v':'#f09080','R':'#8a2f34','y':'#ffd23e'}, 'wizard': {'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','s':'#fff6cc'}}
 import gen_pixel_hero as hero
 hero.build(SUITS, TAILS, HATS, HP)
+import gen_pixel_acc; gen_pixel_acc.build()                      # 악세서리
 
 g.save(spr([".....xx.....",".x..xxxx..x.","xxxxxxxxxxxx",".xxxx..xxxx.",".xxx....xxx.","xxx......xxx","xxx......xxx",".xxx....xxx.",".xxxx..xxxx.","xxxxxxxxxxxx",".x..xxxx..x.",".....xx....."], outline=False, pal={**IP, 'x':'#6a3f30'}), 'ic_set.png')   # 설정 톱니
 
