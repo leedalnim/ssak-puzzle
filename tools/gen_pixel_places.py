@@ -213,6 +213,7 @@ HP = {'baker': {'w':'#fffdf6','W':'#d8cfc4'}, 'barista': {'u':'#8f5a3a','v':'#b8
 import gen_pixel_hero as hero
 hero.build(SUITS, TAILS, HATS, HP)
 import gen_pixel_acc; gen_pixel_acc.build()                      # 악세서리
+import gen_pixel_town; gen_pixel_town.build()                    # 동네 지도
 
 g.save(spr([".....xx.....",".x..xxxx..x.","xxxxxxxxxxxx",".xxxx..xxxx.",".xxx....xxx.","xxx......xxx","xxx......xxx",".xxx....xxx.",".xxxx..xxxx.","xxxxxxxxxxxx",".x..xxxx..x.",".....xx....."], outline=False, pal={**IP, 'x':'#6a3f30'}), 'ic_set.png')   # 설정 톱니
 
