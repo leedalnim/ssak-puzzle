@@ -131,12 +131,25 @@ def head(s, style):
             for y, r in enumerate(t):
                 for x, c in enumerate(r[::-1] if f else r):
                     if c != '.': q[x0+x, s.y0-4+y] = c
-    if style == 'bald':                                               # 빡빡이: 머리카락을 살색으로. 아래쪽 가장자리만 그늘, 왼쪽 위는 반짝
-        for (x, y), c in list(q.items()):
-            if c in 'hHl' or c == 'S' and y < B-5: q[x, y] = 'S' if (x >= R-1 and y > s.y0+3) or (s.kind == 'back' and y >= B-1) else 's'
-        gx = L+4 if s.kind != 'side' else L+5
-        for x, y in ((0, 2), (1, 2), (-1, 3), (0, 3), (-1, 4)): 
-            if q.get((gx+x, s.y0+y)) == 's': q[gx+x, s.y0+y] = 'w'
+    if style == 'bald':                                               # 빡빡이: 가발 윤곽을 버리고 머리통을 매끈한 동그라미로 새로 뜬다
+        y0 = min(s.y0, B-13); prof = s.kind in ('side', 'crouch', 'q34'); bk = s.kind == 'back'; mid = (L+R)//2; old, q = q, {}
+        def inset(y): t, b = y-y0, B-y; return max([5,3,2,1,1][t] if t < 5 else 0, [4,2,1][b] if b < 3 else 0)
+        for y in range(y0, B+1):
+            n = inset(y)
+            for x in range(L+n, R-n+1):
+                c = old.get((x, y)); edge = x-L-n < 2 or R-n-x < 2
+                if (x, y) in body: continue
+                if prof and y > y0+7 and x > mid:                     # 옆얼굴의 코와 턱선은 그대로
+                    if c is not None: q[x, y] = 's' if c in 'hHl' or (c == 'S' and y < B-4) else c
+                    continue
+                q[x, y] = 's' if c is None or c in 'hHl' or (c == 'k' and edge) or (c == 'S' and (y < B-4 or edge)) or bk or y < y0+5 else c
+        for x, y in list(q):                                          # 오른쪽 가장자리를 따라 한 줄 그늘
+            if q[x, y] == 's' and x == R-inset(y) and y0+1 < y < B-1 or bk and y == B-1 and q[x, y] == 's': q[x, y] = 'S'
+        if prof:                                                      # 귀는 안쪽에만. 밖으로 내밀면 동그라미가 깨진다
+            for x, y in ((L+5, B-5), (L+6, B-6), (L+5, B-4)):
+                if q.get((x, y)) == 's': q[x, y] = 'S'
+        for x, y in ((5, 2), (6, 2), (4, 3), (5, 3), (4, 4)):
+            if q.get((L+x, y0+y)) == 's': q[L+x, y0+y] = 'w'
     if style == 'cap':
         C = {'front': ['.....aaaaaaaa.....','...aaawwwwwaaaa...','..aaawwwwwwwaaaa..','.aaaawwyywwwaaaaa.','.aaaawwyywwwaaaaa.','aaaaaawwwwwaaaaaaa','AAaaaaaaaaaaaaaaaa','.AAAAAAAAAAAAAAAA.'],
              'back': ['.....aaaaaaaa.....','...aaaaaaaaaaaa...','..aaaaaaaaaaaaaa..','.aaaaaaaaaaaaaaaa.','.aaaaaaaaaaaaaaaa.','aaaaaAAAAAAAAaaaaa','AAAAAhhhhhhhhAAAAA']}
