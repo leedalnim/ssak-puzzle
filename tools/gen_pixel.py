@@ -52,36 +52,47 @@ SLEG = [[".....qqpppppPP......",".....qpppppPPP......",".....ppppppPPP......",".
         [".....qqpppppPP......","......qppppPPP......",".....DDDDDpppP......",".....PPPPPDDDDD.....","......DDD.PPPPPP....","..........DDDDDD...."]]
 # ─────────────── 고양이 · 물건 ───────────────
 # ─────────────── 고양이 · 고양이 마법사 ───────────────
-CATP = {'k':'#4a4452','d':'#332e3c','h':'#625b6c','p':'#eba49c','w':'#fff9ec','W':'#ddd0c4','y':'#ffd457','e':'#241a28','n':'#e88a84'}
-CAT_HEAD = ["..kk......",".kkkk.....",".kppkk....",".kpphhhhhh",".kkhhkkkkk",".kkkkkkkkw","kkkkkkkkkw","kkkkyykkkw","kkkyeeykww","kkkyeeykww","kkkkyykwwn",".kkkkkwwww",".kkkkwwwww","..kkkwwwww","....kkkwww"]
-CAT_BODY = ["....kkkwww","...kkkkwww","..kkkkkwww","..kkkkkkww",".kkkkkkkkw",".kkkdkkkkk",".kkkdkkdkk",".kkkdkkdkk",".kkkkwwwdk","..wwwwwWWd"]
-CAT_TAIL = ["..ww.",".kww.",".kkk.","..kkk","..kkk","..kkk",".kkkk","kkkk.","kkk.."]
-CW, CH = 30, 28
-MOUTH = [(7,11,'e'),(8,12,'e'),(9,11,'e'),(10,11,'e'),(11,12,'e'),(12,11,'e')]
-SHINE = [(4,8,'w'),(14,8,'w')]
-def draw_cat(blink=False, tail=True):
-    ex = MOUTH + SHINE
-    if blink: ex = MOUTH + [(x, y, 'k') for x in (3,4,5,6,13,14,15,16) for y in (7,8,9,10)] + [(x, 9, 'e') for x in (4,5,14,15)] + [(x, 8, 'e') for x in (3,6,13,16)]
-    o = Image.new('RGBA', (CW, CH))
-    if tail: o.alpha_composite(spr(CAT_TAIL, pal=CATP), (19, 16))
-    o.alpha_composite(spr(CAT_HEAD + CAT_BODY, True, extra=ex, pal=CATP), (0, 1)); return o
-o = Image.new('RGBA', (CW*2, CH)); o.alpha_composite(draw_cat(), (0, 0)); o.alpha_composite(draw_cat(True), (CW, 0)); o.save(OUT + 'cat.png')
+# 턱시도 고양이: 납작하고 동글한 식빵 몸, 하얀 얼굴에 콕 찍은 눈. 감정은 눈 모양과 머리 위 기호로 말한다
+CATP = {'k':'#4a4452','h':'#625b6c','p':'#eba49c','w':'#fff9ec','e':'#2b1c28','n':'#e88a84','b':'#f4a9a6','r':'#ee7f86','R':'#e0566a','t':'#8cc4e0','T':'#6fa3bb'}
+CAT = ["..kk....",".kkkk...",".kpkkhhh","kkkkkkkk","kkkkkkww","kkkwwwww","kkwwwwww","kwwwwwww","kwwwwwww","kwwwwwww",".kwwwwww","..kkwwww",".kkkkwww","kkkkkwww","kkkkkkww","kkkkkkww","kkwwwkkw"]
+CAT_TAIL = [[".ww","wwk","kkk","kk."], ["ww.","wwk",".kk","kk."]]
+CW, CH, CX, CY = 30, 28, 4, 10                          # 한 칸 크기와 몸이 놓이는 자리(위 10줄은 기호 자리)
+DOT = [(4,6),(4,7)]; LINE = [(3,7),(4,7)]; BLUSH = [(2,9,'b'),(3,9,'b')]
+def both(ps, c='e'): return [(q, y, c) for x, y in ps for q in (x, 15-x)]
+def twin(ps): return [(q, y, c) for x, y, c in ps for q in (x, 15-x)]
+MOODS = {  # 이름: (얼굴에 찍는 점, 머리 위 기호, 기호 자리)
+ 'basic': (both(DOT), None, None), 'blink': (both(LINE), None, None),
+ 'happy': (both([(3,6),(4,7),(3,8)]) + twin(BLUSH), None, None),
+ 'love': (both(DOT) + twin(BLUSH), [".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."], (13, 2)),
+ 'shock': (both(LINE), ["T.T.T","T.T.T","T.T.T","..T.T","....T"], (22, 6)),
+ 'cry': (both([(3,6),(4,6)]) + twin([(x, y, 't') for x in (3, 4) for y in range(7, 12)]), None, None),
+ 'angry': (both([(3,6),(4,7)]), [".R.R.","RR.RR",".....","RR.RR",".R.R."], (22, 7)),
+ 'sing': (both(LINE) + twin(BLUSH), [".eeee",".e..e",".e..e","ee.ee","ee.ee"], (16, 3))}
+def draw_cat(mood='basic', tail=0):
+    face, sym, at = MOODS[mood]; o = Image.new('RGBA', (CW, CH))
+    o.alpha_composite(spr(CAT_TAIL[tail], pal=CATP), (CX+15, CY+12)); o.alpha_composite(spr(CAT, True, extra=[(7,8,'n'),(8,8,'n')] + face, pal=CATP), (CX-1, CY-1)); q = o.load()
+    for y in (7, 9):
+        for x in (-2, 17): q[CX+x, CY+y] = hx(OL)                     # 수염
+    if mood == 'shock':                                              # 이마에 드리운 그늘
+        for y in range(CY, CY+6):
+            for x in range(CX, CX+16):
+                if q[x, y][3] and q[x, y] != hx(OL): q[x, y] = tuple(round(a*.45 + b*.55) for a, b in zip(q[x, y][:3], (150, 190, 215))) + (255,)
+    if sym: o.alpha_composite(spr(sym, outline=False, pal=CATP), (at[0]-1, at[1]-1))
+    return o
+o = Image.new('RGBA', (CW*len(MOODS), CH*2))              # 가로: 감정, 세로: 꼬리 두 장
+for k, m in enumerate(MOODS): [o.alpha_composite(draw_cat(m, t), (k*CW, t*CH)) for t in (0, 1)]
+o.save(OUT + 'cat.png')
 def wizard():
     """모자는 귀 사이로 눌러 쓰고, 망토를 두른다."""
-    P = {**CATP, 'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','t':'#c58a4c','T':'#8a5630','s':'#fff6cc'}
-    o = Image.new('RGBA', (34, 44)); ox, oy = 2, 16
-    o.alpha_composite(draw_cat(), (ox, oy))
-    # 망토(어깨를 감싸고 옆으로 퍼진다) + 별 단추
-    cape = spr(["....vvvvvvvvvv....","..vvlvvvvvvvvlvv..",".vvlvvV....Vvvlvv.",".vvvvV......Vvvvv.","vvvvV........Vvvvv","vvvvV........Vvvvv","vvvV..........Vvvv","VVV............VVV"], pal=P)
-    o.alpha_composite(cape, (ox+1, oy+15)); o.alpha_composite(spr([".g.","gsg",".G."], pal=P), (ox+9, oy+15))
-    # 모자 — 끝이 살짝 꺾이고, 챙이 이마를 덮는다
-    hat = spr(["..........vvv...","........vvvvVV..",".......vlvv..V..","......vlvvv.....","......vlvvvv....",".....vlvvgvv....",".....vlvgsgv....","....vlvvvgvvV...","....vlvvvvvvV...","...vlvvvvvvvVV..","...GggggggggGG..",".vlvvvvvvvvvvvV.","VVVVVVVVVVVVVVVV"], pal=P)
-    o.alpha_composite(hat, (ox+2, oy-9))
-    ear = spr(["..kk.",".kkkk",".kppk",".kppk",".kppk"], pal=P)             # 귀는 챙 앞으로 쏙 나온다
-    o.alpha_composite(ear, (ox-1, oy-1)); o.alpha_composite(ear.transpose(Image.FLIP_LEFT_RIGHT), (ox+16, oy-1))
-    for x, y, r in ((29, 11, 1), (3, 7, 1), (31, 20, 0)):
+    P = {**CATP, 'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','s':'#fff6cc'}
+    o = Image.new('RGBA', (34, 28)); ox = 1; o.alpha_composite(draw_cat(), (ox, 0)); x0 = ox + CX
+    o.alpha_composite(spr(["..vvvvvv",".vvlvv..","vvlvv...","vvvvV...","vvvV....","VVV....."], True, pal=P), (x0-1, CY+10)); o.alpha_composite(spr([".gg.","gssg",".GG."], pal=P), (x0+5, CY+10))
+    hat = spr(["..........vvv...","........vvvvVV..",".......vlvv..V..","......vlvvv.....",".....vlvvgvv....",".....vlvgsgv....","....vlvvvgvvV...","...vlvvvvvvvVV..","...GggggggggGG..",".vlvvvvvvvvvvvV.","VVVVVVVVVVVVVVVV"], pal=P)
+    o.alpha_composite(hat, (x0-1, CY-8)); ear = spr(["..kk",".kkkk",".kpkk"], pal=P)     # 귀는 챙 앞으로 쏙 나온다
+    o.alpha_composite(ear, (x0-2, CY-1)); o.alpha_composite(ear.transpose(Image.FLIP_LEFT_RIGHT), (x0+12, CY-1)); q = o.load()
+    for x, y, r in ((28, 7, 1), (3, 4, 1), (31, 15, 0)):
         for a in range(-r, r+1): 
-            if 0 <= x+a < 34: q = o.load(); q[x+a, y] = hx('#fff3b8'); q[x, y+a] = hx('#fff3b8')
+            if 0 <= x+a < 34: q[x+a, y] = hx('#fff3b8'); q[x, y+a] = hx('#fff3b8')
     return o
 WIZ = wizard(); WIZ.save(OUT + 'wizard.png')
 

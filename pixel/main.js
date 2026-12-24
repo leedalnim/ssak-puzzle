@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=23';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=23';
+import * as Sfx from './sfx.js?v=24';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=24';
 
-const V = '?v=23', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=24', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -126,7 +126,7 @@ function useHint() {
   if (state !== 'play' || hero.t < 1 || guide) return;
   if (!save.bag.hint) return need('길 힌트가 없어요', '고양이 상점에서 살 수 있다냥.');
   const p = route();
-  if (!p) return need('여기선 길이 없다냥', '몇 걸음 되돌린 다음\n다시 물어보라냥. 힌트는 안 썼다냥!', '알겠어요');
+  if (!p) return need('여기선 길이 없다냥', '몇 걸음 되돌린 다음\n다시 물어보라냥. 힌트는 안 썼다냥!', '알겠어요', 'shock');
   save.bag.hint--; store(); guide = p.slice(0, 4); Sfx.item();
 }
 function useTime() {
@@ -135,9 +135,9 @@ function useTime() {
   if (!save.bag.time) return need('시간 아이템이 없어요', '고양이 상점에서 살 수 있다냥.');
   save.bag.time--; store(); timeLeft += 30; Sfx.coin(); fx.push({ txt: 1, x: 40, y: 40, vx: 0, vy: -14, t: .9 });
 }
-function need(title, body, ok) {
+function need(title, body, ok, mood) {
   state = 'pause'; const go = () => { state = 'play'; };
-  popup(title, [catSay(body)], ok ? [btn(ok, go, 'gold', 'ok')] : [btn('상점 가기', () => { goTitle(); shop('tool'); }, 'gold', 'shop'), btn('계속하기', go, '', 'play')]);
+  popup(title, [catSay(body, mood)], ok ? [btn(ok, go, 'gold', 'ok')] : [btn('상점 가기', () => { goTitle(); shop('tool'); }, 'gold', 'shop'), btn('계속하기', go, '', 'play')]);
 }
 
 const starsFor = () => { const par = st.grid.flat().reduce((a, b) => a + b, 0) * .8; return elapsed <= par * .9 ? 3 : elapsed <= par * 1.5 ? 2 : 1; };
@@ -174,13 +174,13 @@ function lose(stuck) {
     else row.push(again('gold'));
     if (save.bag.skip && st.id > save.cleared && cur < stages.length - 1) row.push(btn(`건너뛰기 ×${save.bag.skip}`, () => { save.bag.skip--; save.cleared = st.id; save.stars[st.id] = 0; items.forEach(i => give(i.name)); gifts(); store(); start(cur + 1); }, '', 'skip'));
     row.push(btn('메인', goTitle, '', 'home'));
-    popup(stuck ? '앗, 막혔어요' : '시간이 다 됐어요', [catSay(!stuck ? '아깝다냥!\n조금만 더 빨리 닦아보라냥.' : k ? `${n}걸음 전 갈림길에서\n길을 잘못 들었다냥!` : '첫걸음부터 꼬였다냥.\n처음부터 다시 해보자냥!')], row);
+    popup(stuck ? '앗, 막혔어요' : '시간이 다 됐어요', [catSay(!stuck ? '아깝다냥!\n조금만 더 빨리 닦아보라냥.' : k ? `${n}걸음 전 갈림길에서\n길을 잘못 들었다냥!` : '첫걸음부터 꼬였다냥.\n처음부터 다시 해보자냥!', !stuck ? 'cry' : k ? 'shock' : 'angry')], row);
   }, 550);
 }
 function start(i) {
   load(i); const s = stages[i], hello = s.sub === 1 && P.intro;
   if (i === 0 && !save.cleared) { state = 'pause'; popup(s.theme, [el('div', '', s.intro)], [btn('계속', () => help(true), 'gold', 'next')]); }
-  else if (hello && s.id > save.cleared) { state = 'pause'; popup(P.theme, [el('div', '', P.intro), el('div', 'pair', girlPic(save.hair, save.wear, 0, 1.5), catPic(1.5))], [btn('시작하기', () => { state = 'play'; }, 'gold', 'play')]); }
+  else if (hello && s.id > save.cleared) { state = 'pause'; popup(P.theme, [el('div', '', P.intro), el('div', 'pair', girlPic(save.hair, save.wear, 0, 1.5), catPic(1.5, 'sing'))], [btn('시작하기', () => { state = 'play'; }, 'gold', 'play')]); }
   else if (s.intro && s.id > save.cleared) { state = 'pause'; popup(s.theme, [el('div', '', s.intro)], [btn('시작하기', () => { state = 'play'; }, 'gold', 'play')]); }
 }
 function help(first) {
@@ -217,7 +217,10 @@ function girlPic(hair, wear, row = 0, k = 1, crop = [6, 0, 40, 45], mop = true) 
   layers(hair, wear, row, mop).forEach(n => g.drawImage(IMG[n], x, row * FH + y, w, h, 0, 0, w, h)); return sz(c, w * k, h * k);
 }
 function layers(hair, wear, row, mop = true) { const m = mop ? ['mop'] : [], b = suit(wear) ? [`wear_${wear}`, `suit_${wear}`] : [`hairb_${hair}`, `wear_${wear}`, `hair_${hair}`]; return row === 1 ? [...m, ...b] : [...b, ...m]; }
-const catPic = (k = 1) => { const c = document.createElement('canvas'); c.width = 30; c.height = 28; c.getContext('2d').drawImage(IMG.cat, 0, 0, 30, 28, 0, 0, 30, 28); return sz(c, 30 * k, 28 * k); };
+/** 고양이 감정(cat.png 가로 순서) */
+const MOOD = ['basic', 'blink', 'happy', 'love', 'shock', 'cry', 'angry', 'sing'];
+const catDraw = (g, mood, tail, x = 0, y = 0) => g.drawImage(IMG.cat, MOOD.indexOf(mood) * 30, tail * 28, 30, 28, x, y, 30, 28);
+const catPic = (k = 1.6, mood = 'basic') => { const c = document.createElement('canvas'); c.width = 30; c.height = 28; catDraw(c.getContext('2d'), mood, 0); return sz(c, 30 * k, 28 * k); };
 /** 만세! 두 장(서서·폴짝)을 겹쳐 두고 번갈아 보여준다 */
 function joy(w, h, draw, cls = '') {
   return el('div', `joy ${cls}`, ...[0, 1].map(f => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), f); return sz(c, w * 1.6, h * 1.6); }));
@@ -232,8 +235,8 @@ const joyGirl = () => joy(34, 44, (g, f) => {
   const put = (n, x = 0, y = 0) => g.drawImage(IMG[n], x + 7, y, 34, 44, 0, 0, 34, 44), b = `joy_${save.wear}`, s = suit(save.wear);
   if (!s) put(`hairb_${save.hair}`); put(b, f * FW); put(s ? `suit_${save.wear}` : `hair_${save.hair}`); put('joy_face'); put(b, f * FW, FH);
 });
-const joyCat = () => joy(28, 32, (g, f) => g.drawImage(IMG.joy_cat, f * 28, 0, 28, 32, 0, 0, 28, 32), 'sit');
-const catSay = (t) => el('div', 'pair', catPic(1.4), el('div', 'say', t));
+const joyCat = () => joy(30, 28, (g, f) => catDraw(g, f ? 'love' : 'happy', f), 'sit');
+const catSay = (t, mood) => el('div', 'pair', catPic(1.6, mood), el('div', 'say', t));
 
 function popup(title, body, row) {
   $('popTitle').textContent = title; $('popBody').replaceChildren(...body); $('popBody').classList.toggle('hidden', !body.length);
@@ -279,7 +282,7 @@ function fromCode() { const t = codeArea(''); t.placeholder = 'SSAK1. 으로 시
 function load1(text) {
   const r = unpack(text); if (!r) return saveBox('쓱싹퍼즐 기록이 아니에요.\n파일이나 코드를 다시 확인해 주세요.');
   popup('이 기록으로 바꿀까요?', [el('div', 'cell slot now', el('b', '', '지금 기록'), summary(save)), el('div', 'cell gold now', el('b', '', '불러올 기록'), summary(r)), el('div', '', '지금 기록은 사라져요.')],
-    [btn('그만두기', () => saveBox(), '', 'close'), btn('바꾸기', () => { restore(r); gifts(); store(); Sfx.mute(save.mute); Sfx.musicOn(save.music); goTitle(); popup('불러왔어요!', [catSay('어서 오라냥!\n기다리고 있었다냥.')], [btn('좋아요', () => {}, 'gold', 'ok')]); }, 'gold', 'ok')]);
+    [btn('그만두기', () => saveBox(), '', 'close'), btn('바꾸기', () => { restore(r); gifts(); store(); Sfx.mute(save.mute); Sfx.musicOn(save.music); goTitle(); popup('불러왔어요!', [catSay('어서 오라냥!\n기다리고 있었다냥.', 'love')], [btn('좋아요', () => {}, 'gold', 'ok')]); }, 'gold', 'ok')]);
 }
 /** 브라우저에 기록을 지우지 말아 달라 부탁하고, 게임 파일도 기기에 받아 둔다 */
 function keepOnDevice() {
@@ -343,7 +346,7 @@ const TABS = [['hair', '헤어'], ['wear', '옷'], ['doll', '인형옷'], ['job'
 function shop(tab) {
   const slot = tab === 'doll' || tab === 'job' ? 'wear' : tab;      // 인형옷·직업옷도 입는 자리는 옷
   const b = page('고양이 상점'); Sfx.music('shop'); look = { hair: save.hair, wear: tab === 'hair' && suit(save.wear) ? save.plain : save.wear }; tabs(TABS, tab, shop);
-  const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 34, 44, 1.15), say);
+  const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 34, 28, 1.6), say);
   const mirror = el('div', 'fit'), g = el('div', tab === 'tool' ? 'g1' : 'g3'); if (tab !== 'tool') b.append(mirror); b.append(g);
   const show = () => mirror.replaceChildren(...[0, 2, 1].map(r => girlPic(look.hair, look.wear, r, H > 350 ? 1.2 : 1)));
   foot(tab === 'tool' ? '막힐 때 쓰면 좋다냥.\n코인은 판을 깨면 모인다냥!' : (tab === 'hair' && suit(save.wear) ? '헤어를 바꾸면\n잠옷으로 갈아입는다냥.' : tab === 'doll' || tab === 'job' ? '모자까지 한 벌이다냥.\n눌러서 입어보라냥!' : '눌러서 입어보라냥.\n마음에 들면 데려가라냥!')); show();
@@ -371,7 +374,7 @@ function bagPage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
     const c = el('button', `cell ${ok ? '' : 'gray'}`, thing(it, 1.9), el('span', '', ok ? it.name : '???'), ...(ok ? [] : [bar])); c.type = 'button';
     c.onclick = () => { Sfx.tap(); g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); say.textContent = ok ? it.desc : `뭘까냥? 조각을 ${it.need - have(it)}개\n더 찾으면 알 수 있다냥.`; }; g.append(c);
   });
-  b.append(g); $('pFoot').append(catPic(1.4), say);
+  b.append(g); $('pFoot').append(catPic(), say);
 }
 function cupPage() {
   const b = page('도전과제');
@@ -395,13 +398,13 @@ function person(cx, cy, dir, f, hop = 0) {
   if (dir === 'left') { ctx.translate(cx * 2 + 1, 0); ctx.scale(-1, 1); }
   layers(save.hair, save.wear, row).forEach(n => ctx.drawImage(IMG[n], f * FW, row * FH, FW, FH, cx - AX, cy - AY - hop, FW, FH)); ctx.restore();
 }
-const cat = (x, y, hop = 0) => ctx.drawImage(IMG.cat, clock % 3.4 < .16 ? 30 : 0, 0, 30, 28, x, y - hop, 30, 28);
+const cat = (x, y, hop = 0, mood = 'basic') => catDraw(ctx, mood === 'basic' && clock % 3.4 < .16 ? 'blink' : mood, Math.floor(clock * 1.6) % 2, x, y - hop);
 const spark = (x, y, r) => { ctx.fillStyle = '#fffdf0'; ctx.fillRect(x - r, y, r * 2 + 1, 1); ctx.fillRect(x, y - r, 1, r * 2 + 1); };
 
 function drawTitle() {
   // 양탄자는 가구 아래와 단추 사이. 짧은 화면에서는 단추에 조금 가려도 발은 가리지 않는다
   const dy = OY + 44, menu = Math.round($('tStart').offsetTop * W / cv.clientWidth + $('tStart').parentNode.offsetTop * W / cv.clientWidth), ry = Math.min(181 + dy, menu - 60); ctx.drawImage(IMG['bg_title' + P.x], 0, dy - TOP); melt(ctx, P, 'bg_title' + P.x, dy - TOP); ctx.drawImage(IMG['rug' + P.x], 26, ry); const y = ry + 46, sweep = Math.floor(clock * 2.2) % 4;
-  person(78, y, 'down', [0, 1, 0, 2][sweep]); cat(103, y - 25);
+  person(78, y, 'down', [0, 1, 0, 2][sweep]); cat(101, y - 25, 0, save.music && clock % 9 > 5 ? 'sing' : 'basic');
   if (sweep % 2) spark(sweep === 1 ? 104 : 66, y - 6, 1);
   const h = new Date().getHours();
   if (h >= 19 || h < 6) {                              // 밤에 켜면 밤 — 방은 스탠드만, 가게는 천장 불만 켜져 있다
@@ -416,7 +419,7 @@ function drawPlay() {
   // 닦을수록 밝아진다: 남은 칸만큼 어둑하고, 다 닦으면 잠깐 환해진다
   if (gloom <= .05) dim(0);
   if (gloom > .05) { ctx.globalCompositeOperation = 'multiply'; const k = gloom / dusk * (P === PLACE[0] ? .42 : .30); dim(Math.round(k * 40) / 40); ctx.fillStyle = `rgb(${[92, 88, 128].map(v => Math.round(255 - (255 - v) * k)).join()})`; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
-  else if (won) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(70,52,20,.5)'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; } cat(146, 142 + OY, won ? Math.round(Math.abs(Math.sin(clock * 8 + 1)) * 6) : 0);
+  else if (won) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(70,52,20,.5)'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; } cat(146, 142 + OY, won ? Math.round(Math.abs(Math.sin(clock * 8 + 1)) * 6) : 0, won ? 'happy' : state === 'end' ? 'cry' : st.time && timeLeft < 10 ? 'shock' : 'basic');
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) tile(wall[at(x, y)] ? 6 : Math.min(5, dur[y][x]), x, y);
   wipes.forEach(wipe);
   if (guide) guide.forEach(([x, y], i) => { if ((clock * 5 | 0) % (guide.length + 1) < i) return; const cx = BX + x * T + 14, cy = BY + y * T + 14; ctx.fillStyle = '#3b2430'; ctx.fillRect(cx - 4, cy - 4, 9, 9); ctx.fillStyle = '#ffd866'; ctx.fillRect(cx - 3, cy - 3, 7, 7); ctx.fillStyle = '#fff6cc'; ctx.fillRect(cx - 3, cy - 3, 7, 1); });
@@ -470,7 +473,7 @@ async function grab(k, n = 0) {
 }
 async function boot() {
   $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
-  const names = ['star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'mop', 'items', 'items_off', 'cat', 'joy_cat', 'joy_face', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.flatMap(w => [`wear_${w.k}`, `joy_${w.k}`]), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`)];
+  const names = ['star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'mop', 'items', 'items_off', 'cat', 'joy_face', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.flatMap(w => [`wear_${w.k}`, `joy_${w.k}`]), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`)];
   const json = (u) => fetch(u).then(r => r.json());
   const [, , s, q, n, more] = await Promise.all([document.fonts?.load("12px Galmuri11"), Promise.all([...new Set(names)].map(grab)), json('../stages/stages.json'), json('../stages/solutions.json'), json('../stages/items.json'), json(`stages.json${V}`)]);
   stages = [...s, ...more]; sols = q; ITEMS.forEach(i => { i.need = n[i.name] || i.need; }); backup(); if (gifts().length) store();

@@ -264,7 +264,7 @@ for nm, base, pal in (('mint', 'twin', {'h':'#7cc8bc','H':'#4c968e','l':'#b8ece0
     q = {**g.SKIN, **pal}; g.sheet(lambda im, dr, f, ox, top: im.alpha_composite(spr(g.head(dr, base)[0], pal=q), (ox, top)), f'hair_{nm}.png', True); g.sheet(lambda im, dr, f, ox, top: [im.alpha_composite(spr(z, pal=q), (max(0, ox+x), top+y)) for z, x, y in g.head(dr, base)[1]], f'hairb_{nm}.png', True)
 
 # ═══════════════════════ 만세! — 다 닦았을 때(두 장: 서서 / 폴짝, 팔만 한 칸 더 든다) ═══════════════════════
-# joy_옷.png: 윗줄 몸, 아랫줄 팔(머리카락 앞에 겹친다) · joy_face.png: 웃는 눈과 입 · joy_cat.png: 작은 고양이
+# joy_옷.png: 윗줄 몸, 아랫줄 팔(머리카락 앞에 겹친다) · joy_face.png: 웃는 눈과 입
 JOY_BODY = ["......SSSSSSSS....","....pqqqppppqqp...","....pqqqqqqqqpP...",".....qqqqqqqqpP...",".....qqqqqqqqpP...",".....qqqqqqqppP...",".....pqqqqqpppP...",".....pqqqqppppP...",".....DDDDDDDDDD..."]
 JOY_ARM = ["ss.......","sss......","qqS......","qqqp.....",".qqqp....","..qqqp...","...qqqpp.","....qqppp",".....pppp"]   # 짧게, 어깨에서 볼 옆까지만
 def joy_arm(arm, pat):
@@ -284,16 +284,6 @@ o = Image.new('RGBA', (g.FW, g.FH)); put = lambda x, y, c: o.putpixel((JX+1+x, J
 for x in (7, 13): [put(x+i, y, 's') for i in (0, 1) for y in (15, 16, 17)]; [put(x+i, y, 'k') for i, y in ((-1,15),(0,14),(1,14),(2,15))]
 for y, q in ((17, 'kkkk'), (18, 'kmmk'), (19, '.kk.')): [put(9+i, y, c) for i, c in enumerate(q) if c != '.']
 g.save(o, 'joy_face.png')
-JC = ["..k.....",".kkk....",".kpkhhhh",".kkkkkkk","kkkkkkkw","kkkyykkw","kkyeeykw","kkyeeyww","kkkyykwn",".kkkkwww",".kkkwwww","...kkwww","...kkkww","..kkkkww","..kkkkww",".kkkkkkw",".kkdkkkk",".kkdkkdk","..wwwwdk"]
-JC_X = [(4,6,'w'),(10,6,'w'),(5,9,'e'),(6,10,'e'),(7,9,'e'),(8,9,'e'),(9,10,'e'),(10,9,'e')]
-JC_TAIL = [["..ww.",".kkw.",".kk..",".kkk.","..kk.",".kkk.","kkk.."], ["...ww","..kkw","..kk.",".kkk.",".kk..",".kkk.","kkk.."]]
-HEART = spr([".rr.rr.","rwrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."], pal={'r':'#ee7f86','w':'#ffe3e0'})
-o = Image.new('RGBA', (56, 32))                        # 얌전히 앉아 꼬리만 살랑, 두 번째 장에 하트
-for f in (0, 1):
-    c = Image.new('RGBA', (28, 32)); c.alpha_composite(spr(JC_TAIL[f], pal=g.CATP), (17, 21)); c.alpha_composite(spr(JC, True, extra=JC_X, pal=g.CATP), (1, 11))
-    if f: c.alpha_composite(HEART, (18, 1))
-    o.alpha_composite(c, (28*f, 0))
-g.save(o, 'joy_cat.png')
 
 g.save(spr([".....xx.....",".x..xxxx..x.","xxxxxxxxxxxx",".xxxx..xxxx.",".xxx....xxx.","xxx......xxx","xxx......xxx",".xxx....xxx.",".xxxx..xxxx.","xxxxxxxxxxxx",".x..xxxx..x.",".....xx....."], outline=False, pal={**IP, 'x':'#6a3f30'}), 'ic_set.png')   # 설정 톱니
 
