@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=21';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=21';
+import * as Sfx from './sfx.js?v=22';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=22';
 
-const V = '?v=21', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=22', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -226,7 +226,7 @@ const joyGirl = () => joy(34, 44, (g, f) => {
   const put = (n, x = 0, y = 0) => g.drawImage(IMG[n], x + 7, y, 34, 44, 0, 0, 34, 44), b = `joy_${save.wear}`, s = suit(save.wear);
   if (!s) put(`hairb_${save.hair}`); put(b, f * FW); put(s ? `suit_${save.wear}` : `hair_${save.hair}`); put('joy_face'); put(b, f * FW, FH);
 });
-const joyCat = () => joy(28, 26, (g, f) => g.drawImage(IMG.joy_cat, f * 28, 0, 28, 26, 0, 0, 28, 26), 'late');
+const joyCat = () => joy(28, 32, (g, f) => g.drawImage(IMG.joy_cat, f * 28, 0, 28, 32, 0, 0, 28, 32), 'sit');
 const catSay = (t) => el('div', 'pair', catPic(1.4), el('div', 'say', t));
 
 function popup(title, body, row) {
