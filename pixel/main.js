@@ -1,11 +1,11 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=39';
-import * as Sfx from './sfx.js?v=39';
-import { ROOM, RW, RH } from './room.js?v=39';
-import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=39';
+import { initInput, DIRS } from './input.js?v=40';
+import * as Sfx from './sfx.js?v=40';
+import { ROOM, RW, RH } from './room.js?v=40';
+import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=40';
 
-const V = '?v=39', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=40', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -453,7 +453,7 @@ const TABS = [['hair', '헤어'], ['wear', '옷'], ['acc', '악세서리'], ['ca
 const CATAT = ['catfur', 'cathat', 'catface', 'cat'];
 // ── 내 방 꾸미기(미니룸). 자리마다 하나씩, 뒤에서 앞으로 겹쳐 그린다
 const LAYER = ['floor', 'wall', 'win', 'pic', 'deco', 'rug', 'bed', 'side', 'desk', 'toy'], SPOT = { wall: '벽지', win: '창문', floor: '바닥', rug: '러그', bed: '침대', desk: '왼쪽 자리', side: '오른쪽 자리', pic: '액자', deco: '벽 장식', toy: '소품' };
-const RTAB = [['wall', '벽지', ['wall']], ['floor', '바닥', ['floor', 'rug']], ['win', '창문', ['win', 'pic', 'deco']], ['bed', '침대', ['bed']], ['set', '가구', ['side', 'desk', 'toy']]];
+const RTAB = [['wall', '벽·바닥', ['wall', 'floor', 'rug']], ['win', '창문', ['win']], ['pic', '벽장식', ['pic', 'deco']], ['bed', '침대', ['bed']], ['set', '가구', ['side', 'desk', 'toy']]];
 const ROOM0 = Object.fromEntries(ROOM.filter(o => !o.price).map(o => [o.at, o.k])), inRoom = (r, at) => ROOM.find(o => o.k === (r[at] || ROOM0[at]));
 function roomDraw(g, r, t = 0, mood = '') {
   g.clearRect(0, 0, RW, RH); LAYER.forEach(at => { const o = inRoom(r, at); if (o) { const [sx, sy, w, h, x, y] = o.r; g.drawImage(IMG.room, sx, sy, w, h, x, y, w, h); } });
@@ -462,26 +462,27 @@ function roomDraw(g, r, t = 0, mood = '') {
 }
 /** 카드에 넣는 그림: 벽지와 바닥은 한 조각만 크게, 나머지는 물건 그대로 */
 function roomPic(o, k = 1) {
-  const [sx, sy, w, h] = o.r, big = o.at === 'wall' || o.at === 'floor', cw = big ? 44 : w, ch = big ? 34 : h, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = cw; c.height = ch;
+  const [sx, sy, w, h] = o.r, big = o.at === 'wall' || o.at === 'floor', cw = big ? 68 : w, ch = big ? 38 : h, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = cw; c.height = ch;
   g.drawImage(IMG.room, sx + (big ? o.at === 'wall' ? 100 : (w - cw) >> 1 : 0), sy + (big ? o.at === 'wall' ? 8 : 32 : 0), cw, ch, 0, 0, cw, ch); if (big) { g.strokeStyle = '#3b2430'; g.strokeRect(.5, .5, cw - 1, ch - 1); }
-  return sz(c, cw, ch, k * Math.min(1, 44 / cw, 40 / ch) * (cw < 24 && ch < 26 ? 1.5 : 1));
+  return sz(c, cw, ch, k * (cw <= 34 && ch <= 25 ? 2 : cw <= 46 && ch <= 34 ? 1.5 : Math.min(1, 72 / cw, 58 / ch)));
 }
-function roomPage(tab = 'wall', keep = 0, hi = '') {
-  const b = page('내 방'), say = el('div', 'cell say'), foot = (...x) => say.replaceChildren(...x), g = el('div', 'g3'), c = document.createElement('canvas'), x = c.getContext('2d'), box = el('div', 'fit room', c); Sfx.music('title');
-  tabs(RTAB.map(r => r.slice(0, 2)), tab, (k) => roomPage(k)); $('pFoot').append(pic('wizard', 34, 28, 1.6), say); b.append(box, g); c.width = RW; c.height = H > 350 ? RH : RH - 24; x.translate(0, H > 350 ? 0 : -4);   // 짧은 화면에서는 천장과 앞바닥을 조금 잘라 낸다
+function roomPage(tab = 'wall', keep = 0, hi = false) {
+  const b = page('내 방'), say = el('div', 'cell say slim'), foot = (...x) => { say.replaceChildren(el('span', 'what', x[0]), ...x.slice(1)); $('pFoot').replaceChildren(say); }, g = el('div', 'g3 g2'), c = document.createElement('canvas'), x = c.getContext('2d'), box = el('div', 'fit room', c); Sfx.music('title');
+  tabs(RTAB.map(r => r.slice(0, 2)), tab, (k) => roomPage(k)); b.append(box, g); c.width = RW; c.height = H > 350 ? RH : RH - 24; x.translate(0, H > 350 ? 0 : -4);   // 짧은 화면에서는 천장과 앞바닥을 조금 잘라 낸다
   b.className = 'myroom'; c.style.aspectRatio = `${RW} / ${c.height}`; save.roomSeen = Math.max(save.roomSeen, save.cleared); store();
   let view = save.room, t = 0, love = hi ? 8 : 0; const draw = () => roomDraw(x, view, t, love > 0 ? 'love' : ''); draw(); const beat = setInterval(() => { if (!c.isConnected) return clearInterval(beat); t++; love--; draw(); }, 280);
-  c.onclick = () => { love = 8; Sfx.unlock(); Sfx.tap(); draw(); }; foot(hi || '눌러서 놓아 보라냥.\n마음에 들면 데려가라냥!');
-  const put = (o, k, txt) => { if (k && o.price) save.room[o.at] = k; else delete save.room[o.at]; store(); roomPage(tab, b.scrollTop, txt); };
+  c.onclick = () => { love = 8; Sfx.unlock(); Sfx.tap(); draw(); }; // 고양이 말풍선 대신, 물건을 골랐을 때만 얇은 줄이 뜬다
+  const put = (o, k, joy = true) => { if (k && o.price) save.room[o.at] = k; else delete save.room[o.at]; store(); roomPage(tab, b.scrollTop, joy); };
   RTAB.find(r => r[0] === tab)[2].forEach((at, n, all) => {
     if (all.length > 1) g.append(el('h3', '', SPOT[at]));
     ROOM.filter(o => o.at === at).forEach(o => {
       const own = !o.price || save.own.includes(o.k), wait = waitOf(o), on = inRoom(save.room, at) === o, e = el('button', `cell ${on ? 'green' : own ? '' : wait ? 'gray locked' : 'slot'}`, roomPic(o), el('span', '', o.name), on ? el('span', 'pr', '쓰는 중') : own ? el('span', 'pr', '있음') : wait ? waitTag(o) : el('span', 'pr', pic('coin', 12, 11, .8), String(o.price))); e.type = 'button'; g.append(e);
       e.onclick = () => {
         g.querySelectorAll('.sel').forEach(q => q.classList.remove('sel')); e.classList.add('sel'); Sfx.wear(); view = { ...save.room, [at]: o.k }; love = 0; draw();
-        if (wait) return foot(...waitTo(o));
-        if (on) return ROOM0[at] ? foot(`${o.name}\n지금 쓰고 있다냥.`) : foot(`${o.name}\n지금 놓여 있다냥.`, btn('치우기', () => put(o, '', '치웠다냥. 또 꺼내라냥!'), '', 'close'));
-        own ? foot(`${o.name}, 이미 있다냥.`, btn('이걸로 바꾸기', () => put(o, o.k, '방이 달라졌다냥!'), 'green', 'ok')) : foot(`${o.name}, 어떠냥?`, pay(o.price, () => { save.own.push(o.k); put(o, o.k, '우리 방 최고다냥!\n고맙다냥.'); }));
+        if (wait) foot(`${o.name}\n${o.need}판까지 닦으면 열려요`, waitTo(o)[1]);
+        else if (on) ROOM0[at] ? foot(`${o.name}\n지금 쓰는 중`) : foot(o.name, btn('치우기', () => put(o, '', false), '', 'close'));
+        else own ? foot(o.name, btn('놓기', () => put(o, o.k), 'green', 'ok')) : foot(o.name, pay(o.price, () => { save.own.push(o.k); put(o, o.k); }));
+        e.scrollIntoView({ block: 'nearest' });
       };
     });
   });

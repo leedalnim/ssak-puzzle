@@ -112,13 +112,43 @@ def shelf(side,u,z,c,books):
             x+=w
     return f
 # ── 가구
-def bed(x,y,f,a,b,c,pil,top=None):             # 머리맡은 오른벽(y=0) 쪽
+def extrude(l,kind,ks,u,z,w,h,f,side):            # 납작한 모양을 두께만큼 겹쳐 세운다. 마지막 면만 앞면 색
+    for k in ks[:-1]: l.face(kind,k,u,u+w,z,z+h,lambda a,b: side if f(a,b) else None)
+    l.face(kind,ks[-1],u,u+w,z,z+h,f)
+def bed(x,y,f,a,b,c,pil,pat=None,head=None,low=False):    # 머리맡은 오른벽(y=0) 쪽. pat 이불 무늬, head 머리판 위에 얹는 모양
+    q=pat or plaid(a,b,c); t=0 if not low else -5
     def g(l):
-        l.box(x,y,0,34,48,7,**wood(f)); l.box(x+1,y+2,7,32,45,6,'#fffaf0','#f0e6da','#d9cbc0')
-        l.box(x-1,y,0,36,4,24,**wood(f)); l.box(x+4,y+5,13,12,8,3,'#ffffff','#f0e8e4','#d8ccd0'); l.box(x+18,y+5,13,12,8,3,'#ffffff','#f0e8e4','#d8ccd0')
-        l.box(x,y+17,6,34,31,8,plaid(a,b,c),lambda u,v:mul(plaid(a,b,c)(u,v),.94),lambda u,v:mul(plaid(a,b,c)(u,v),.80)); l.face('top',14,x,x+34,y+17,y+20,'#fffdf6'); l.box(x+11,y+9,14,12,7,4,mul(pil,1.15),pil,mul(pil,.8))
-        l.box(x-1,y+48,0,36,3,11,**wood(f))
+        if not low: l.box(x,y,0,34,48,7,**wood(f))
+        l.box(x+1,y+2,7+t if not low else 0,32,45,6,'#fffaf0','#f0e6da','#d9cbc0')
+        if not low: l.box(x-1,y,0,36,4,24,**wood(f))
+        if head: extrude(l,'left',[y+n for n in range(5)],x-1,23,36,14,head,mul(f,.8))
+        l.box(x+4,y+5,13+t,13,12,3,'#ffffff','#f0e8e4','#d8ccd0'); l.box(x+18,y+5,13+t,13,12,3,'#ffffff','#f0e8e4','#d8ccd0')
+        z=6 if not low else 1; l.box(x,y+17,z,34,31,8 if not low else 7,q,lambda u,v:mul(q(u,v),.94),lambda u,v:mul(q(u,v),.80)); l.face('top',14 if not low else 8,x,x+34,y+17,y+20,'#fffdf6'); l.box(x+11,y+9,16+t,14,7,4,mul(pil,1.15),pil,mul(pil,.8))
+        if not low: l.box(x-1,y+48,0,36,3,11,**wood(f))
     return g
+def dotted(a,c,k=9): return lambda u,v: c if (int(u)%k<2 and (int(v)+int(u)//k%2*(k//2))%k<2) else a
+def berries(u,v): i,j=int(u)%11,(int(v)+int(u)//11%2*5)%11; return '#5c9a52' if (i,j) in((4,3),(5,3),(6,3)) else '#ffffff' if (i,j)==(5,5) else '#e0465a' if 4<=j<=6 and 3+(j>5)<=i<=7-(j>5) else '#fff0ee'
+def fishes(a,c): return lambda u,v: c if ((lambda i,j: abs(j-3)<=(1.6 if 3<=i<=5 else .6 if i in(2,6) else 1.6 if i==8 else .6 if i==7 else -1))(int(u)%12,(int(v)+int(u)//12%2*5)%10)) else a
+def catears(c,p):
+    def f(u,v):
+        for x0 in(1,25):
+            m=abs(u-(x0+5)); 
+            if v<11-m*1.9: return p if v<7-m*1.9 and v>1 else c
+        return None
+    return f
+def bearears(c,p):
+    def f(u,v):
+        for x0 in(6,30): 
+            d=((u-x0)**2+(v-4)**2)**.5
+            if d<5.6: return p if d<2.8 else c
+        return c if v<2 else None
+    return f
+def cloudy(c):
+    def f(u,v): return c if any((u-x)**2+(v-y)**2<q*q for x,y,q in((5,0,5.5),(13,3,7),(23,3,7.5),(31,0,5.5))) else None
+    return f
+def heartop(c):
+    def f(u,v): x=(u-18)/8.5; y=(v-3)/8.5; return c if (x*x+y*y-.55)**3-x*x*y*y*y<0 or v<1 else None
+    return f
 def desk(x,y,c):                               # 왼벽(x=0)에 붙은 책상
     def g(l):
         for q in(y+1,y+33): l.box(x+1,q,0,16,3,18,**wood(mul(c,.92)))
@@ -145,10 +175,20 @@ def shelfcase(x,y,c,w=36):                      # 오른벽에 붙는 책장
                     return mul(c,.55)
                 l.face('left',y+11,x0,x0+ww,z,z+9.5,inner)
     return g
-def sofa(x,y,c,pat):                            # 왼벽을 등지고 앉는 소파. 뒤에서 앞으로: 등받이, 안쪽 팔걸이, 앉는 자리, 앞 팔걸이
+def sofa(x,y,c,pat,ear=None):                            # 왼벽을 등지고 앉는 소파. 뒤에서 앞으로: 등받이, 안쪽 팔걸이, 앉는 자리, 앞 팔걸이
     def g(l):
         A=(mul(c,1.18),c,mul(c,.84)); P=(mul(pat,1.1),mul(pat,.94),mul(pat,.86)); line=mul(c,.68)
         l.box(x,y,0,7,38,23,mul(c,1.2),mul(c,.96),mul(c,.9))
+        if ear:
+            def e(u,v):
+                for m in(6,32):
+                    d=((u-m)**2+(v-3)**2)**.5
+                    if d<5.5: return ear if d<2.7 else mul(c,.9)
+                    if 21>u>=17 and 0: return None
+                return None
+            extrude(l,'right',[x+1,x+2,x+3,x+4,x+5],y,22,38,9,e,mul(c,1.2))
+            for u in(13,24): l.face('right',x+7,y+u,y+u+2,17,19,OL)
+            l.face('right',x+7,y+17,y+22,14,18,mul(c,1.12)); l.face('right',x+7,y+18.5,y+20.5,16,17.5,OL)
         l.box(x+7,y,0,14,5,15,*A); l.box(x+7,y+5,0,13,28,8,*A)
         for q in (5,19): l.box(x+7,y+q,8,13,14,4,*P); l.face('right',x+20,y+q+13,y+q+14,8,12,line); l.face('top',12,x+7,x+20,y+q+13,y+q+14,mul(pat,.8))
         l.box(x+7,y+33,0,14,5,15,*A); l.face('left',y+38,x+6,x+7,0,15,line)
@@ -194,6 +234,40 @@ def clouds(a,c):
 def stars(a): return lambda u,v:'#ffe9a0' if (int(u)*7+int(v)*13)%97==0 or (int(u)%22==9 and int(v)%20 in(9,10,11)) else a
 def grass(u,v): k=(int(u)*11+int(v)*17)%53; return '#ffffff' if (int(u)*7+int(v)*5)%131==0 else '#6fae5a' if k<5 else '#a4d47e' if k<9 else '#8cc46c'
 def polka(c,k=12): return lambda u,v: c if int(u)%k<3 and (int(v)+int(u)//k%2*(k//2))%k<3 else None
+def wardrobe(x,y,c):
+    def g(l):
+        l.box(x,y,0,30,13,35,**wood(c)); 
+        for a in(2,16): l.face('left',y+13,x+a,x+a+12,8,32,mul(c,1.14)); l.face('left',y+13,x+a+1.5,x+a+10.5,10,30,mul(c,1.02))
+        l.face('left',y+13,x+2,x+28,2,6.5,mul(c,1.1)); l.face('left',y+13,x+14,x+16,8,32,mul(c,.7))
+        for a in(12,16): l.face('left',y+13,x+a,x+a+1.8,18,22,'#ffe08a')
+        l.face('left',y+13,x+13,x+17,3.5,5,'#ffe08a')
+    return g
+def washer(x,y):
+    def f(u,v):
+        d=((u-10)**2+(v-10)**2)**.5
+        if d<8: return '#8a94ac' if d>=6.4 else '#ffffff' if (int(u),int(v)) in((7,13),(8,14),(12,7)) else '#f29cb2' if (u-8)**2+(v-7)**2<6 else '#ffd86a' if (u-12.5)**2+(v-8.5)**2<5 else '#7cc4e4' if v<11 else '#c4e8f4'
+        if v>=20: return '#e0665c' if 2<=u<4.5 and 21<=v<23.5 else '#5a5468' if 11<=u<18 and 21<=v<23.5 else '#e4eaf2'
+        return '#f8fafc'
+    return lambda l: (l.box(x,y,0,20,16,25,'#ffffff',f,'#c4ccd8'), l.art(["bbbbbb",".tttt.","tttttt","tttttt"],x+12,y+8,25,{'b':'#8ab8e8','t':'#ffffff'}))
+def fireplace(x,y):
+    br=bricks('#c4705c','#e0a890')
+    def f(u,v):
+        m=abs(u-16)
+        if m<8 and v<15-max(0,m-5): 
+            h=9-m*.9+(int(u)%3==1)*3
+            return '#6a4632' if v<2.5 else '#fff0a0' if v<h*.5 else '#ffb84c' if v<h*.78 else '#f0703c' if v<h else '#3a2430'
+        return br(u,v)
+    return lambda l: (l.box(x,y,0,32,10,25,'#d88470',f,lambda u,v:mul(br(u,v),.8)), l.box(x-1,y,25,34,12,3,**wood('#e8d8c0')), l.art(["..y..",".yoy.","..w..","..w..","..w.."],x+7,y+7,28,{'y':'#ffd457','o':'#f0703c','w':'#ffffff'}))
+def vanity(x,y):
+    def m(u,v): d=((u-9)/9)**2+((v-11)/11)**2; return None if d>=1 else '#f7a8ba' if d>=.68 else '#ffffff' if int(u+v)%13 in(0,1) else '#c8ecf4'
+    c='#fff0f2'
+    return [lambda l:(desk(x,y,c)(l),extrude(l,'right',[x+1,x+2,x+3],y+10,21,18,22,m,'#e2849a'),l.box(x+10,y+4,21,4,4,5,'#ffe0f0','#f4a8cc','#d880a8'),l.box(x+9,y+30,21,5,5,3,'#b8dcf4','#8cc0e4','#6ca0c4')),
+     lambda l:(l.box(x+25,y+14,0,2,2,8,'#e8c060','#d9a43c','#b8842c'),l.box(x+33,y+14,0,2,2,8,'#e8c060','#d9a43c','#b8842c'),l.box(x+25,y+22,0,2,2,8,'#e8c060','#d9a43c','#b8842c'),l.box(x+33,y+22,0,2,2,8,'#e8c060','#d9a43c','#b8842c'),l.box(x+23,y+12,8,13,13,4,'#ffc4d0','#f29cb2','#d87c94'))]
+def tea(x,y):
+    c='#e0a870'
+    return [lambda l:l.box(x+2,y,0,12,12,4,'#f7a8b8','#ec8ca0','#cc6c84'),
+     lambda l:(l.box(x+4,y+17,0,3,3,8,**wood(c)),l.box(x+16,y+17,0,3,3,8,**wood(c)),l.box(x+16,y+31,0,3,3,8,**wood(c)),l.box(x+2,y+15,8,19,21,3,**wood(c)),l.art(["...r...","..www..",".wwwww.",".pwpwp.",".uuuuu.","wwwwwww"],x+9,y+23,11,{'r':'#e0465a','w':'#ffffff','p':'#f29cb2','u':'#f2d8a8'}),l.art(["www.","wwwk","wwwk","www."],x+17,y+31,11,{'w':'#a8d4ec','k':'#7cb0d0'})),
+     lambda l:l.box(x+24,y+20,0,12,12,4,'#a8d4b8','#84bc9c','#649c7c')]
 def fridge(x,y,c):
     def g(l):
         l.box(x,y,0,20,14,32,mul(c,1.15),c,mul(c,.82)); l.face('left',y+14,x,x+20,20,21,mul(c,.6))
@@ -206,6 +280,70 @@ YARN=["..yyyy..",".yYyyyy.","yyyYyyyy","yYyyYyyY","yyYyyYyy",".yyYyyY.","..yyyy.
 SH=(60,30,50,50)
 def shadow(*r): return lambda l: l.face('top',0,r[0],r[0]+r[2],r[1],r[1]+r[3],SH)
 WOOD='#d99a5e'
+# ── 액자와 벽 장식 더. 왼벽 그림은 좌우를 뒤집어야 바로 보인다
+def paint(u,z,w,h,f,side='R'): return lambda l: onwall(l,side,u,z,w,h,f)
+def rows(u,z,art,pal,side='R'):
+    R_,C_=len(art),max(map(len,art))
+    def f(a,b): i,j=int(a),R_-1-int(b); i=C_-1-i if side=='L' else i; return pal.get(art[j][i]) if 0<=j<R_ and 0<=i<len(art[j]) else None
+    return paint(u,z,C_,R_,f,side)
+def scene(u,z,w,h,f,fr=WOOD):                    # 그림을 함수로 그린 액자. f(가로, 세로) 는 안쪽 좌표
+    def g(a,b): i=w-1-int(a); j=int(b); return fr if i<1 or i>=w-1 or j<1 or j>=h-1 else mul(fr,1.2) if i==1 or j==h-2 and False else f(i-1,j-1)
+    return paint(u,z,w,h,g,'L')
+def photo(name,bg,fr):                           # 우리 고양이 사진
+    im=Image.open(OUT+'/assets/'+name).convert('RGBA').crop((3,8,21,21)); q=im.load()
+    def f(i,j): c=q[i,12-j] if 0<=i<18 and 0<=j<13 else (0,0,0,0); return c if c[3] else bg
+    return scene(61,34,20,17,f,fr)
+def sea(i,j): return '#fff3b0' if (i-12)**2+(j-10)**2<5 else '#ffffff' if (i in(4,5,6) and j==7-abs(i-5) or i==5 and 5<j<10) else '#e0665c' if j==5 and 3<=i<=7 else '#4ca8cc' if j<5 and (i+j*3)%7 else '#8fdcea' if j<5 else '#c8ecf6'
+def mount(i,j): h=11-abs(i-6)*1.3; k=8-abs(i-13)*1.2; return '#ffffff' if j<h and j>7 else '#7f9cc0' if j<h else '#a4bcd8' if j<k else '#8cc07c' if j<3 else '#ffd0a0' if j<10 else '#ffb49c'
+def fish(i,j):
+    A=["....bbbb.....","..bbBbBbbb..b","bwkbBbBbBbbbb","bbbbBbBbBbbbb",".wwwwwwwww..b","...wwwww....."]; j=5-(j-5); i-=2
+    return {'b':'#6f9cc4','B':'#3f6488','w':'#eef6fa','k':OL}.get(A[j][i],'#fff2d6') if 0<=j<6 and 0<=i<13 else '#fff2d6'
+def bouquet(i,j):
+    A=["...pp..yy...","..pPpyyoyy..","..ppp.yyy...",".bb.g..g.pp.","bBbbg.g.pPp.",".bb..gg..pp.","...g.gg.g...","....gggg....","...wwwwww...","...wqwwqw...","....wwww....","....wwww...."]; j=11-j; i-=2
+    return {'p':'#f29cb2','P':'#e0566a','y':'#ffd457','o':'#e8893c','b':'#8ab8e8','B':'#4c7cc0','g':'#5c9a52','w':'#ffffff','q':'#9cc4dc'}.get(A[j][i],'#e4f0dc') if 0<=j<12 and 0<=i<12 else '#e4f0dc'
+def calendar(i,j): return '#e0665c' if j>10 else '#ffffff' if (i%3==2 or j%3==2 or j>8 or j<1) else '#f29cb2' if (i//3,j//3)==(3,1) else '#c8c0d0'
+def ring(cx,cy,r0,r1,c): return lambda a,b: c(a,b) if callable(c) and r0<=((a-cx)**2+(b-cy)**2)**.5<r1 else c if not callable(c) and r0<=((a-cx)**2+(b-cy)**2)**.5<r1 else None
+def clock(a,b):
+    d=((a-8.5)**2+(b-8.5)**2)**.5; i,j=int(a),int(b)
+    return None if d>=8.5 else '#e8785a' if d>=6.6 else OL if (i==8 and 8<=j<13) or (j==8 and 8<=i<12) else '#c8a888' if (i,j) in((8,3),(8,14),(3,8),(14,8)) else '#fffaf0'
+def mirror(a,b):
+    d=((a-7.5)/7.5)**2+((b-10)/10)**2; return None if d>=1 else '#f0b84c' if d>=.66 else '#ffffff' if int(a-b*.6)%11 in(0,1) else '#bfe4ee'
+def wreath(a,b):
+    i,j=int(a),int(b); d=((a-9)**2+(b-9)**2)**.5
+    if 7<=i<=10 and j<=3 or (4<=i<=13 and 1<=j<=4 and abs(i-8.5)>1.5 and abs(j-2.5)<abs(i-8.5)*.7): return '#e0465a' if (i+j)%4 else '#ff8090'
+    return None if not 4.4<=d<8.6 else '#ffd457' if (i*5+j*3)%17==0 else '#e0465a' if (i*3+j*7)%19==0 else '#3f7a4a' if (i+j)%3==0 else '#6fae5a'
+def cork(a,b):
+    i,j=int(a),int(b)
+    if i<1 or i>=27 or j<1 or j>=17: return '#a86a40'
+    for x,y,w,h,c in((3,8,7,7,'#fff6b0'),(12,9,6,6,'#fbc8d4'),(20,7,5,7,'#c4e8f0'),(5,2,8,5,'#ffffff'),(16,2,6,5,'#d0ecc0')):
+        if x<=i<x+w and y<=j<y+h: return '#e0465a' if (i==x+w//2 and j==y+h-1) else mul(c,.8) if (j-y)%2==1 and x<i<x+w-1 and j<y+h-2 else c
+    return '#d9a870' if (i*7+j*5)%11 else '#c08c58'
+def rainbow(a,b):
+    i,j=int(a),int(b); d=((a-14)**2+(b-3)**2)**.5
+    if any((a-x)**2+(b-y)**2<q for x,y,q in((4,4,9),(8,3,7),(1.8,3,4),(24,4,9),(20,3,7),(26.2,3,4))): return '#ffffff' if j>1 else '#dce8f4'
+    return ['#b48ce0','#7fb0f0','#8cd08c','#ffe07a','#ffb070','#f4808c'][min(5,int((d-6)/1.25))] if 6<=d<13.5 and j>=3 else None
+def beads(a,b):
+    i,j=int(a),int(b); n,x=i//6,i%6
+    if j>=20: return '#c98f5c'
+    top=[4,0,2,0,4][n] if n<5 else 99; k=(20-j)
+    if n>4 or j<top: return None
+    if k%6 in(3,4,5) and 1<=x<=3 and not (k%6!=4 and x!=2): return ['#f4808c','#ffd86a','#8cd0a8','#8ab8f0','#c09ce8'][(n+k//6)%5]
+    return '#e8d8c0' if x==2 else None
+def lights(l):
+    for i in range(44): onwall(l,'R',42+i,57-4*math.sin(i/44*math.pi*2)**2,1,1.2,'#5c7a4a')
+    for n,i in enumerate(range(3,42,8)):
+        z=57-4*math.sin(i/44*math.pi*2)**2-6; A=["..y..","yyyyy",".yyy.",".y.y."]; onwall(l,'R',40+i,z+1,5,4,lambda a,b:{'y':'#ffe27a' if int(b)>1 else '#ffc84c'}.get(A[3-int(b)][int(a)]))
+CUCKOO=["......r......",".....rRr.....","....rRrRr....","...rRrRrRr...","..rRrRrRrRr..",".rRuuuuuuuRr.","..uukkkkkuu..","..uukyykkuu..","..uuuuuuuuu..","..uuwwwwwuu..","..uuwkwwwuu..","..uuwkkwwuu..","..uuwwwwwuu..","..uuuuuuuuu..",".TTTTTTTTTTT.","....y...y....","....y...y....","....g...g....","....g...y....","........g...."]
+HANG=["......t......",".....t.t.....","....t...t....","...t.....t...","..t.gg.gg.t..",".tggLggLggLt.",".gLggGLgGggg.","ggwwwwwwwwwgg","gGwwwwwwwwwLg","Lg.wwwwwww.gg","gg..wwwww..Gg","G....t.t....g","g.....t.....L","......t......"]
+BONE=["bb.........b..b.........","bbb....b..bb..bb..bbbb..",".bbb..bb..b...b..bbbbbb.","..bbb.b..bb..bb..bbkbbbb","...bbbbbbbbbbbbbbbbbbbbb","..bbb.b..bb..bb..bbbbbb.",".bbb..bb..b...b..bbbbb..","bbb....b..bb..bb..bbb...","bb.........b..b........."]
+XP={'r':'#d8604e','R':'#b8443c','u':'#c98f5c','k':'#4a3028','y':'#ffd457','w':'#fffaf0','T':'#8a5430','g':'#6fae5a','L':'#a4d47e','G':'#3f7a4a','t':'#c8a888','b':'#ffffff'}
+DUCK=["...yyyy...","..yyyyyy..","..yykyyyoo","..yyyyyyoo","y..yyyyy..","yyyyyyyyy.","yyyYYyyyyy","yyyyYYyyyy",".yyyyyyyy.","..YYYYYY.."]
+CACT=[".....p....","....ggg...",".g..gLg...","gLg.gLg.g.","gLg.gLggLg",".gggGLggLg","...gGLggg.","....GLg...",".tttttttt.",".TTTTTTTT.","..tttttt..","..tttttT..","...tttt..."]
+BOOKS=["...bbbbbbbb.","...bwwwwwwb.",".rrrrrrrrrr.",".rrrrrrrrww.","..yyyyyyyyyy","..yyyyyyyyww",".ppppppppp..",".wwppppppp..","gggggggggggg","ggggggggggww"]
+BOWL=["..wwwwwww..",".w.......w.","waaaaaaaaaw","waaoaaaaaaw","waooooaoaaw","wakooooooaw","waooooaoaaw",".waaaaagaw.",".wuuuuguuw.","..wwwwwww.."]
+CUSHH=[".rrr...rrr.","rRrrr.rrrrr","rrrrrrrrrrr","rrrrrrrrrrr",".rrrrrrrrr.","..rrrrrrr..","...rrrrr...","....rrr....",".....r....."]
+XT={**PL,'a':'#a8dcec','L':'#a4d47e','R':'#ff9ca4'}
+def sprx(art,x,y,z=0): return lambda l:l.art(art,x,y,z,XT)
 # (자리, 열쇠, 이름, 값, 그림들, 그림자)
 ITEMS=[
  ('wall','cream','크림 벽지',0,walls(dots('#f3dfb4','#e4c48c',14),dots('#fbeac6','#ecd0a0',14),('#efe0c4','#fff4dc','#cfa87c'),'#cda878')),
@@ -229,9 +367,27 @@ ITEMS=[
  ('pic','cat','고양이 그림',40,frame('L',64,35,16,16,TUX,{'k':'#454050','y':'#ffd457','w':'#fff9ec'})),
  ('pic','bear','곰돌이 그림',50,frame('L',63,34,18,18,BEARF,{'u':'#d9a066','k':OL,'c':'#fbe4c0','n':'#6b4226'},'#d8f0f4','#f5c04e')),
  ('pic','neon','네온 고양이',90,frame('L',62,34,20,20,NEON,{'m':'#ff8cd0','o':'#7fe8f0'},'#332c5c','#5c4c9c')),
+ ('pic','flower','꽃다발 그림',30,scene(62,33,18,17,bouquet,'#fffaf4')),
+ ('pic','cream','크림이 사진',60,photo('acc_fur_cream.png','#bfe0c8','#f5c04e')),
+ ('pic','mack','고등어 사진',60,photo('acc_fur_mack.png','#bcd8f0','#fffaf4')),
+ ('pic','ochre','황토 고등어 사진',60,photo('acc_fur_ochre.png','#fbd8c0','#d8604e')),
+ ('pic','sea','돛단배 그림',50,scene(62,34,18,16,sea,'#fffaf4')),
+ ('pic','fish','생선 그림',40,scene(61,34,20,16,fish,'#7fb0d8')),
+ ('pic','mount','노을 산 그림',70,scene(61,34,20,16,mount,'#8a5430')),
+ ('pic','cal','벽걸이 달력',30,scene(63,33,17,15,calendar,'#ffffff')),
  ('deco','heart','하트 액자',40,frame('R',58,40,17,15,HEART,{'r':'#f07898'},'#fff4f4','#ffffff')),
  ('deco','garland','색색 깃발',50,garland('R',42,56,['#ffd86a','#ff8fae','#8fd0f0'])),
  ('deco','shelf','벽 선반',70,shelf('R',50,43,'#e8b878',[(4,9,'#e8785a'),(3,11,'#7fb0d8'),(5,8,'#ffd86a'),(4,10,'#8cc07c')])),
+ ('deco','clock','동그란 시계',40,paint(56,40,17,17,clock)),
+ ('deco','bone','생선뼈 장식',30,rows(53,43,BONE,XP)),
+ ('deco','cork','메모 게시판',60,paint(52,40,28,18,cork)),
+ ('deco','mirror','금테 거울',70,paint(57,38,15,20,mirror)),
+ ('deco','beads','구슬 발',60,paint(51,38,29,22,beads)),
+ ('deco','hang','행잉 화분',60,lambda l:l.art(HANG,66,2,40,XP)),
+ ('deco','lights','별 전구',80,lights),
+ ('deco','rainbow','무지개 장식',90,paint(51,41,28,17,rainbow)),
+ ('deco','wreath','빨간 리본 리스',80,paint(56,40,18,18,wreath)),
+ ('deco','cuckoo','뻐꾸기 시계',120,lambda l:l.art(CUCKOO,66,2,37,XP)),
  ('rug','green','풀색 러그',40,rug(40,44,46,44,'#7fa86c','#f6ecd0','#a9c592')),
  ('rug','pink','분홍 러그',50,rug(40,44,46,44,'#ef8fa8','#fff6f6','#fbc4d0',polka('#fff0f3'))),
  ('rug','sky','하늘 러그',50,rug(40,44,46,44,'#6fa8d0','#f4fbff','#b4dcf0',polka('#ffffff'))),
@@ -240,22 +396,39 @@ ITEMS=[
  ('bed','berry','공주 침대',160,bed(8,1,'#fff4f4','#fff8f8','#fcc4d0','#f28fa8','#f07898'),(8,8,38,50)),
  ('bed','sky','하늘 침대',160,bed(8,1,'#e8d8c0','#f4fbff','#a8d4f0','#6fb0dc','#ffe08a'),(8,8,38,50)),
  ('bed','star','우주 침대',200,bed(8,1,'#6c60ac','#4a5298','#4a5298','#5a64b0','#ffd86a'),(8,8,38,50)),
+ ('bed','quilt','포근한 이부자리',60,bed(8,1,'#e8d8c0','#fff','#fff','#fff','#f29cb2',dotted('#a8c8ec','#ffffff'),None,True),(8,8,38,50)),
+ ('bed','straw','딸기 침대',140,bed(8,1,'#e8707c','','','','#8cc07c',berries),(8,8,38,50)),
+ ('bed','cat','고양이 침대',180,bed(8,1,'#5a5468','','','','#ffd457',fishes('#8c84a4','#e4dcf0'),catears('#5a5468','#eba49c')),(8,8,38,50)),
+ ('bed','bear','곰돌이 침대',180,bed(8,1,'#c98f5c','','','','#e0665c',plaid('#f6e0bc','#ecc890','#dcac70'),bearears('#c98f5c','#f2d0a0')),(8,8,38,50)),
+ ('bed','cloud','구름 침대',190,bed(8,1,'#e8f2fa','','','','#ffe08a',dotted('#9cd0f0','#ffffff',8),cloudy('#ffffff')),(8,8,38,50)),
+ ('bed','heart','하트 침대',220,bed(8,1,'#f07898','','','','#ffffff',dotted('#ffd4de','#f07898',8),heartop('#f07898')),(8,8,38,50)),
  ('side','fridge','민트 냉장고',110,fridge(56,1,'#a4dcc4'),(56,5,24,16)),
  ('side','book','책장',120,shelfcase(48,1,'#e0a870',34),(48,4,38,12)),
  ('side','tv','레트로 티비',130,tv(52,2,'#f08058'),(52,5,30,14)),
  ('side','tower','캣타워',150,tower(56,3,'#f48fa8','#9cd0a8'),(56,6,28,20)),
+ ('side','wash','드럼 세탁기',120,washer(56,1),(56,5,24,16)),
+ ('side','robe','나무 옷장',140,wardrobe(50,1,'#d9a066'),(50,4,34,13)),
+ ('side','fire','벽난로',200,fireplace(50,1),(50,4,36,12)),
  ('desk','wood','책상과 의자',90,[desk(1,50,WOOD),laptop(4,60,lambda u,v:'#ffffff' if 5<v<8 and 3<u<9 else '#bfe8e4'),chair(24,62,'#6f9a5c')],(4,56,20,30)),
  ('desk','sofa','분홍 소파',140,[sofa(1,51,'#f48fa8','#fff0f0'),spr(CUSH,14,68,14)],(4,54,22,36)),
  ('desk','mint','민트 소파',140,[sofa(1,51,'#7cc4a4','#fff6dc'),spr(CUSH,14,68,14)],(4,54,22,36)),
  ('desk','game','게임 책상',180,[desk(1,50,'#5c5688'),laptop(3,58,MOON),chair(24,62,'#e0606a')],(4,56,20,30)),
+ ('desk','tea','티타임 테이블',120,tea(1,50),(6,54,20,36)),
+ ('desk','vanity','공주 화장대',160,vanity(1,50),(4,56,20,30)),
+ ('desk','bear','곰돌이 소파',210,[sofa(1,51,'#f7a4b8','#fff4f4','#ffe0e6'),spr(CUSH,14,68,14)],(4,54,22,36)),
  ('toy','yarn','노란 털실',20,spr(YARN,80,30),(76,28,7,6)),
  ('toy','plant','초록 화분',30,spr(PLANT,82,30),(77,28,9,6)),
  ('toy','lamp','스탠드 조명',40,spr(LAMP,82,30),(77,28,9,6)),
  ('toy','gift','선물 상자',50,spr(GIFT,80,30),(76,28,8,6)),
+ ('toy','duck','노란 오리',30,sprx(DUCK,80,30),(76,28,8,6)),
+ ('toy','cactus','꽃 선인장',40,sprx(CACT,82,30),(77,28,9,6)),
+ ('toy','books','책 더미',40,sprx(BOOKS,81,31),(76,28,9,7)),
+ ('toy','heart','하트 쿠션',50,sprx(CUSHH,80,31),(76,29,8,6)),
+ ('toy','bowl','금붕어 어항',80,sprx(BOWL,81,31),(76,28,9,7)),
  ('toy','bear','곰 인형',70,spr(BEAR,80,32),(76,30,9,6)),
 ]
 # 판을 닦을수록 조금씩 들어오는 물건(20의 배수는 장소 완주 선물과 겹치니 피한다)
-NEED={'rug_pink':3,'toy_gift':6,'wall_mint':9,'deco_shelf':12,'win_sea':15,'floor_berry':18,'bed_berry':22,'side_tv':25,'pic_bear':28,'wall_brick':31,'win_sunset':34,'floor_mint':37,'desk_mint':42,'side_tower':45,'toy_bear':48,'wall_sky':51,'win_snow':55,'bed_sky':58,'rug_sky':63,'floor_grass':67,'desk_game':72,'win_night':77,'rug_star':83,'pic_neon':88,'wall_star':94,'bed_star':103}
+NEED={'bed_straw':8,'side_wash':14,'bed_cat':19,'desk_tea':23,'side_robe':29,'bed_bear':35,'desk_vanity':39,'bed_cloud':46,'desk_bear':57,'side_fire':69,'bed_heart':81,'pic_sea':5,'toy_cactus':7,'deco_cork':11,'pic_fish':13,'toy_heart':16,'deco_mirror':21,'deco_beads':24,'toy_bowl':27,'pic_mount':33,'deco_hang':36,'deco_lights':44,'deco_rainbow':53,'deco_wreath':65,'deco_cuckoo':75,'rug_pink':3,'toy_gift':6,'wall_mint':9,'deco_shelf':12,'win_sea':15,'floor_berry':18,'bed_berry':22,'side_tv':25,'pic_bear':28,'wall_brick':31,'win_sunset':34,'floor_mint':37,'desk_mint':42,'side_tower':45,'toy_bear':48,'wall_sky':51,'win_snow':55,'bed_sky':58,'rug_sky':63,'floor_grass':67,'desk_game':72,'win_night':77,'rug_star':83,'pic_neon':88,'wall_star':94,'bed_star':103}
 def build():
     done=[]; W2=512
     for at,k,name,price,fn,*sh in ITEMS:
