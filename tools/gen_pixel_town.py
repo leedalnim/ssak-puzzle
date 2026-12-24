@@ -1,22 +1,22 @@
 """동네 지도(장소 고르기 화면). gen_pixel_places.py 가 끝에서 부른다.
 
-town.png      모든 가게가 열린 180×600 지도
+town.png      모든 가게가 열린 180×790 지도
 town_lock.png 불 꺼진 가게들 — 열린 지도와 다른 칸만 있다. 게임이 잠긴 장소 자리만 덮어 그린다
 town_cloud.png 맨 위를 떠다니는 구름
 주인공·고양이·물결·연기·나비는 게임(main.js drawTown)이 그린다.
 """
 import math, random
 from PIL import Image
-OUT = 'pixel/assets/'; W, H = 180, 600; OL = '#46303a'
+OUT = 'pixel/assets/'; W, H, TY = 180, 600, 190; OL = '#46303a'                # 위로 TY 칸 더 있다. 새 장소가 생기면 TY 를 늘리고 음수 자리에 그린다
 hx = lambda c: tuple(int(c[i:i+2], 16) for i in (1, 3, 5)) + (255,)
 def scene(dim):
     """dim 이면 자취방 말고는 불을 꺼 둔다"""
     R=random.Random(11)
-    im=Image.new('RGBA',(W,H))
+    im=Image.new('RGBA',(W,H+TY))
     N4=((1,0),(-1,0),(0,1),(0,-1))
     def p(x,y,c):
         x,y=int(x),int(y)
-        if 0<=x<W and 0<=y<H:im.putpixel((x,y),hx(c) if isinstance(c,str) else c)
+        if 0<=x<W and 0<=y+TY<H+TY:im.putpixel((x,y+TY),hx(c) if isinstance(c,str) else c)
     def r(x,y,w,h,c):[p(x+i,y+j,c) for j in range(int(h)) for i in range(int(w))]
     def box(x,y,w,h,c,hi=None,lo=None):
         r(x,y,w,h,OL);r(x+1,y+1,w-2,h-2,c)
@@ -28,8 +28,8 @@ def scene(dim):
         [p(a,b,pal[c]) for (a,b),c in q.items()]
     def dark(x,y,m=.80):
         x,y=int(x),int(y)
-        if 0<=x<W and 0<=y<H:
-            c=im.getpixel((x,y));im.putpixel((x,y),(int(c[0]*m),int(c[1]*(m+.04)),int(c[2]*(m+.08)),255))
+        if 0<=x<W and -TY<=y<H:
+            c=im.getpixel((x,y+TY));im.putpixel((x,y+TY),(int(c[0]*m),int(c[1]*(m+.04)),int(c[2]*(m+.08)),255))
     def shade(cx,cy,a,b,m=.80):[dark(cx+i,cy+j,m) for j in range(-b,b+1) for i in range(-a,a+1) if (i/a)**2+(j/max(b,.5))**2<=1]
     # 부드러운 얼룩 잡음
     G={}
@@ -42,7 +42,7 @@ def scene(dim):
     def tidy(m,n=2):                                              # 삐죽 튀거나 끊긴 한 칸을 없앤다
         for _ in range(n):
             o=set()
-            for y in range(-2,H+2):
+            for y in range(-TY-2,H+2):
                 for x in range(-2,W+2):
                     c=sum((x+i,y+j) in m for i in(-1,0,1) for j in(-1,0,1))
                     if c>=5:o.add((x,y))
@@ -64,7 +64,7 @@ def scene(dim):
         return tidy(m)
     # ─── 풀밭: 큰 얼룩 세 톤
     T=['#97c06e','#a6cb79','#b4d687']
-    for y in range(H):
+    for y in range(-TY,H):
         for x in range(W):
             n=noise(x,y,34,5)*.65+noise(x,y,13,6)*.35;p(x,y,T[0] if n<.36 else T[2] if n>.62 else T[1])
     def tuft(x,y,c='#7fae5c',hi=None):
@@ -73,9 +73,9 @@ def scene(dim):
     # ─── 개울
     stream=path([(-12,214,8,),(20,208,7),(58,196,7),(96,190,6.5),(130,180,7),(160,176,8),(194,166,9)],1.8,3)
     # ─── 큰길과 문 앞 오솔길
-    MAIN=[(78,620,10),(84,585,9),(96,552,8),(100,520,8),(88,488,9),(74,458,8),(76,428,8),(92,400,9),(103,372,8),(98,340,8),(82,308,8),(74,280,9),(80,250,8),(92,222,7),(95,190,7),(90,160,8),(98,130,8),(112,104,7),(110,78,6),(100,56,5)]
+    MAIN=[(78,620,10),(84,585,9),(96,552,8),(100,520,8),(88,488,9),(74,458,8),(76,428,8),(92,400,9),(103,372,8),(98,340,8),(82,308,8),(74,280,9),(80,250,8),(92,222,7),(95,190,7),(90,160,8),(98,130,8),(106,104,7),(99,74,8),(84,46,7),(77,18,7),(83,-10,8),(97,-36,7),(104,-64,7),(97,-92,6),(88,-116,5)]
     road=path(MAIN,1.8)
-    for P in([(58,549,4),(64,557,4),(78,560,5),(94,554,5)],[(128,456,5),(118,464,5),(100,468,5),(80,462,5)],[(62,366,5),(72,374,5),(88,378,5),(102,372,5)],[(124,266,5),(114,274,5),(98,276,5),(78,272,5)],[(60,150,4),(70,156,4),(82,156,5),(92,152,5)]):road|=path(P,1.3,2)
+    for P in([(58,549,4),(64,557,4),(78,560,5),(94,554,5)],[(128,456,5),(118,464,5),(100,468,5),(80,462,5)],[(62,366,5),(72,374,5),(88,378,5),(102,372,5)],[(124,266,5),(114,274,5),(98,276,5),(78,272,5)],[(60,150,4),(70,156,4),(82,156,5),(92,152,5)],[(130,62,5),(119,70,5),(106,74,5),(94,72,5)],[(56,-31,4),(64,-23,4),(76,-19,5),(88,-18,5)]):road|=path(P,1.3,2)
     road=tidy(road,1)
     def ground(m,tone):
         lo,mid,hi,edge=tone
@@ -94,7 +94,7 @@ def scene(dim):
     rd=sorted(road)
     def inside(x,y,a,b):return all((x+i,y+j) in road for i in range(-2,a+2) for j in range(-3,b+2))
     used=set()
-    for _ in range(520):                                             # 납작한 돌
+    for _ in range(690):                                             # 납작한 돌
         x,y=R.choice(rd);a,b=R.choice([(3,2),(4,3),(5,3),(4,2)])
         if inside(x,y,a,b) and not any((x+i,y+j) in used for i in range(-3,a+3) for j in range(-3,b+3)):
             for j in range(b):
@@ -102,19 +102,19 @@ def scene(dim):
                     if (i in(0,a-1)) and (j in(0,b-1)) and a>3:continue
                     p(x+i,y+j,'#f7e6c0' if j==0 else '#d3b184' if j==b-1 else '#ecd3a4')
                     used.add((x+i,y+j))
-    for _ in range(240):                                             # 잔돌
+    for _ in range(320):                                             # 잔돌
         x,y=R.choice(rd)
         if inside(x,y,1,1) and (x,y) not in used:p(x,y,'#cda46d');p(x+1,y,'#cda46d')
     edge=[(x,y) for x,y in rd if (x,y+1) not in road or (x-1,y) not in road or (x+1,y) not in road]
     free=lambda x,y,m=3:all((x+i,y+j) not in road and (x+i,y+j) not in stream for i in range(-m,m+1) for j in range(-m,m+1))
-    for _ in range(120):                                             # 길가에 삐져나온 풀
+    for _ in range(165):                                             # 길가에 삐져나온 풀
         x,y=R.choice(edge);tuft(x-2,y+1,R.choice(['#7fae5c','#8bb865','#739f54']),R.choice([None,'#c6e09b']))
-    for _ in range(170):
-        x,y=R.randrange(W),R.randrange(H)
+    for _ in range(220):
+        x,y=R.randrange(W),R.randrange(-TY,H)
         if free(x,y):tuft(x,y,R.choice(['#8bb865','#86b260']))
     def flower(x,y,c,m='#ffd866'):p(x,y+2,'#6f9c52');[p(x+i,y+j,c) for i,j in N4];p(x,y,m)
-    for _ in range(30):                                              # 꽃은 무리 지어 핀다
-        x,y=R.randrange(4,W-4),R.randrange(70,H-4);c=R.choice(['#fff9ea','#f7b0bd','#ffe08a','#c9b4ea'])
+    for _ in range(42):                                              # 꽃은 무리 지어 핀다
+        x,y=R.randrange(4,W-4),R.randrange(-95,H-4);c=R.choice(['#fff9ea','#f7b0bd','#ffe08a','#c9b4ea'])
         for _ in range(R.randrange(3,7)):
             a,b=x+R.randrange(-8,9),y+R.randrange(-5,6)
             if free(a,b,2):flower(a,b,c,'#e59a38' if c=='#ffe08a' else '#ffd866')
@@ -209,7 +209,7 @@ def scene(dim):
         awning(x+3,y+27,54,('#f4a894','#d88474'),('#fff6e0','#e4d4bc'),5,8)
         win(x+26,y+37,27,14);[art([".bb.","bbbb"],x+29+i*7,y+40,{'b':c},None) for i,c in enumerate(('#d9954c','#e8b468','#c88444'))];r(x+28,y+42,23,1,'#b98560');[art(["bbb"],x+29+i*6,y+46,{'b':c},None) for i,c in enumerate(('#e8b468','#c88444','#d9954c','#e8b468'))];r(x+28,y+47,23,1,'#b98560');door(x+9,y+36,13,19,'#a85c48','#cc8468')
     def works():                                                     # 준비 중: 파란 천막을 씌운 공사장
-        x,y=18,98;shade(50,151,36,4)
+        x,y=18,-83;shade(50,-30,36,4)
         wall(x+4,y+18,48,34,'#dccab4','#b8a48c','#a08c78');[r(x+6+i*9+(j%2)*5,y+23+j*5,6,1,'#c0ac94') for j in range(6) for i in range(5) if x+6+i*9+(j%2)*5<x+46]
         box(x+30,y+34,13,18,'#5c4c54');r(x+12,y+30,12,12,OL);r(x+13,y+31,10,10,'#5c4c54')
         for j in range(20):
@@ -220,6 +220,30 @@ def scene(dim):
         r(x-1,y,1,18,OL);r(x+56,y,1,18,OL);r(x,y-1,56,1,OL);r(x,y,56,1,'#b0d8ec')
         for a in(x-3,x+58):r(a,y+4,3,50,OL);r(a+1,y+4,1,49,'#e0b070')
         r(x-3,y+26,64,3,OL);r(x-2,y+27,62,1,'#e0b070')
+    def bathhouse():
+        x,y=14,96
+        r(x+45,y-36,13,44,OL);r(x+46,y-35,11,43,'#c98468');r(x+46,y-35,3,43,'#e0a486');r(x+55,y-35,2,43,'#a8644c');[r(x+46+(j%2)*3,y-32+j*4,6,1,'#a8644c') for j in range(10)]
+        r(x+44,y-38,15,5,OL);r(x+45,y-37,13,3,'#e0a486');[r(x+46,y-28+j*6,11,3,'#fff9ea') for j in range(3)]
+        wall(x+3,y+24,58,31,'#eaf4f4','#bcd4dc','#6fa8c8');[(r(x+4,y+32+j*6,56,1,'#d0e4ea')) for j in range(4)];[r(x+10+i*8,y+27,1,24,'#d0e4ea') for i in range(7)]
+        roof(x,y,64,24,('#9accdf','#6fa8c8','#5088ac','#3f7494'))
+        for j in range(-9,10):
+            for i in range(-9,10):
+                if i*i+j*j<=92:p(x+22+i,y+11+j,OL if i*i+j*j>72 else '#fff9ea')
+        art(["..r..r..r..",".r..r..r...",".r..r..r...","..r..r..r..","r.r..r..r.r","r.........r","rr.......rr",".rrr...rrr.","...rrrrr..."],x+17,y+7,{'r':'#e0504c'},None)
+        for a,c,d,t in((x+8,'#5a94c8','#4478a8',["w.w","www",".w."]),(x+34,'#e8746c','#c0544f',[".w.","www","w.w"])):
+            box(x+a-x,y+32,22,23,'#7c5444');r(a+1,y+33,20,21,'#5c4038');r(a+10,y+44,2,10,OL);r(a-1,y+31,24,3,OL);r(a,y+32,22,1,'#d8a470')
+            for i in range(20):
+                if i%7!=6:r(a+1+i,y+34,1,9,d if i%7==5 else c);p(a+1+i,y+43,OL)
+            art(t,a+9,y+37,{'w':'#fff9ea'},None);r(a-1,y+54,24,2,'#cbb8a4');r(a-1,y+56,24,1,OL)
+    def pcroom():
+        x,y=104,6
+        wall(x+2,y+8,62,47,'#9c8ccc','#7464a4','#544880');r(x-1,y-1,68,12,OL);r(x,y,66,10,'#7c6cb0');r(x+2,y+2,62,6,'#6858a0');r(x,y,66,1,'#a898d8');box(x+48,y-6,12,10,'#c4c8d8','#eef0f8','#98a0b8');[r(x+50+i*3,y-4,1,5,'#98a0b8') for i in range(3)];r(x+10,y-9,1,9,OL);r(x+7,y-9,7,1,OL);r(x+8,y-6,5,1,OL)
+        box(x+4,y+9,58,18,'#342a58','#54487c');r(x+5,y+25,56,1,'#ff8cc0')
+        art(["aaaaa..bbbbb","aa..aa.bb...","aa..aa.bb...","aaaaa..bb...","aa.....bb...","aa.....bbbbb"],x+9,y+13,{'a':'#ff8cc0','b':'#7ce4f0'},None)
+        art([".yyyyyyyyyy.","yy.yyyyyyoyy","y...yyyyoyoy","yy.yyyyyyoyy","yyyyyyyyyyyy","yyyy....yyyy","yy........yy"],x+27,y+13,{'y':'#ffdf8e','o':'#342a58'},None);art(["www.w.w","..w.w.w","www.www","w.....w","www...w"],x+46,y+14,{'w':'#fff9ea'},None)
+        for a in(x+6,x+46):
+            win(a,y+31,15,17,'#544880','#5c4e94');box(a+3,y+35,9,7,'#2c2640');r(a+4,y+36,7,5,'#7ce4f0' if a<x+30 else '#ff9cc8');r(a+5,y+39,4,1,'#8cd884');r(a+6,y+42,3,3,'#2c2640')
+        box(x+23,y+30,21,25,'#b8d8f0','#e4f4fc');r(x+33,y+31,1,23,OL);[p(x+25+i,y+41-i,'#ffffff') or p(x+26+i,y+41-i,'#ffffff') for i in range(5)];r(x+31,y+42,1,5,OL);r(x+35,y+42,1,5,OL);r(x+21,y+55,25,2,'#ff8cc0');r(x+21,y+57,25,1,OL)
     # ─── 다리
     bx=[x for x in range(W) for y in(190,) if (x,y) in road];x0,x1=min(bx)-1,max(bx)+1
     for y in range(176,206):
@@ -242,13 +266,13 @@ def scene(dim):
         t=im.copy();f();q=im.load();o=t.load()
         for Y in range(b[1],b[3]):
             for X in range(b[0],b[2]):
-                if q[X,Y]!=o[X,Y]:
-                    c=q[X,Y];v=.3*c[0]+.59*c[1]+.11*c[2]
+                if q[X,Y+TY]!=o[X,Y+TY]:
+                    c=q[X,Y+TY];v=.3*c[0]+.59*c[1]+.11*c[2]
                     if c[:3] in(hx('#ffdf8e')[:3],hx('#fff3c4')[:3],hx('#f3bd5e')[:3]):c=(104,100,130);v=108
-                    q[X,Y]=tuple(int((a*.55+v*.45)*m) for a,m in zip(c[:3],(.74,.74,.88)))+(255,)
-    z(549,room);z(457,locked,store,(140,457,37,4),(100,400,178,463));z(366,locked,cafe,(50,367,38,4),(10,308,80,371));z(264,locked,bakery,(136,265,36,3),(98,190,172,267));z(151,works)
-    for a in[(10,450,GR[0]),(30,462,PK,.85),(168,350,GR[1]),(148,362,GR[0],.8),(168,520,PK),(142,532,GR[1],.9),(172,566,GR[0]),(14,268,GR[1]),(36,254,OR,.85),(120,142,GR[1],.9),(172,150,GR[0]),(172,598,PK,.8)]:z(a[1],tree,*a)
-    for a in[(150,140,30),(164,120,34),(140,112,28),(176,96,32),(152,84,30),(12,92,32),(30,80,30),(50,72,32),(70,66,28),(130,70,30),(166,62,34),(144,52,30),(10,56,34),(36,48,32),(62,42,32),(84,40,30),(122,42,32),(8,290,26),(178,392,28)]:z(a[1],pine,*a)
+                    q[X,Y+TY]=tuple(int((a*.55+v*.45)*m) for a,m in zip(c[:3],(.74,.74,.88)))+(255,)
+    z(549,room);z(457,locked,store,(140,457,37,4),(100,400,178,463));z(366,locked,cafe,(50,367,38,4),(10,308,80,371));z(264,locked,bakery,(136,265,36,3),(98,190,172,267));z(151,locked,bathhouse,(50,151,39,4),(8,56,86,156));z(62,locked,pcroom,(138,62,37,4),(100,-6,174,66));z(-30,works)
+    for a in[(10,450,GR[0]),(30,462,PK,.85),(168,350,GR[1]),(148,362,GR[0],.8),(168,520,PK),(142,532,GR[1],.9),(172,566,GR[0]),(14,268,GR[1]),(36,254,OR,.85),(128,146,GR[1],.9),(172,150,GR[0]),(172,598,PK,.8)]:z(a[1],tree,*a)
+    for a in[(150,140,30),(164,120,34),(140,112,28),(8,62,30),(26,54,32),(44,42,28),(10,30,34),(32,22,30),(52,12,26),(8,290,26),(178,392,28),(150,-34,30),(170,-24,34),(134,-54,28),(160,-62,32),(178,-70,28),(130,-84,32),(150,-94,30),(172,-102,34),(12,-92,30),(34,-98,32),(56,-90,28),(70,-108,32),(16,-122,34),(46,-126,30),(116,-116,30),(138,-124,34),(162,-132,30),(98,-132,28),(74,-136,30),(28,-146,32),(120,-148,30),(4,-140,30),(178,-146,30),(54,-154,28),(88,-158,30),(148,-156,30)]:z(a[1],pine,*a)
     for a in[(6,470),(160,500,GR[1],3,'#ee7f86'),(8,372,GR[0],2),(132,298,GR[1],3,'#fff9ea'),(50,436,GR[1],2),(118,350,GR[0],2),(122,572,GR[1],3,'#f7b0bd'),(44,182,GR[0],3),(44,286,GR[0],2),(140,322,GR[1],3,'#ffe08a')]:z(a[1],bush,*a)
     for a in[(158,318,1),(112,300),(164,430-150),(54,416),(118,524,1)]:z(a[1],rock,*a)
     # 소품
@@ -299,7 +323,7 @@ def scene(dim):
     z(594,laundry,20,594);z(560,mail,72,548);z(560,garden,128,560)
     z(492,bike,140,490);z(452,lamp,98,446)
     z(414,table,20,414,('#e0676c','#c4505c'),('#fff6e0','#e4d4bc'));z(369,menu,76,366);z(392,bench,122,392);z(330,lamp,114,336)
-    z(158,cone,84,146);z(182,planks,14,184);z(240,lamp,66,240);z(500,lamp,112,506)
+    z(-30,cone,84,-36);z(184,bench,14,182);z(20,lamp,62,22);None;z(240,lamp,66,240);z(500,lamp,112,506)
     z(441,petals,30,462);z(521,petals,166,524)
     for y,f,a,k in sorted(Z,key=lambda q:q[0]):f(*a,**k)
     # 맨 위는 구름에 가려진, 아직 모르는 곳
@@ -314,8 +338,8 @@ def scene(dim):
 
 def build():
     a, _ = scene(False); b, _ = scene(True); a.save(OUT + 'town.png', optimize=True)
-    o = Image.new('RGBA', (W, H)); pa, pb, po = a.load(), b.load(), o.load()
-    for y in range(H):
+    o = Image.new('RGBA', (W, H+TY)); pa, pb, po = a.load(), b.load(), o.load()
+    for y in range(H+TY):
         for x in range(W):
             if pa[x, y] != pb[x, y]: po[x, y] = pb[x, y]
     o.save(OUT + 'town_lock.png', optimize=True)
