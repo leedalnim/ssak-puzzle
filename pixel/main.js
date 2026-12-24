@@ -1,10 +1,11 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=36';
-import * as Sfx from './sfx.js?v=36';
-import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=36';
+import { initInput, DIRS } from './input.js?v=37';
+import * as Sfx from './sfx.js?v=37';
+import { ROOM, RW, RH } from './room.js?v=37';
+import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=37';
 
-const V = '?v=36', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=37', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -249,7 +250,7 @@ const POSE = { stand: 9, joy: 10, think: 12, oops: 13, cry: 14, yawn: 15, doze: 
 const girlDraw = (g, n, x, y, hair = save.hair, wear = save.wear, acc = save.acc) => layers(hair, wear, acc).forEach(k => g.drawImage(IMG[k], n % 3 * FW, Math.floor(n / 3) * FH, FW, FH, x, y, FW, FH));
 const layers = (hair, wear, acc) => {
   const on = ['body', 'neck', 'face', 'head'].filter(at => acc[at] && seen(at, wear)).map(at => `acc_${acc[at]}`), base = suit(wear) ? [`wear_${wear}`, `suit_${wear}`] : [`hairb_${hair}`, `wear_${wear}`, `hair_${hair}`];
-  return [...(acc.body === 'wings' ? ['accb_wings'] : []), ...base, ...on];
+  return [...(acc.body === 'wings' ? ['accb_wings'] : []), ...base, ...(acc.mop ? [`acc_${acc.mop}`] : []), ...on];
 };
 
 /** 고양이 감정(cat.png 가로 순서) */
@@ -440,12 +441,47 @@ function stripes(g, h) { g.fillStyle = '#f1d8aa'; for (let x = 0; x < W; x += 12
 let look = {}, view = PLACE[0];
 const TABS = [['hair', '헤어'], ['wear', '옷'], ['acc', '악세서리'], ['cat', '고양이'], ['tool', '도구']];
 const CATAT = ['catfur', 'cathat', 'catface', 'cat'];
+// ── 내 방 꾸미기(미니룸). 자리마다 하나씩, 뒤에서 앞으로 겹쳐 그린다
+const LAYER = ['floor', 'wall', 'win', 'pic', 'deco', 'rug', 'bed', 'side', 'desk', 'toy'], SPOT = { wall: '벽지', win: '창문', floor: '바닥', rug: '러그', bed: '침대', desk: '왼쪽 자리', side: '오른쪽 자리', pic: '액자', deco: '벽 장식', toy: '소품' };
+const RTAB = [['wall', '벽지', ['wall']], ['floor', '바닥', ['floor', 'rug']], ['win', '창문', ['win', 'pic', 'deco']], ['bed', '침대', ['bed']], ['set', '가구', ['side', 'desk', 'toy']]];
+const ROOM0 = Object.fromEntries(ROOM.filter(o => !o.price).map(o => [o.at, o.k])), inRoom = (r, at) => ROOM.find(o => o.k === (r[at] || ROOM0[at]));
+function roomDraw(g, r, t = 0, mood = '') {
+  g.clearRect(0, 0, RW, RH); LAYER.forEach(at => { const o = inRoom(r, at); if (o) { const [sx, sy, w, h, x, y] = o.r; g.drawImage(IMG.room, sx, sy, w, h, x, y, w, h); } });
+  const sh = (cx, y, w) => { g.fillStyle = 'rgba(58,38,50,.22)'; g.fillRect(cx - w / 2 + 2, y, w - 4, 1); g.fillRect(cx - w / 2, y + 1, w, 2); g.fillRect(cx - w / 2 + 2, y + 3, w - 4, 1); };
+  sh(97, 129, 18); girlDraw(g, mood ? POSE.proud : POSE.stand, 72, 86); sh(125, 131, 18); catDraw(g, mood || (t % 12 === 11 ? 'blink' : 'basic'), t >> 1 & 1, 113, 106);
+}
+/** 카드에 넣는 그림: 벽지와 바닥은 한 조각만 크게, 나머지는 물건 그대로 */
+function roomPic(o, k = 1) {
+  const [sx, sy, w, h] = o.r, big = o.at === 'wall' || o.at === 'floor', cw = big ? 44 : w, ch = big ? 34 : h, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = cw; c.height = ch;
+  g.drawImage(IMG.room, sx + (big ? o.at === 'wall' ? 94 : (w - cw) >> 1 : 0), sy + (big ? o.at === 'wall' ? 25 : 32 : 0), cw, ch, 0, 0, cw, ch); if (big) { g.strokeStyle = '#3b2430'; g.strokeRect(.5, .5, cw - 1, ch - 1); }
+  return sz(c, cw, ch, k * Math.min(1, 44 / cw, 40 / ch) * (cw < 24 && ch < 26 ? 1.5 : 1));
+}
+function roomPage(tab = 'wall', keep = 0, hi = '') {
+  const b = page('내 방'), say = el('div', 'cell say'), foot = (...x) => say.replaceChildren(...x), g = el('div', 'g3'), c = document.createElement('canvas'), x = c.getContext('2d'), box = el('div', 'fit room', c); Sfx.music('title');
+  tabs(RTAB.map(r => r.slice(0, 2)), tab, (k) => roomPage(k)); $('pFoot').append(pic('wizard', 34, 28, 1.6), say); b.append(box, g); c.width = RW; c.height = RH; sz(c, RW, RH, Math.max(1, Math.floor((H > 350 ? .84 : H > 310 ? .75 : .5) * unit)) / unit);   // 도트가 고르게, 액자 안에 꼭 들어가게
+  let view = save.room, t = 0, love = hi ? 8 : 0; const draw = () => roomDraw(x, view, t, love > 0 ? 'love' : ''); draw(); const beat = setInterval(() => { if (!c.isConnected) return clearInterval(beat); t++; love--; draw(); }, 280);
+  c.onclick = () => { love = 8; Sfx.unlock(); Sfx.tap(); draw(); }; foot(hi || '눌러서 놓아 보라냥.\n마음에 들면 데려가라냥!');
+  const put = (o, k, txt) => { if (k && o.price) save.room[o.at] = k; else delete save.room[o.at]; store(); roomPage(tab, b.scrollTop, txt); };
+  RTAB.find(r => r[0] === tab)[2].forEach((at, n, all) => {
+    if (all.length > 1) g.append(el('h3', '', SPOT[at]));
+    ROOM.filter(o => o.at === at).forEach(o => {
+      const own = !o.price || save.own.includes(o.k), on = inRoom(save.room, at) === o, e = el('button', `cell ${on ? 'green' : own ? '' : 'slot'}`, roomPic(o), el('span', '', o.name), on ? el('span', 'pr', '쓰는 중') : own ? el('span', 'pr', '있음') : el('span', 'pr', pic('coin', 12, 11, .8), String(o.price))); e.type = 'button'; g.append(e);
+      e.onclick = () => {
+        g.querySelectorAll('.sel').forEach(q => q.classList.remove('sel')); e.classList.add('sel'); Sfx.wear(); view = { ...save.room, [at]: o.k }; love = 0; draw();
+        if (on) return ROOM0[at] ? foot(`${o.name}\n지금 쓰고 있다냥.`) : foot(`${o.name}\n지금 놓여 있다냥.`, btn('치우기', () => put(o, '', '치웠다냥. 또 꺼내라냥!'), '', 'close'));
+        own ? foot(`${o.name}, 이미 있다냥.`, btn('이걸로 바꾸기', () => put(o, o.k, '방이 달라졌다냥!'), 'green', 'ok')) : foot(`${o.name}, 어떠냥?`, pay(o.price, () => { save.own.push(o.k); put(o, o.k, '우리 방 최고다냥!\n고맙다냥.'); }));
+      };
+    });
+  });
+  b.scrollTop = keep;
+}
 let mirrorCat = () => {}, proud = false;                                  // 방금 갈아입었으면 거울 앞에서 뿌듯해한다
 /** 잠긴 물건을 눌렀을 때: 여는 방법과 지금 얼마나 왔는지 */
 function keyTo(o, n) {
   const k = Math.max(0, Math.min(20, save.cleared - n * 20)), bar = el('span', 'bar', el('u'), el('b', '', `${k}/20`)); bar.firstChild.style.width = `calc(${k / 20} * (100% - 2 * var(--px)))`;
   return [`${o.name}\n${josa(PLACE[n].name, '을', '를')} 다 닦으면 ${o.gift >= 0 ? '선물이다냥!' : '판다냥!'}`, bar];
 }
+const pay = (p, fn) => btn(save.coins >= p ? `${p}코인에 사기` : `코인이 ${p - save.coins} 모자라요`, () => { if (save.coins < p) return Sfx.nope(); save.coins -= p; fn(); newTrophies(); store(); coins(); later(Sfx.buy, 60); }, save.coins >= p ? 'gold' : 'gray', 'coin');
 function shop(tab, keep = 0) {
   const slot = tab, b = page('고양이 상점'); Sfx.music('shop'); look = { hair: save.hair, wear: tab === 'hair' && suit(save.wear) ? save.plain : save.wear, acc: { ...save.acc } }; tabs(TABS, tab, (k) => shop(k));
   const say = el('div', 'cell say'), foot = (txt, ...x) => { say.replaceChildren(txt, ...x); }; $('pFoot').append(pic('wizard', 34, 28, 1.6), say);
@@ -453,16 +489,16 @@ function shop(tab, keep = 0) {
   const fine = proud; proud = false;
   const show = (r0 = 0) => mirror.replaceChildren(...[r0, 2, 1].map(r => girlPic(look.hair, look.wear, r, H > 350 ? 1.15 : 1, [6, 0, 46, 47], true, look.acc)));
   const showCat = () => { mirror.style.minHeight = `${mirror.offsetHeight}px`; mirror.replaceChildren(...['basic', 'happy', 'love'].map(m => catPic(H > 350 ? 1.6 : 1.4, m, look.acc))); };
-  foot(tab === 'tool' ? '막힐 때 쓰면 좋다냥.\n코인은 판을 깨면 모인다냥!' : (tab === 'hair' && suit(save.wear) ? '헤어를 바꾸면\n잠옷으로 갈아입는다냥.' : tab === 'cat' ? '누구랑 청소할 거냥?\n모자랑 안경도 골라 달라냥!' : tab === 'acc' ? '자리마다 하나씩 쓴다냥.\n안경에 가방까지 다 된다냥!' : '눌러서 입어보라냥.\n마음에 들면 데려가라냥!')); show(fine ? POSE.proud / 3 : 0); if (tab === 'cat') showCat();
+  foot(tab === 'tool' ? '막힐 때 쓰면 좋다냥.\n코인은 판을 깨면 모인다냥!' : (tab === 'hair' && suit(save.wear) ? '헤어를 바꾸면\n잠옷으로 갈아입는다냥.' : tab === 'cat' ? '누구랑 청소할 거냥?\n모자랑 안경도 골라 달라냥!' : tab === 'acc' ? '빗자루도 안경도 있다냥.\n자리마다 하나씩 쓴다냥!' : '눌러서 입어보라냥.\n마음에 들면 데려가라냥!')); show(fine ? POSE.proud / 3 : 0); if (tab === 'cat') showCat();
   const list = { hair: HAIR, wear: WEAR, acc: ACC.filter(a => !isCat(a.at)), cat: ACC.filter(a => isCat(a.at)).sort((a, b) => CATAT.indexOf(a.at) - CATAT.indexOf(b.at)), tool: TOOL }[tab]; let set = null;
   const price = (n) => el('span', 'pr', pic('coin', 12, 11, .8), String(n));
-  const pay = (p, fn) => btn(save.coins >= p ? `${p}코인에 사기` : `코인이 ${p - save.coins} 모자라요`, () => { if (save.coins < p) return Sfx.nope(); save.coins -= p; fn(); newTrophies(); store(); coins(); later(Sfx.buy, 60); }, save.coins >= p ? 'gold' : 'gray', 'coin');
   list.forEach((o) => {
     if (tab === 'wear' && set !== (set = o.set || '')) g.append(el('h3', '', { '': '편한 옷', doll: '인형옷', job: '직업옷' }[set]));
+    if (tab === 'acc' && set !== (set = o.at === 'mop')) g.append(el('h3', '', set ? '청소 도구' : '꾸미기'));
     if (tab === 'cat' && set !== (set = o.at)) g.append(el('h3', '', { catfur: '털색', cathat: '머리', catface: '얼굴', cat: '목' }[set]));   // 종류는 작은 제목으로만
-    const first = o.k === 'tuxedo', own = first || save.own.includes(o.k), shut = tab === 'tool' ? -1 : lockOf(o), on = first ? !save.acc.catfur : o.at ? save.acc[o.at] === o.k : save[slot] === o.k && !(tab === 'hair' && suit(save.wear));
-    const art = tab === 'tool' ? cut('tools', TOOL.indexOf(o), 14, 14, 3, 1.8) : tab === 'cat' ? catPic(1.4, 'basic', first ? {} : { catfur: save.acc.catfur, [o.at]: o.k }) : o.at ? girlPic(save.hair === 'cap' && o.at === 'head' ? 'bun' : save.hair, save.plain, 0, .95, [6, 5, 40, 41], false, { [o.at]: o.k }) : tab === 'hair' ? girlPic(o.k, look.wear, 0, 1.15, [9, 9, 34, 30], false) : girlPic(save.hair, o.k, 0, .95, o.set ? [10, 0, 32, 46] : [10, 7, 32, 39], false);
-    const c = tab === 'tool' ? el('button', 'cell row', art, el('span', 'what', el('b', '', `${o.name}  ×${save.bag[o.k]}`), o.desc), price(o.price)) : el('button', `cell ${on ? 'green' : own ? '' : shut >= 0 ? 'gray locked' : 'slot'}`, art, el('span', '', o.name), on ? el('span', 'pr', o.at === 'catfur' ? '함께 있음' : o.at ? '하는 중' : '입는 중') : own ? el('span', 'pr', '있음') : shut >= 0 ? el('span', 'pr', pic('lock', 10, 10), PLACE[shut].name) : price(o.price)); c.type = 'button';
+    const first = o.price === 0 && !!o.at, own = first || save.own.includes(o.k), shut = tab === 'tool' ? -1 : lockOf(o), on = first ? !save.acc[o.at] : o.at ? save.acc[o.at] === o.k : save[slot] === o.k && !(tab === 'hair' && suit(save.wear));
+    const art = tab === 'tool' ? cut('tools', TOOL.indexOf(o), 14, 14, 3, 1.8) : tab === 'cat' ? catPic(1.4, 'basic', first ? {} : { catfur: save.acc.catfur, [o.at]: o.k }) : o.at === 'mop' ? girlPic(save.hair, save.plain, 0, .95, [12, 5, 40, 41], true, first ? {} : { mop: o.k }) : o.at ? girlPic(save.hair === 'cap' && o.at === 'head' ? 'bun' : save.hair, save.plain, 0, .95, [6, 5, 40, 41], false, { [o.at]: o.k }) : tab === 'hair' ? girlPic(o.k, look.wear, 0, 1.15, [9, 9, 34, 30], false) : girlPic(save.hair, o.k, 0, .95, o.set ? [10, 0, 32, 46] : [10, 7, 32, 39], false);
+    const c = tab === 'tool' ? el('button', 'cell row', art, el('span', 'what', el('b', '', `${o.name}  ×${save.bag[o.k]}`), o.desc), price(o.price)) : el('button', `cell ${on ? 'green' : own ? '' : shut >= 0 ? 'gray locked' : 'slot'}`, art, el('span', '', o.name), on ? el('span', 'pr', o.at === 'catfur' ? '함께 있음' : o.at === 'mop' ? '쓰는 중' : o.at ? '하는 중' : '입는 중') : own ? el('span', 'pr', '있음') : shut >= 0 ? el('span', 'pr', pic('lock', 10, 10), PLACE[shut].name) : price(o.price)); c.type = 'button';
     c.onclick = () => {
       g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); Sfx.wear();
       if (tab === 'tool') return foot(`${o.name}\n${o.desc}`, pay(o.price, () => { save.bag[o.k]++; shop(tab); $('pFoot').lastElementChild.replaceChildren('고맙다냥! 잘 쓰라냥.'); }));
@@ -470,8 +506,9 @@ function shop(tab, keep = 0) {
         const hid = !seen(o.at, save.wear); look.acc = { ...save.acc, [o.at]: first ? '' : o.k }; look.wear = hid ? save.plain : save.wear; tab === 'cat' ? showCat() : show();
         if (shut >= 0) return foot(...keyTo(o, shut));
         const put = (k, txt) => { if (k) save.acc[o.at] = k; else delete save.acc[o.at]; store(); proud = !!k && tab !== 'cat' && !hid; shop(tab, b.scrollTop); if (tab === 'cat') { look.acc = { ...save.acc }; mirrorCat(); } $('pFoot').lastElementChild.replaceChildren(txt); };
-        const nice = o.at === 'catfur' ? '잘 부탁한다냥!\n오늘부터 내가 따라다닌다냥.' : tab === 'cat' ? '나한테 딱이다냥! 고맙다냥.' : hid ? '지금 옷에는 안 보인다냥.\n다른 옷을 입으면 보인다냥!' : '잘 어울린다냥!';
+        const nice = o.at === 'mop' ? '이걸로 닦으면\n더 반짝반짝하겠다냥!' : o.at === 'catfur' ? '잘 부탁한다냥!\n오늘부터 내가 따라다닌다냥.' : tab === 'cat' ? '나한테 딱이다냥! 고맙다냥.' : hid ? '지금 옷에는 안 보인다냥.\n다른 옷을 입으면 보인다냥!' : '잘 어울린다냥!';
         if (o.at === 'catfur' && own) return on ? foot(`${o.name}\n지금 함께 있다냥.`) : foot(`${o.name}, 불렀냥?`, btn('함께하기', () => put(first ? '' : o.k, nice), 'green', 'ok'));
+        if (o.at === 'mop' && own) return on ? foot(`${o.name}\n지금 쓰고 있다냥.`) : foot(`${o.name}, 이미 있다냥.`, btn('이걸로 청소하기', () => put(first ? '' : o.k, nice), 'green', 'ok'));
         return on ? foot(`${o.name}\n지금 하고 있다냥.`, btn('벗기', () => put('', '벗었다냥. 또 쓰라냥!'), '', 'close')) : own ? foot(`${o.name}, 이미 있다냥.`, btn('이걸로 하기', () => put(o.k, nice), 'green', 'ok')) : foot(`${o.name}, 어떠냥?`, pay(o.price, () => { save.own.push(o.k); put(o.k, nice); }));
       }
       look[slot] = o.k; show(); const wear = () => { save[slot] = o.k; if (slot === 'wear' && !o.set) save.plain = o.k; if (tab === 'hair') save.wear = look.wear; store(); proud = true; shop(tab, b.scrollTop); $('pFoot').lastElementChild.replaceChildren('잘 어울린다냥!'); };
@@ -596,13 +633,13 @@ async function grab(k, n = 0) {
 }
 async function boot() {
   $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!town && !$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
-  const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'cat', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.filter(a => a.k !== 'tuxedo').map(a => `acc_${a.k}`), 'accb_wings'];
+  const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'room', 'cat', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.filter(a => a.price).map(a => `acc_${a.k}`), 'accb_wings'];
   const json = (u) => fetch(u).then(r => r.json());
   const [, , s, q, n, more] = await Promise.all([Promise.all(['12px Galmuri11', '700 10px Galmuri9H'].map(f => document.fonts?.load(f))), Promise.all([...new Set(names)].map(grab)), json('room/stages.json'), json('room/solutions.json'), json('room/items.json'), json(`stages.json${V}`)]);
   stages = [...s, ...more]; sols = q; ITEMS.forEach(i => { i.need = n[i.name] || i.need; }); backup(); if (gifts().length) store();
   initInput(cv, { onMove: (d) => { Sfx.unlock(); if (scene === 'play') move(d); }, onTap: tap });
   const on = (id, fn) => { $(id).onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; };
-  on('tStart', () => (save.cleared < stages.length ? play(save.cleared) : townPage())); $('tStages').prepend(mark('grid')); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
+  on('tStart', () => (save.cleared < stages.length ? play(save.cleared) : townPage())); $('tStages').prepend(mark('grid')); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tRoom', () => roomPage()); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
   sound(); goTitle(); requestAnimationFrame(loop); keepOnDevice();
   window.__pixel = { layers: () => layers(save.hair, save.wear, save.acc), repack: () => unpack(pack()), mood: () => mood(state === 'end' && !left), idle: (t) => { hero.idle = t; }, move: (d) => { hero.t = 1; move(d); }, info: () => ({ state, left, offline, id: st?.id, got: items.map(i => i.got), save }), route: () => route(), load, fork, solve, trail: () => ({ undo, trail, wrong, dur, hero: [hero.x, hero.y] }), path: () => st.solution || sols[st.id], pack, stages };   // 자동 시험용
 }

@@ -427,6 +427,7 @@ save(spr(s9, pal={'y':'#f9cf55','o':'#dc9436','w':'#fff4c4'}), 'star_s.png'); sa
 save(spr(["..xxxx..",".xx..xx.",".x....x.","oooooooo","ooowwooo","ooowwooo","oooowooo","oooooooo"], pal={'x':'#9a8574','o':'#c4a988','w':'#6f5545'}), 'lock.png')
 ICO = {'ic_shop': ["........vv....","......vvvVV...",".....vlvv.V...",".....vlvvv....","....vlvyvv....","....vlyyyvV...","...vlvvyvvV...","...vlvvvvvVV..","...yyyyyyyoo..",".vlvvvvvvvvvV.","VVVVVVVVVVVVVV"],
  'ic_bag': [".....tttt.....","....t....t....","...t......t...","..t........t..","uuuuuuuuuuuuuu","XtXtXtXtXtXtXt","tXtXtXtXtXtXtX",".XtXtXtXtXtXt.",".tXtXtXtXtXtX.",".XtXtXtXtXtXt.","..TTTTTTTTTT.."],
+ 'ic_room': ["......tt......",".....tuut.....","....tuuuut....","...tuuuuuut...","..tuuuuuuuut..",".tuuuuuuuuuut.","ttcccccccccctt","..cccccccccc..","..caaccTTccc..","..caaccTTccc..","..cccccTTccc..","..cccccTTccc.."],
  'ic_cup': ["..yyyyyyyyyo..","yyyywyyyyyoyyo","y..ywyyyyyo..o","y..ywyyyyyo..o",".y.yyyyyyyo.o.","..yyyyyyyooo..","....yyyyoo....",".....yyoo.....","......yo......",".....tttT.....","....tttttT....","...TTTTTTTT..."],
  'ic_snd': ["......xx..x...",".....xxx...x..","....xxxx.x..x.","xxxxxxxx..x.x.","xxxxxxxx..x.x.","xxxxxxxx..x.x.","....xxxx.x..x.",".....xxx...x..","......xx..x..."], 'ic_mute': ["......xx......",".....xxx......","....xxxx.x..x.","xxxxxxxx..xx..","xxxxxxxx..xx..","xxxxxxxx.x..x.","....xxxx......",".....xxx......","......xx......"],
  'ic_back': ["....xx..","...xx...","..xx....",".xx.....","xx......",".xx.....","..xx....","...xx...","....xx.."]}

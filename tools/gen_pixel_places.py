@@ -324,6 +324,8 @@ HP = {'jjim': {'w':'#fffdf6','W':'#dccfc4'}, 'gamer': {'k':'#4b4758','d':'#8c86a
 import gen_pixel_hero as hero
 hero.build(SUITS, TAILS, HATS, HP)
 import gen_pixel_acc; gen_pixel_acc.build()                      # 악세서리
+import gen_pixel_mop; gen_pixel_mop.build()                      # 손에 든 청소 도구
+import gen_pixel_room; gen_pixel_room.build()                    # 내 방 꾸미기
 import gen_pixel_town; gen_pixel_town.build()                    # 동네 지도
 
 g.save(spr([".....xx.....",".x..xxxx..x.","xxxxxxxxxxxx",".xxxx..xxxx.",".xxx....xxx.","xxx......xxx","xxx......xxx",".xxx....xxx.",".xxxx..xxxx.","xxxxxxxxxxxx",".x..xxxx..x.",".....xx....."], outline=False, pal={**IP, 'x':'#6a3f30'}), 'ic_set.png')   # 설정 톱니

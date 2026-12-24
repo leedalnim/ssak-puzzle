@@ -1,0 +1,271 @@
+# 내 방 꾸미기(미니룸) 그림: 물건마다 한 겹씩 그려 room.png 한 장에 모으고, 자리표는 pixel/room.js 로 낸다.
+# 2:1 쿼터뷰. 바닥 좌표 (x: 오른쪽 아래로, y: 왼쪽 아래로), z 는 위로. 화면 = (x-y, (x+y)/2 - z)
+import os, math; from PIL import Image
+OL='#3b2430'; hx=lambda c:tuple(int(c[i:i+2],16) for i in(1,3,5))+(255,)
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','pixel')
+W,H=184,166; OX,OY=92,68; N=90; WH=60
+O=hx(OL)
+class L:                                       # 물건 한 겹(테두리는 다 그린 뒤 한 번에)
+    def __init__(s): s.im=Image.new('RGBA',(W,H)); s.q=s.im.load()
+    def set(s,a,b,c):
+        if c and 0<=a<W and 0<=b<H: s.q[a,b]=hx(c) if isinstance(c,str) else c
+    def face(s,kind,k,u0,u1,v0,v1,c):          # top: 높이 k, (u,v)=(x,y) / left: y=k 면, (x,z) / right: x=k 면, (y,z)
+        f=c if callable(c) else (lambda u,v:c)
+        for b in range(H):
+            for a in range(W):
+                X,Y=a+.5-OX,b+.5-OY
+                if kind=='top': u=(X+2*(Y+k))/2; v=u-X
+                elif kind=='left': u=X+k; v=(u+k)/2-Y
+                else: u=k-X; v=(k+u)/2-Y
+                if u0<=u<u1 and v0<=v<v1: s.set(a,b,f(u-u0,v-v0))
+    def box(s,x,y,z,w,d,h,t,l,r,edge=None):
+        s.face('left',y+d,x,x+w,z,z+h,l); s.face('right',x+w,y,y+d,z,z+h,r); s.face('top',z+h,x,x+w,y,y+d,t)
+        if edge:                                # 앞쪽 모서리에 밝은 줄
+            s.face('left',y+d,x,x+w,z+h-1,z+h,edge); s.face('right',x+w,y,y+d,z+h-1,z+h,edge)
+    def art(s,rows,x,y,z,pal,ox=0,oy=0):       # 정면 그림을 바닥 자리에 세운다(가운데 아래 기준)
+        a0=round(OX+x-y)-max(map(len,rows))//2+ox; b0=round(OY+(x+y)/2-z)-len(rows)+oy
+        for j,r in enumerate(rows):
+            for i,c in enumerate(r):
+                if c!='.': s.set(a0+i,b0+j,pal[c])
+    def ell(s,x,y,z,rw,rh,c,hi=None,lo=None):
+        cx,cy=OX+x-y,OY+(x+y)/2-z
+        for b in range(H):
+            for a in range(W):
+                p,q=(a+.5-cx)/rw,(b+.5-cy)/rh
+                if p*p+q*q<1: s.set(a,b,hi if hi and (p+.35)**2+(q+.4)**2<.22 else lo if lo and (p+.25)**2+(q+.3)**2>1.05 else c)
+    def done(s,out=True):
+        if out:
+            src=s.im.copy().load()
+            for b in range(H):
+                for a in range(W):
+                    if not src[a,b][3] and any(0<=a+i<W and 0<=b+j<H and src[a+i,b+j][3] for i,j in((1,0),(-1,0),(0,1),(0,-1))): s.q[a,b]=O
+        return s.im
+def mul(c,k): c=hx(c) if isinstance(c,str) else c; return tuple(min(255,int(v*k)) for v in c[:3])+(255,)
+def wood(c): return dict(t=mul(c,1.12),l=c,r=mul(c,.82),edge=mul(c,1.25))
+class Room:
+    def __init__(s): s.im=Image.new('RGBA',(W,H)); s.items=[]
+    def add(s,depth,fn,out=True): s.items.append((depth,fn,out))
+    def flat(s,fn,out=True): l=L(); fn(l); s.im.alpha_composite(l.done(out))
+    def shade(s,x,y,w,d):
+        l=L(); l.face('top',0,x,x+w,y,y+d,(60,30,50,50)); s.im.alpha_composite(l.im)
+    def build(s):
+        for _,fn,out in sorted(s.items,key=lambda t:t[0]): s.flat(fn,out)
+        return s.im
+def walls(wl,wr,skirt,edge):                     # 벽지: 왼벽, 오른벽, 걸레받이(왼·오·윗줄), 모서리
+    def f(l):
+        l.face('right',0,0,N,0,WH,wl); l.face('left',0,0,N,0,WH,wr)
+        l.face('right',0,0,N,0,4,skirt[0]); l.face('left',0,0,N,0,4,skirt[1]); l.face('right',0,0,N,4,5,skirt[2]); l.face('left',0,0,N,4,5,skirt[2])
+        for z in range(WH): l.set(OX-1,OY-z-1,edge)
+    return f
+def ground(fl,a,b):                              # 바닥: 윗면, 앞 옆면 둘
+    def f(l): l.face('top',0,0,N,0,N,fl); l.face('left',N,0,N,-5,0,a); l.face('right',N,0,N,-5,0,b)
+    return f
+def dots(a,b,k=10): return lambda u,v: b if int(v)%k<2 and (int(u)+(k//2 if int(v)//k%2 else 0))%k<2 else a
+def stripes(a,b): return lambda u,v: b if int(u)%8<3 else a
+def planks(a,h,l):
+    def f(u,v):
+        n=int(v)//7; 
+        return l if int(v)%7==6 or (int(u)+n*19)%34==0 else h if int(v)%7==0 else a
+    return f
+def check(a,b): return lambda u,v: a if (int(u)//9+int(v)//9)%2 else b
+def plaid(a,b,c): return lambda u,v: a if (int(u)//4%2==0==int(v)//4%2) else (c if int(u)//4%2 and int(v)//4%2 else b)
+# ── 벽에 붙는 것: side 'L' 왼벽(x=0, u=y) / 'R' 오른벽(y=0, u=x)
+def onwall(l,side,u,z,w,h,c): l.face('right' if side=='L' else 'left',0,u,u+w,z,z+h,c)
+def window(side,u,z,cur,cur2,view='hill'):
+    night=view=='night'
+    def f(l):
+        def pane(a,b):
+            if a<2 or a>=28 or b<2 or b>=28 or 14<=a<16 or 15<=b<16.5: return '#fffaf0' if side=='R' else '#efe4da'
+            hill=6+3*math.sin(a/4)
+            if night: return '#fff0b8' if (a-21)**2+(b-22)**2<9 else '#fff6d0' if (int(a),int(b)) in((6,23),(10,19),(25,13),(5,14)) else '#33426a' if b<hill+2 else '#2b3568'
+            if view=='sea': return '#f6e0a8' if b<5+math.sin(a/3) else '#ffffff' if b<6+math.sin(a/3) else ('#8fdcea' if (int(a)+int(b)*3)%9<2 else '#5cb8d8') if b<15 else '#fff3b0' if (a-21)**2+(b-23)**2<8 else '#ffffff' if 19<b<22 and 5<a<11 else '#c4ebf6'
+            if view=='snow': return '#ffffff' if b<hill+1 or (int(a)*5+int(b)*7)%31==0 else '#6f9a86' if b<hill+6-abs(int(a)%8-3.5)*1.6 else '#b4c8de'
+            if view=='sunset': return '#7c5a86' if b<hill else '#a8688c' if b<hill+3 else '#fff0b0' if (a-9)**2+(b-13)**2<13 else '#ffb27a' if b<15 else '#ff9a86' if b<21 else '#d98aa8'
+            return '#7fb56c' if b<hill else '#a5cf86' if b<hill+3 else '#ffffff' if (20<b<23 and 4<a<11) or (17<b<20 and 18<a<25) else '#b8e4ee' if b>16 else '#cdeef2'
+        onwall(l,side,u,z,30,30,pane); onwall(l,side,u-2,z-3,34,3,'#e0a862')
+        for x0 in(u-6,u+27): onwall(l,side,x0,z-4,9,36,lambda a,b:cur2 if int(a)%3==2 else (mul(cur,1.06) if int(a)%3==0 else cur)); onwall(l,side,x0,z+9,9,2,'#f5b83c')
+        onwall(l,side,u-7,z+32,44,2,'#8a5430')
+    return f
+def frame(side,u,z,w,h,art0,pal,bg='#fffaf0',fr='#d99a5e'):
+    def f(l):
+        art=art0
+        onwall(l,side,u,z,w,h,fr); onwall(l,side,u+1.5,z+1.5,w-3,h-3,bg); k=max(1,int(min((w-4)/len(art[0]),(h-4)/len(art)))); art=[''.join(c*k for c in q) for q in art for _ in range(k)]; R=len(art); C=len(art[0]); x0=(w-C)/2; z0=(h-R)/2
+        def px(a,b):
+            i,j=int(a-x0),R-1-int(b-z0); i=C-1-i if side=='L' else i
+            return pal[art[j][i]] if 0<=i<C and 0<=j<R and a>=x0 and b>=z0 and art[j][i]!='.' else None
+        onwall(l,side,u,z,w,h,px)
+    return f
+def garland(side,u,z,cols):
+    def f(l):
+        for i in range(44): onwall(l,side,u+i,z-4*math.sin(i/44*math.pi*2)**2,1,1.2,OL)
+        for n,i in enumerate(range(3,44,7)): onwall(l,side,u+i-1,z-4*math.sin(i/44*math.pi*2)**2-4,3,4,cols[n%len(cols)])
+    return f
+def shelf(side,u,z,c,books):
+    def f(l):
+        y0=u
+        if side=='R': l.box(u,0,z,34,7,3,**wood(c))
+        else: l.box(0,u,z,7,34,3,**wood(c))
+        x=u+2
+        for w,h,q in books:
+            if side=='R': l.box(x,1,z+3,w,5,h,mul(q,1.2),q,mul(q,.8))
+            else: l.box(1,x,z+3,5,w,h,mul(q,1.2),q,mul(q,.8))
+            x+=w
+    return f
+# ── 가구
+def bed(x,y,f,a,b,c,pil,top=None):             # 머리맡은 오른벽(y=0) 쪽
+    def g(l):
+        l.box(x,y,0,34,48,7,**wood(f)); l.box(x+1,y+2,7,32,45,6,'#fffaf0','#f0e6da','#d9cbc0')
+        l.box(x-1,y,0,36,4,24,**wood(f)); l.box(x+4,y+5,13,12,8,3,'#ffffff','#f0e8e4','#d8ccd0'); l.box(x+18,y+5,13,12,8,3,'#ffffff','#f0e8e4','#d8ccd0')
+        l.box(x,y+17,6,34,31,8,plaid(a,b,c),lambda u,v:mul(plaid(a,b,c)(u,v),.94),lambda u,v:mul(plaid(a,b,c)(u,v),.80)); l.face('top',14,x,x+34,y+17,y+20,'#fffdf6'); l.box(x+11,y+9,14,12,7,4,mul(pil,1.15),pil,mul(pil,.8))
+        l.box(x-1,y+48,0,36,3,11,**wood(f))
+    return g
+def desk(x,y,c):                               # 왼벽(x=0)에 붙은 책상
+    def g(l):
+        for q in(y+1,y+33): l.box(x+1,q,0,16,3,18,**wood(mul(c,.92)))
+        l.box(x+1,y+22,5,15,11,13,**wood(mul(c,.96))); l.face('right',x+16,y+27,y+29,12,14,'#8a5430'); l.box(x,y,18,20,38,3,**wood(c))
+    return g
+def laptop(x,y,scr):
+    def g(l): l.box(x+3,y,21,10,15,1.5,'#b4aebc','#8a8494','#7a7488'); l.box(x+1,y,22,1.5,15,11,'#6c6678','#5a5468',lambda u,v:'#5a5468' if u<1 or u>=14 or v<1 or v>=10 else scr(u,v))
+    return g
+def chair(x,y,c):
+    def g(l):
+        l.box(x+4,y+5,0,3,3,8,OL,OL,OL); l.box(x+1,y+6,0,9,1.5,2,'#6c6688','#4a4660','#302c44'); l.box(x,y,8,12,12,3,mul(c,1.15),c,mul(c,.8)); l.box(x+10,y+1,11,2.5,10,12,mul(c,1.15),c,mul(c,.86))
+    return g
+def shelfcase(x,y,c,w=36):                      # 오른벽에 붙는 책장
+    def g(l):
+        l.box(x,y,0,w,11,34,**wood(c)); cols=['#e8785a','#7fb0d8','#f5c04e','#8cc07c','#f29cb2','#a98be0']
+        for r in range(3):
+            z=2+r*11
+            for k in range(2):
+                x0=x+2+k*(w/2-1); ww=w/2-3
+                def inner(u,v,r=r,k=k):
+                    n=int(u)//3; h=[8,7,8,6,8][(n+r)%5]
+                    if (r+k)%3==2: return '#fff0d8' if 4<u<11 and v<5 else '#f29cb2' if 5<u<10 and v<8 else mul(c,.55)
+                    if n<4+(r+k)%2 and v<h: return mul(cols[(n+r*2+k)%6],.8 if int(u)%3==2 else 1.05 if v>h-2 else 1)
+                    return mul(c,.55)
+                l.face('left',y+11,x0,x0+ww,z,z+9.5,inner)
+    return g
+def sofa(x,y,c,pat):                            # 왼벽을 등지고 앉는 소파
+    def g(l):
+        l.box(x,y,0,20,38,8,mul(c,1.08),c,mul(c,.82)); l.box(x,y,8,6,38,14,mul(c,1.16),mul(c,.95),mul(c,.9)); l.box(x+6,y+5,8,14,14,4,mul(pat,1.1),pat,mul(pat,.85)); l.box(x+6,y+19,8,14,14,4,mul(pat,1.1),pat,mul(pat,.85))
+        l.box(x,y,0,21,5,15,mul(c,1.18),c,mul(c,.86)); l.box(x,y+33,0,21,5,15,mul(c,1.18),c,mul(c,.86))
+    return g
+def tower(x,y,a,b):
+    def g(l):
+        sis=lambda u,v:'#d8b07c' if int(v)%3==2 else '#f2d8a8'; sis2=lambda u,v:'#b98f5e' if int(v)%3==2 else '#d9b884'
+        l.box(x,y,0,24,20,3,**wood('#c98f5c')); l.box(x+13,y+3,3,9,13,12,'#fbe8c4','#f2d8a8',lambda u,v:'#5a4038' if (u-6.5)**2+(v-5)**2<16 else '#d9b884'); l.box(x+3,y+6,3,4,4,30,sis,sis,sis2); l.box(x+12,y+2,15,12,16,3,mul(b,1.12),b,mul(b,.82)); l.box(x-1,y+1,33,14,14,3,mul(a,1.12),a,mul(a,.82))
+        for z in range(8): l.set(round(OX+x+24-y-3),round(OY+(x+y+26)/2-16+z),OL)
+    return g
+def rug(x,y,w,d,a,b,c,pat=None):
+    def g(l):
+        def f(u,v):
+            p,q=(u-w/2)/(w/2),(v-d/2)/(d/2); m=(p*p+q*q)**.5
+            if m>=1: return None
+            if m>.93: return a
+            if m>.83: return b
+            return pat(u,v) if pat and pat(u,v) else c
+        l.face('top',0,x,x+w,y,y+d,f)
+    return g
+def table(x,y,c):
+    def g(l): l.box(x+7,y+7,0,3,3,9,**wood(mul(c,.85))); l.box(x,y,9,18,18,2.5,**wood(c))
+    return g
+def tv(x,y,c):                                  # 오른벽 쪽 낮은 장 위
+    def g(l):
+        l.box(x,y,0,26,12,9,**wood('#d99a5e')); l.face('left',y+12,x+12,x+13,1,8,'#9a5c3a')
+        l.box(x+4,y+2,9,18,8,15,mul(c,1.15),lambda u,v:'#fffaf0' if False else ('#bfeaf0' if v>8 else '#9cd8e4') if 2<=u<12.5 and 3<=v<12.5 else '#ffe08a' if 14<=u<16.5 and (9<v<11 or 5<v<7) else c,mul(c,.8))
+    return g
+PL={'g':'#5c9a52','L':'#9ccb68','G':'#3f7a4a','c':'#fff4e0','C':'#e0c8a8','t':'#e8875f','T':'#bf6444','n':'#8a5a3a','y':'#ffe08a','Y':'#f0b84c','p':'#fbc8d4','P':'#f29cb2','w':'#ffffff','W':'#e4dce0','k':OL,'u':'#d9a066','U':'#f2c890','d':'#a8703f','r':'#e0565e','b':'#7fb0e8','B':'#5a88c8','o':'#f4a860'}
+PLANT=["......gg........","..gg.gLLg..gg...",".gLLggLLg.gLLg..",".gLLLgLGggLLLg..","..gLLGLGgLLGg...","gg.gLGgGgLGg.gg.","gLLggGgGgGg.gLLg",".gLLGgGGgGggLLg.","..ggGGGGGGGGgg..","....gGGgGGgg....","......nGn.......","...tttttttttt...","...TTTTTTTTTT...","....tttttttT....","....tttttttT....",".....ttttTT....."]
+LAMP=["....yyyyy....","...yycccyy...","..yyccccyyY..","..yycccccyY..",".yyyccccyyyY.",".YYYYYYYYYYY.","......n......","......n......","......n......","......n......","......n......","......n......","......n......","......n......","......n......","......n......","....nnnnn....","...nnnnnnn..."]
+BEAR=["..uu......uu..",".uUUu....uUUu.",".uUuuuuuuuuUu.","..uuuuuuuuuu..",".uuukuuuukuuu.",".uuuukkkkuuuu."[:0]or".uuuUUUUUUuuu.",".uuuUUkkUUuuu.","..uuuUUUUuuu..","...rrrrrrrr...",".uuuurrruuuuu.","uuuuUUUUUUuuuu","uuuUUUUUUUUuuu",".uuUUUUUUUUuu.",".uuuUUUUUUuuu.","UUUuuuuuuuuUUU","UUUu......uUUU"]
+GIFT=["..rr..rr..",".rwwrrwwr.","rrrrrrrrrr","ppprrrrppp","PpprrrrppP","PpprrrrppP","PpprrrrppP","PPPrrrrPPP"]
+CUSH=["..yyyyyy..",".yyyyyyyyY","yyyyoyyyyY","yyyyyyyyyY",".YYYYYYYY."]
+MOON=lambda u,v:['#6fd0e4','#78a8f0','#9c8cf0','#d08cea','#f49cc4'][min(4,int(u//3))]
+def spr(rows,x,y,z=0,ox=0,oy=0): return lambda l:l.art(rows,x,y,z,PL,ox,oy)
+
+def bricks(a,b): return lambda u,v: b if int(v)%6==5 or (int(u)+(6 if int(v)//6%2 else 0))%12==0 else a
+def clouds(a,c):
+    def f(u,v):
+        n=int(v)//18; x=(int(u)+n*13)%30-9; y=int(v)%18-7; return c if (abs(x)<6 and 0<=y<3) or (abs(x+1)<3 and 0<=y<5) else a
+    return f
+def stars(a): return lambda u,v:'#ffe9a0' if (int(u)*7+int(v)*13)%97==0 or (int(u)%22==9 and int(v)%20 in(9,10,11)) else a
+def grass(u,v): k=(int(u)*11+int(v)*17)%53; return '#ffffff' if (int(u)*7+int(v)*5)%131==0 else '#6fae5a' if k<5 else '#a4d47e' if k<9 else '#8cc46c'
+def polka(c,k=12): return lambda u,v: c if int(u)%k<3 and (int(v)+int(u)//k%2*(k//2))%k<3 else None
+def fridge(x,y,c):
+    def g(l):
+        l.box(x,y,0,20,14,32,mul(c,1.15),c,mul(c,.82)); l.face('left',y+14,x,x+20,20,21,mul(c,.6))
+        for z,h in((11,7),(23,6)): l.face('left',y+14,x+2.5,x+4.5,z,z+h,'#fffaf0')
+        for a,b,q in((11,26,'#ffd86a'),(14,23,'#f29cb2'),(10,14,'#7fb0e8')): l.face('left',y+14,x+a,x+a+3,b,b+3,q)
+    return g
+HEART=[".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."]
+TUX=["k...k","kkkkk","kykyk","kwwwk"]; BEARF=["u...u","uuuuu","ukuku","ucncu",".ucu."]; NEON=["m.....m","mm...mm","mmmmmmm","m.....m","mo...om","m.....m",".mmmmm."]
+YARN=["..yyyy..",".yYyyyy.","yyyYyyyy","yYyyYyyY","yyYyyYyy",".yyYyyY.","..yyyy.."]
+SH=(60,30,50,50)
+def shadow(*r): return lambda l: l.face('top',0,r[0],r[0]+r[2],r[1],r[1]+r[3],SH)
+WOOD='#d99a5e'
+# (자리, 열쇠, 이름, 값, 그림들, 그림자)
+ITEMS=[
+ ('wall','cream','크림 벽지',0,walls(dots('#f3dfb4','#e4c48c',14),dots('#fbeac6','#ecd0a0',14),('#efe0c4','#fff4dc','#cfa87c'),'#cda878')),
+ ('wall','pink','분홍 줄무늬',60,walls(stripes('#f9ccd6','#f6bfcc'),stripes('#ffdfe5','#fcd2db'),('#fbe6ea','#fffafa','#eaa4b4'),'#e8b0be')),
+ ('wall','mint','민트 물방울',60,walls(dots('#c4e6d4','#e8f8ee',10),dots('#d6f0e0','#f4fdf6',10),('#e2f2e8','#fbfffa','#9ccbb0'),'#a6d2ba')),
+ ('wall','brick','빨간 벽돌',90,walls(bricks('#c4705c','#dca48c'),bricks('#d88470','#ecbca4'),('#e8d4c0','#fff0dc','#a4584a'),'#a85c4c')),
+ ('wall','sky','구름 하늘',100,walls(clouds('#a4d4ee','#e4f4fc'),clouds('#b8e0f6','#ffffff'),('#e6f2fa','#ffffff','#8cbcd8'),'#8cc0de')),
+ ('wall','star','별밤',120,walls(stars('#454a86'),stars('#565c9e'),('#8c7cc4','#b0a0e4','#6a5aa4'),'#6c70b0')),
+ ('floor','wood','나무 마루',0,ground(planks('#e0ab70','#ecbc82','#c48a56'),'#b87c4c','#9a6238')),
+ ('floor','white','하얀 마루',60,ground(planks('#efe4d6','#fbf4ea','#d2c2b0'),'#d8c8b6','#b8a694')),
+ ('floor','dark','진한 마루',60,ground(planks('#93664c','#a67658','#74492f'),'#74492f','#5a3826')),
+ ('floor','berry','딸기우유 타일',80,ground(check('#fff6f0','#fbd0d4'),'#e8a0b0','#cf8498')),
+ ('floor','mint','민트 타일',80,ground(check('#f8fff8','#b8e4cc'),'#8cc8a8','#70aa8c')),
+ ('floor','grass','풀밭',120,ground(grass,'#a87850','#8a5e3e')),
+ ('win','white','언덕 창문',0,window('L',20,20,'#fff6e4','#ecd8bc')),
+ ('win','pink','분홍 커튼',50,window('L',20,20,'#ffb4c6','#f08fa8')),
+ ('win','sea','바다 창문',80,window('L',20,20,'#a8dcec','#7cbcd8','sea')),
+ ('win','sunset','노을 창문',80,window('L',20,20,'#ffd08a','#eeac62','sunset')),
+ ('win','snow','눈 오는 창문',80,window('L',20,20,'#e8746c','#c4504e','snow')),
+ ('win','night','달밤 창문',90,window('L',20,20,'#9c88dc','#7c68bc','night')),
+ ('pic','cat','고양이 그림',40,frame('L',64,35,16,16,TUX,{'k':'#454050','y':'#ffd457','w':'#fff9ec'})),
+ ('pic','bear','곰돌이 그림',50,frame('L',63,34,18,18,BEARF,{'u':'#d9a066','k':OL,'c':'#fbe4c0','n':'#6b4226'},'#d8f0f4','#f5c04e')),
+ ('pic','neon','네온 고양이',90,frame('L',62,34,20,20,NEON,{'m':'#ff8cd0','o':'#7fe8f0'},'#332c5c','#5c4c9c')),
+ ('deco','heart','하트 액자',40,frame('R',58,40,17,15,HEART,{'r':'#f07898'},'#fff4f4','#ffffff')),
+ ('deco','garland','색색 깃발',50,garland('R',42,56,['#ffd86a','#ff8fae','#8fd0f0'])),
+ ('deco','shelf','벽 선반',70,shelf('R',50,43,'#e8b878',[(4,9,'#e8785a'),(3,11,'#7fb0d8'),(5,8,'#ffd86a'),(4,10,'#8cc07c')])),
+ ('rug','green','풀색 러그',40,rug(40,44,46,44,'#7fa86c','#f6ecd0','#a9c592')),
+ ('rug','pink','분홍 러그',50,rug(40,44,46,44,'#ef8fa8','#fff6f6','#fbc4d0',polka('#fff0f3'))),
+ ('rug','sky','하늘 러그',50,rug(40,44,46,44,'#6fa8d0','#f4fbff','#b4dcf0',polka('#ffffff'))),
+ ('rug','star','별밤 러그',60,rug(40,44,46,44,'#3a3270','#b8a8ec','#6458ac',lambda u,v:'#ffe9a0' if int(u)%12<2 and (int(v)+int(u)//12%2*6)%12<2 else None)),
+ ('bed','wood','나무 침대',0,bed(8,1,'#c98650','#fff0d2','#b5cf94','#7da868','#7fae62'),(8,8,38,50)),
+ ('bed','berry','공주 침대',160,bed(8,1,'#fff4f4','#fff8f8','#fcc4d0','#f28fa8','#f07898'),(8,8,38,50)),
+ ('bed','sky','하늘 침대',160,bed(8,1,'#e8d8c0','#f4fbff','#a8d4f0','#6fb0dc','#ffe08a'),(8,8,38,50)),
+ ('bed','star','우주 침대',200,bed(8,1,'#6c60ac','#4a5298','#4a5298','#5a64b0','#ffd86a'),(8,8,38,50)),
+ ('side','fridge','민트 냉장고',110,fridge(56,1,'#a4dcc4'),(56,5,24,16)),
+ ('side','book','책장',120,shelfcase(48,1,'#e0a870',34),(48,4,38,12)),
+ ('side','tv','레트로 티비',130,tv(52,2,'#f08058'),(52,5,30,14)),
+ ('side','tower','캣타워',150,tower(56,3,'#f48fa8','#9cd0a8'),(56,6,28,20)),
+ ('desk','wood','책상과 의자',90,[desk(1,50,WOOD),laptop(4,60,lambda u,v:'#ffffff' if 5<v<8 and 3<u<9 else '#bfe8e4'),chair(24,62,'#6f9a5c')],(4,56,20,30)),
+ ('desk','sofa','분홍 소파',140,[sofa(1,51,'#f48fa8','#fff0f0'),spr(CUSH,14,68,14)],(4,54,22,36)),
+ ('desk','mint','민트 소파',140,[sofa(1,51,'#7cc4a4','#fff6dc'),spr(CUSH,14,68,14)],(4,54,22,36)),
+ ('desk','game','게임 책상',180,[desk(1,50,'#5c5688'),laptop(3,58,MOON),chair(24,62,'#e0606a')],(4,56,20,30)),
+ ('toy','yarn','노란 털실',20,spr(YARN,80,30),(76,28,7,6)),
+ ('toy','plant','초록 화분',30,spr(PLANT,82,30),(77,28,9,6)),
+ ('toy','lamp','스탠드 조명',40,spr(LAMP,82,30),(77,28,9,6)),
+ ('toy','gift','선물 상자',50,spr(GIFT,80,30),(76,28,8,6)),
+ ('toy','bear','곰 인형',70,spr(BEAR,80,32),(76,30,9,6)),
+]
+def build():
+    done=[]; W2=512
+    for at,k,name,price,fn,*sh in ITEMS:
+        im=Image.new('RGBA',(W,H))
+        if sh: l=L(); shadow(*sh[0])(l); im=l.im
+        for f in (fn if isinstance(fn,list) else [fn]): l=L(); f(l); im.alpha_composite(l.done())
+        b=im.getbbox(); done.append((at,k,name,price,b,im.crop(b)))
+    pos={}; x=y=h=0
+    for i in sorted(range(len(done)),key=lambda i:-done[i][5].height):       # 키 큰 것부터 줄 세워 한 장에
+        q=done[i][5]
+        if x+q.width>W2: x=0; y+=h; h=0
+        pos[i]=(x,y); x+=q.width; h=max(h,q.height)
+    o=Image.new('RGBA',(W2,y+h))
+    for i,p in pos.items(): o.paste(done[i][5],p)
+    o.save(OUT+'/assets/room.png',optimize=True)
+    rows=[f"  {{ k: 'r_{at}_{k}', at: '{at}', name: '{name}', price: {price}, r: [{pos[i][0]}, {pos[i][1]}, {im.width}, {im.height}, {b[0]}, {b[1]}] }}," for i,(at,k,name,price,b,im) in enumerate(done)]
+    open(OUT+'/room.js','w').write("// 내 방 꾸미기 물건 — tools/gen_pixel_room.py 가 만든다(직접 고치지 않는다). r: room.png 안의 자리 x, y, 너비, 높이와 방에 놓이는 x, y\nexport const RW = 184, RH = 166;\nexport const ROOM = [\n"+"\n".join(rows)+"\n];\n")
+if __name__=='__main__': build()
