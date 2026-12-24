@@ -52,29 +52,29 @@ SLEG = [[".....qqpppppPP......",".....qpppppPPP......",".....ppppppPPP......",".
         [".....qqpppppPP......","......qppppPPP......",".....DDDDDpppP......",".....PPPPPDDDDD.....","......DDD.PPPPPP....","..........DDDDDD...."]]
 # ─────────────── 고양이 · 물건 ───────────────
 # ─────────────── 고양이 · 고양이 마법사 ───────────────
-# 턱시도 고양이: 납작하고 동글한 식빵 몸, 하얀 얼굴에 콕 찍은 눈. 감정은 눈 모양과 머리 위 기호로 말한다
-CATP = {'k':'#4a4452','h':'#625b6c','p':'#eba49c','w':'#fff9ec','e':'#2b1c28','n':'#e88a84','b':'#f4a9a6','r':'#ee7f86','R':'#e0566a','t':'#8cc4e0','T':'#6fa3bb'}
-CAT = ["..kk....",".kkkk...",".kpkkhhh","kkkkkkkk","kkkkkkww","kkkwwwww","kkwwwwww","kwwwwwww","kwwwwwww","kwwwwwww",".kwwwwww","..kkwwww",".kkkkwww","kkkkkwww","kkkkkkww","kkkkkkww","kkwwwkkw"]
-CAT_TAIL = [[".ww","wwk","kkk","kk."], ["ww.","wwk",".kk","kk."]]
+# 턱시도 고양이: 납작하고 동글한 식빵 몸, 까만 얼굴에 콕 찍은 노란 눈, 코 밑에서 볼로 퍼졌다 가슴으로 모이는 하얀 두건 무늬. 감정은 눈 모양과 머리 위 기호로 말한다
+CATP = {'k':'#454050','h':'#5f586a','y':'#ffd457','p':'#eba49c','w':'#fff9ec','e':'#2b1c28','n':'#e88a84','b':'#f4a9a6','r':'#ee7f86','R':'#e0566a','t':'#8cc4e0','T':'#6fa3bb'}
+CAT = ["..kk....",".kkkk...",".kpkkhhh","kkkkkkkk","kkkkkkkk","kkkkkkkk","kkkkkkkk","kkkkkkkk","kkkkkkkw","kkkkkwww",".wwwwwww","..wwwwww",".kkkwwww","kkkkkwww","kkkkkkkw","kkkkkkkk","kkkkwwwk"]
+CAT_TAIL = [[".kk","kkk","kkk","kk."], ["kk.","kkk",".kk","kk."]]
 CW, CH, CX, CY = 30, 28, 4, 10                          # 한 칸 크기와 몸이 놓이는 자리(위 10줄은 기호 자리)
-DOT = [(4,6),(4,7)]; LINE = [(3,7),(4,7)]; BLUSH = [(2,9,'b'),(3,9,'b')]
-def both(ps, c='e'): return [(q, y, c) for x, y in ps for q in (x, 15-x)]
+DOT = [(3,5),(4,5),(3,6),(4,6)]; LINE = [(3,6),(4,6)]; BLUSH = [(1,8,'b'),(2,8,'b')]
+def both(ps, c='y'): return [(q, y, c) for x, y in ps for q in (x, 15-x)]
 def twin(ps): return [(q, y, c) for x, y, c in ps for q in (x, 15-x)]
 MOODS = {  # 이름: (얼굴에 찍는 점, 머리 위 기호, 기호 자리)
  'basic': (both(DOT), None, None), 'blink': (both(LINE), None, None),
- 'happy': (both([(3,6),(4,7),(3,8)]) + twin(BLUSH), None, None),
+ 'happy': (both([(3,5),(4,6),(3,7)]) + twin(BLUSH), None, None),
  'love': (both(DOT) + twin(BLUSH), [".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."], (13, 2)),
  'shock': (both(LINE), ["T.T.T","T.T.T","T.T.T","..T.T","....T"], (22, 6)),
- 'cry': (both([(3,6),(4,6)]) + twin([(x, y, 't') for x in (3, 4) for y in range(7, 12)]), None, None),
- 'angry': (both([(3,6),(4,7)]), [".R.R.","RR.RR",".....","RR.RR",".R.R."], (22, 7)),
+ 'cry': (both([(3,5),(4,5)]) + twin([(x, y, 't') for x in (3, 4) for y in range(6, 12)]), None, None),
+ 'angry': (both([(2,5),(3,6),(4,6)]), [".R.R.","RR.RR",".....","RR.RR",".R.R."], (22, 7)),
  'sing': (both(LINE) + twin(BLUSH), [".eeee",".e..e",".e..e","ee.ee","ee.ee"], (16, 3))}
 def draw_cat(mood='basic', tail=0):
     face, sym, at = MOODS[mood]; o = Image.new('RGBA', (CW, CH))
-    o.alpha_composite(spr(CAT_TAIL[tail], pal=CATP), (CX+15, CY+12)); o.alpha_composite(spr(CAT, True, extra=[(7,8,'n'),(8,8,'n')] + face, pal=CATP), (CX-1, CY-1)); q = o.load()
+    o.alpha_composite(spr(CAT_TAIL[tail], pal=CATP), (CX+15, CY+12)); o.alpha_composite(spr(CAT, True, extra=[(7,7,'n'),(8,7,'n')] + face, pal=CATP), (CX-1, CY-1)); q = o.load()
     for y in (7, 9):
         for x in (-2, 17): q[CX+x, CY+y] = hx(OL)                     # 수염
     if mood == 'shock':                                              # 이마에 드리운 그늘
-        for y in range(CY, CY+6):
+        for y in range(CY, CY+5):
             for x in range(CX, CX+16):
                 if q[x, y][3] and q[x, y] != hx(OL): q[x, y] = tuple(round(a*.45 + b*.55) for a, b in zip(q[x, y][:3], (150, 190, 215))) + (255,)
     if sym: o.alpha_composite(spr(sym, outline=False, pal=CATP), (at[0]-1, at[1]-1))
