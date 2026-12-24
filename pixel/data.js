@@ -45,7 +45,7 @@ export const HAIR = [
   { k: 'mint', name: '민트 양갈래', price: 100 }, { k: 'rose', name: '장미 단발', price: 100 }];
 export const WEAR = [
   { k: 'check', name: '초록 체크 잠옷', price: 0 }, { k: 'stripe', name: '하늘 줄무늬', price: 50 }, { k: 'dot', name: '살구 물방울', price: 50 },
-  { k: 'star', name: '보라 별 잠옷', price: 70 }, { k: 'overall', name: '멜빵바지', price: 100 }, { k: 'uniform', name: '편의점 유니폼', price: 120 },
+  { k: 'pink', name: '분홍 운동복', price: 60 }, { k: 'star', name: '보라 별 잠옷', price: 70 }, { k: 'overall', name: '멜빵바지', price: 100 }, { k: 'uniform', name: '편의점 유니폼', price: 120 },
   // 머리까지 한 벌인 옷. set: doll 인형옷 / job 직업옷. gift 는 사는 게 아니라 그 장소를 끝내면 받는다
   { k: 'bear', name: '곰 인형옷', set: 'doll', gift: 0 }, { k: 'bunny', name: '토끼 인형옷', set: 'doll', price: 150 }, { k: 'frog', name: '개구리 인형옷', set: 'doll', price: 150 }, { k: 'dino', name: '공룡 인형옷', set: 'doll', price: 180 }, { k: 'tux', name: '턱시도 고양이', set: 'doll', gift: 1 },
   { k: 'barista', name: '바리스타', set: 'job', gift: 2 }, { k: 'baker', name: '제빵사', set: 'job', gift: 3 }, { k: 'fire', name: '소방관', set: 'job', price: 160 }, { k: 'wizard', name: '마법사', set: 'job', price: 200 }, { k: 'astro', name: '우주비행사', set: 'job', price: 240 }];

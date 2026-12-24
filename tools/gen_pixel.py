@@ -54,28 +54,28 @@ SLEG = [[".....qqpppppPP......",".....qpppppPPP......",".....ppppppPPP......",".
 # ─────────────── 고양이 · 고양이 마법사 ───────────────
 # 턱시도 고양이: 납작하고 동글한 식빵 몸, 까만 얼굴에 콕 찍은 노란 눈, 코 밑에서 볼로 퍼졌다 가슴으로 모이는 하얀 두건 무늬. 감정은 눈 모양과 머리 위 기호로 말한다
 CATP = {'k':'#454050','h':'#5f586a','y':'#ffd457','p':'#eba49c','w':'#fff9ec','e':'#2b1c28','n':'#e88a84','b':'#f4a9a6','r':'#ee7f86','R':'#e0566a','t':'#8cc4e0','T':'#6fa3bb'}
-CAT = ["..kk....",".kkkk...",".kpkkhhh","kkkkkkkk","kkkkkkkk","kkkkkkkk","kkkkkkkk","kkkkkkkk","kkkkkkkw","kkkkkwww",".wwwwwww","..wwwwww",".kkkwwww","kkkkkwww","kkkkkkkw","kkkkkkkk","kkkkwwwk"]
+CAT = ["..kk...",".kkkk..",".kpkkhh","kkkkkkk","kkkkkkk","kkkkkkk","kkkkkkk","kkkkkkk","kkkkkkw","kkkkwww",".wwwwww","..wwwww",".kkwwww","kkkkwww","kkkkkkw","kkkkkkk","kkkwwwk"]   # 왼쪽 절반(폭 14)
 CAT_TAIL = [[".kk","kkk","kkk","kk."], ["kk.","kkk",".kk","kk."]]
-CW, CH, CX, CY = 30, 28, 4, 10                          # 한 칸 크기와 몸이 놓이는 자리(위 10줄은 기호 자리)
-DOT = [(4,6),(4,7)]; LINE = [(3,7),(4,7)]; BLUSH = [(2,9,'b'),(3,9,'b')]
-def both(ps, c='y'): return [(q, y, c) for x, y in ps for q in (x, 15-x)]
-def twin(ps): return [(q, y, c) for x, y, c in ps for q in (x, 15-x)]
+CW, CH, CX, CY = 30, 28, 5, 10                          # 한 칸 크기와 몸이 놓이는 자리(위 10줄은 기호 자리)
+DOT = [(3,6),(3,7)]; LINE = [(2,7),(3,7)]; BLUSH = [(1,9,'b'),(2,9,'b')]
+def both(ps, c='y'): return [(q, y, c) for x, y in ps for q in (x, 13-x)]
+def twin(ps): return [(q, y, c) for x, y, c in ps for q in (x, 13-x)]
 MOODS = {  # 이름: (얼굴에 찍는 점, 머리 위 기호, 기호 자리)
  'basic': (both(DOT), None, None), 'blink': (both(LINE), None, None),
- 'happy': (both([(3,6),(4,7),(3,8)]) + twin(BLUSH), None, None),
+ 'happy': (both([(2,6),(3,7),(2,8)]) + twin(BLUSH), None, None),
  'love': (both(DOT) + twin(BLUSH), [".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."], (13, 2)),
  'shock': (both(LINE), ["T.T.T","T.T.T","T.T.T","..T.T","....T"], (22, 6)),
- 'cry': (both([(3,6),(4,6)]) + twin([(x, y, 't') for x in (3, 4) for y in range(7, 12)]), None, None),
- 'angry': (both([(3,6),(4,7)]), [".R.R.","RR.RR",".....","RR.RR",".R.R."], (22, 7)),
+ 'cry': (both([(2,6),(3,6)]) + twin([(x, y, 't') for x in (2, 3) for y in range(7, 12)]), None, None),
+ 'angry': (both([(2,6),(3,7)]), [".R.R.","RR.RR",".....","RR.RR",".R.R."], (22, 7)),
  'sing': (both(LINE) + twin(BLUSH), [".eeee",".e..e",".e..e","ee.ee","ee.ee"], (16, 3))}
 def draw_cat(mood='basic', tail=0):
     face, sym, at = MOODS[mood]; o = Image.new('RGBA', (CW, CH))
-    o.alpha_composite(spr(CAT_TAIL[tail], pal=CATP), (CX+15, CY+12)); o.alpha_composite(spr(CAT, True, extra=[(7,8,'n'),(8,8,'n')] + face, pal=CATP), (CX-1, CY-1)); q = o.load()
+    o.alpha_composite(spr(CAT_TAIL[tail], pal=CATP), (CX+13, CY+12)); o.alpha_composite(spr(CAT, True, extra=[(6,8,'n'),(7,8,'n')] + face, pal=CATP), (CX-1, CY-1)); q = o.load()
     for y in (7, 9):
-        for x in (-2, 17): q[CX+x, CY+y] = hx(OL)                     # 수염
+        for x in (-2, 15): q[CX+x, CY+y] = hx(OL)                     # 수염
     if mood == 'shock':                                              # 이마에 드리운 그늘
         for y in range(CY, CY+6):
-            for x in range(CX, CX+16):
+            for x in range(CX, CX+14):
                 if q[x, y][3] and q[x, y] != hx(OL): q[x, y] = tuple(round(a*.45 + b*.55) for a, b in zip(q[x, y][:3], (150, 190, 215))) + (255,)
     if sym: o.alpha_composite(spr(sym, outline=False, pal=CATP), (at[0]-1, at[1]-1))
     return o
@@ -86,10 +86,10 @@ def wizard():
     """모자는 귀 사이로 눌러 쓰고, 망토를 두른다."""
     P = {**CATP, 'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','s':'#fff6cc'}
     o = Image.new('RGBA', (34, 28)); ox = 1; o.alpha_composite(draw_cat(), (ox, 0)); x0 = ox + CX
-    o.alpha_composite(spr(["..vvvvvv",".vvlvv..","vvlvv...","vvvvV...","vvvV....","VVV....."], True, pal=P), (x0-1, CY+10)); o.alpha_composite(spr([".gg.","gssg",".GG."], pal=P), (x0+5, CY+10))
+    o.alpha_composite(spr(["..vvvvv",".vvlvv.","vvlvv..","vvvvV..","vvvV...","VVV...."], True, pal=P), (x0-1, CY+10)); o.alpha_composite(spr([".gg.","gssg",".GG."], pal=P), (x0+4, CY+10))
     hat = spr(["..........vvv...","........vvvvVV..",".......vlvv..V..","......vlvvv.....",".....vlvvgvv....",".....vlvgsgv....","....vlvvvgvvV...","...vlvvvvvvvVV..","...GggggggggGG..",".vlvvvvvvvvvvvV.","VVVVVVVVVVVVVVVV"], pal=P)
-    o.alpha_composite(hat, (x0-1, CY-8)); ear = spr(["..kk",".kkkk",".kpkk"], pal=P)     # 귀는 챙 앞으로 쏙 나온다
-    o.alpha_composite(ear, (x0-2, CY-1)); o.alpha_composite(ear.transpose(Image.FLIP_LEFT_RIGHT), (x0+12, CY-1)); q = o.load()
+    o.alpha_composite(hat, (x0-2, CY-8)); ear = spr(["..kk",".kkkk",".kpkk"], pal=P)     # 귀는 챙 앞으로 쏙 나온다
+    o.alpha_composite(ear, (x0-2, CY-1)); o.alpha_composite(ear.transpose(Image.FLIP_LEFT_RIGHT), (x0+10, CY-1)); q = o.load()
     for x, y, r in ((28, 7, 1), (3, 4, 1), (31, 15, 0)):
         for a in range(-r, r+1): 
             if 0 <= x+a < 34: q[x+a, y] = hx('#fff3b8'); q[x, y+a] = hx('#fff3b8')
@@ -213,18 +213,6 @@ def sheet(fn, name, top=False):                         # top: 머리 그림. �
         for f in range(3):
             im = Image.new('RGBA', (FW, FH)); x, y = place(dr); fn(im, dr, f, *((x-2, y+1) if top and dr == 'side' else (x, y))); o.alpha_composite(im, (f*FW, r*FH))
     o.save(OUT + name)
-for nm, of in OUTFITS:
-    sheet(lambda im, dr, f, ox, top: im.alpha_composite(paint(BASE[dr][NB+1:] + LEGS[dr][f], dr, of, NB+1), (ox, top+NB+1)), f'wear_{nm}.png')
-for nm, pal in HAIRS:
-    pp = {**SKIN, **pal}
-    sheet(lambda im, dr, f, ox, top: im.alpha_composite(spr(head(dr, nm)[0], pal=pp), (ox, top)), f'hair_{nm}.png', True)
-    sheet(lambda im, dr, f, ox, top: [im.alpha_composite(spr(q, pal=pp), (max(0, ox+x), top+y)) for q, x, y in head(dr, nm)[1]], f'hairb_{nm}.png', True)
-def mop(im, dr, f, ox, top):
-    pad = spr(PAD, pal=SKIN); py = AY-5; hand = lambda x, y: im.alpha_composite(spr(["sss", "ssS"], pal=SKIN), (x, y))
-    if dr == 'up': px = ox + (13, 16, 9)[f]; im.alpha_composite(pad, (px, py)); pole(im, ox+21, top+22, px+9, py)
-    elif dr == 'down': px = ox + (9, 13, 2)[f]; im.alpha_composite(pad, (px, py)); pole(im, ox+20, top+16, px+8, py); hand(ox+15, top+26)
-    else: px = min(FW-18, ox + (14, 17, 12)[f]); im.alpha_composite(pad, (px, py)); pole(im, ox+21, top+18, px+7, py); hand(ox+16, top+24)
-sheet(mop, 'mop.png')
 
 # ─────────────── 수집품 11종 — 작게, 흰 스티커 테두리(= 줍는 것) ───────────────
 THINGS = [

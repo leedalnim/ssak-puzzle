@@ -203,87 +203,15 @@ WHT = ramp('#ffffff','#f1ece4','#d5cdc6','#94887f'); RED = ramp('#e8695a','#d252
 SUITS = {  # (소매, 몸통, 바지, 신발, 무늬), 배 색, 머리 모양
  'bear': ((BEAR,)*4 + ('',), '#f0d2a4', 'hood'), 'bunny': ((BUNNY,)*4 + ('',), '#ffffff', 'hood'), 'frog': ((FROG,)*4 + ('',), '#f3f6c8', 'hood'), 'dino': ((DINO,)*4 + ('',), '#fff0c0', 'hood'), 'tux': ((TUX,TUX,TUX,g.WHITE,''), '#fff9ec', 'hood'),
  'baker': ((WHT,WHT,g.DENIM,g.WHITE,'scarf'), None, 'hat'), 'barista': ((g.CREAM,BRW,INK,BRW,'apron'), None, 'hat'), 'fire': ((RED,RED,INK,INK,'uniform'), None, 'hat'), 'astro': ((SIL,SIL,SIL,SIL,'panel'), None, 'hat'), 'wizard': ((PUR,PUR,PUR,INK,'star'), None, 'hat')}
-def body(dr, f, k, rows=None):
-    of, belly, _ = SUITS[k]; im = g.paint(rows or g.BASE[dr][g.NB+1:] + g.LEGS[dr][f], dr, of, g.NB+1); y0 = g.NB+1; put = lambda x, y, c: im.putpixel((x+1, y-y0+1), hx(c))
-    if belly and dr == 'down':
-        for y, a, b in ((22,8,11),(23,7,12),(24,7,12),(25,7,12),(26,7,12),(27,8,11)): [put(x, y, belly) for x in range(a, b+1)]
-    if belly and dr == 'side': [put(x, y, belly) for y in range(21, 24) for x in range(12, 14)]
-    if of[4] == 'scarf' and dr != 'side': [put(x, 21, '#e0604e') for x in range(6, 14)]; [put(9, y, '#c84a44') for y in (22, 23)] if dr == 'down' else None; [put(x, y, '#b9c4d0') for x in (11,) for y in (24, 26)] if dr == 'down' else None
-    if of[4] == 'apron' and dr == 'down': [put(x, y, '#fffaf0') for x, y in ((6,21),(13,21),(9,21),(10,21))]; [put(x, 25, '#c98f5c') for x in range(8, 12)]
-    if of[4] == 'panel' and dr == 'down': [put(x, y, c) for x, y, c in ((7,24,'#e8695a'),(8,24,'#f0b840'),(9,24,'#5fb8a0'),(7,25,'#77838f'),(8,25,'#77838f'),(9,25,'#77838f'),(11,23,'#4470b4'),(12,23,'#4470b4'))]
-    return im
 TAILS = {'bear': ["uu","uu"], 'bunny': [".www.","wwwww","wwwww",".www."], 'dino': ["uu...","uuuu.",".uuuu","..uuu"], 'tux': ["..u","..u",".uu","uu."]}
-def hood(dr, k):
-    r = [list(q) for q in g.head(dr, 'bob')[0][:g.NB+1]]; n = len(r)
-    for y in range(n):
-        xs = [x for x, c in enumerate(r[y]) if c != '.']
-        if not xs: continue
-        for x in xs:
-            c = r[y][x]; top = sum(1 for q in range(y) if r[q][x] != '.')
-            if c in 'hHl' and (dr == 'up' or top < 5 or x-xs[0] < 3 or (dr == 'down' and xs[-1]-x < 3) or (dr == 'side' and x-xs[0] < 7)): r[y][x] = {'h':'1','H':'2','l':'3'}[c]
-    return [''.join(q) for q in r]
-def ears(im, dr, k, ox, top, P):
-    E = {'bear': [".uu.","uppu","uppu",".uu."], 'bunny': [".uu.","uppu","uppu","uppu","uppu","uppu","uuuu"], 'tux': ["uu...","uuu..","uppu.","uppuu"], 'frog': [".uuuu.","uwwwwu","uwkkwu","uwkkwu",".uwwu."]}.get(k)
-    if k == 'dino':
-        s = spr(["..o..",".ooo.","ooooo"], pal=P)
-        for x, y in ({'down': [(6, 2)], 'up': [(7, 2), (7, 8), (7, 14)], 'side': [(8, 1), (3, 4), (0, 10)]}[dr]): im.alpha_composite(s, (ox+x, top+y))
-        return
-    s = spr(E, pal=P); w = {'down': 18, 'up': 20, 'side': 20}[dr]; y = top + 8 - s.height
-    if dr == 'side': im.alpha_composite(s, (ox + (7 if k != 'frog' else 11), y))
-    else: a = 1 if k == 'frog' else 2; im.alpha_composite(s, (ox+a, y)); im.alpha_composite(s.transpose(Image.FLIP_LEFT_RIGHT), (ox+w+2-s.width-a, y))
 HATS = {
  'baker': (["...wwwwwwwwww...",".wwwwWwwwwWwwww.","wwwwwWwwwwWwwwww","wwwwwwwwwwwwwwwW","wwwwwwwwwwwwwwwW",".wwwwwwwwwwwwwW.","..wwwWwwwwWwwW..","..wwwWwwwwWwwW..","..WWWWWWWWWWWW.."], -4),
  'barista': (["........uu......","....uuuuuuuuu...","..uuvuuuuuuuuuu.",".uuvuuuuuuuuuuuU",".uuuuuuuuuuuuUUU","..UUUUUUUUUUUU.."], 3),
  'fire': (["......rrrrrr......","....rrvrrrrrrr....","...rrvrryyrrrrr...","..rrvrryyyyrrrrr..","..rrrrryyyyrrrrr..","..rrrrrryyrrrrrr..","rrrrrrrrrrrrrrrrrr","RRRRRRRRRRRRRRRRRR"], 2),
  'wizard': (["..........vvv...","........vvvvVV..",".......vlvv..V..","......vlvvv.....","......vlvvvv....",".....vlvvgvv....",".....vlvgsgv....","....vlvvvgvvV...","....vlvvvvvvV...","...GggggggggGG..",".vlvvvvvvvvvvvV.","VVVVVVVVVVVVVVVV"], -4)}
 HP = {'baker': {'w':'#fffdf6','W':'#d8cfc4'}, 'barista': {'u':'#8f5a3a','v':'#b8805a','U':'#5f3a28'}, 'fire': {'r':'#d2524a','v':'#f09080','R':'#8a2f34','y':'#ffd23e'}, 'wizard': {'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','s':'#fff6cc'}}
-def suit_head(im, dr, k, ox, top):
-    a = SUITS[k][0][0]; P = {**g.SKIN, **g.BROWN, '1':a['p'], '2':a['P'], '3':a['q'], 'u':a['p'], 'p':'#f2b8b4' if k != 'bear' else '#f0d2a4', 'w':'#ffffff', 'k':OL, 'o':'#f0a04c'}
-    if SUITS[k][2] == 'hood': im.alpha_composite(spr(hood(dr, k), pal=P), (ox, top)); ears(im, dr, k, ox, top, P); return
-    im.alpha_composite(spr(g.head(dr, 'twin')[0], pal=P), (ox, top)); w = {'down': 18, 'up': 20, 'side': 22}[dr]
-    if k == 'astro':
-        cx, cy = ox + w/2 + 1, top + 12.5; q = im.load()
-        for y in range(g.FH):
-            for x in range(g.FW):
-                e = math.hypot((x+.5-cx)/1.04, y+.5-cy)
-                if 11.6 < e <= 12.7: q[x, y] = hx(OL)
-                elif 10.2 < e <= 11.6: q[x, y] = hx('#ffffff' if x < cx else '#c8d2dc')
-                elif e <= 10.2 and dr == 'up': q[x, y] = hx('#eef2f6' if x < cx+4 else '#c8d2dc')
-                elif e <= 10.2 and not q[x, y][3]: q[x, y] = hx('#a9d4e6')
-        if dr != 'up': [q.__setitem__((int(cx)-7+i, int(cy)-5-i), hx('#ffffff')) for i in range(4)]
-        return
-    rows, dy = HATS[k]; s = spr(rows, pal=HP[k]); im.alpha_composite(s, (int(ox + 1 + (w - s.width)/2) + 1, top + dy))
-def dress(im, dr, f, ox, top, k):
-    of, belly, _ = SUITS[k]; P = {'u': of[1]['p'], 'w': '#ffffff'}
-    if k in TAILS and dr == 'side': t = spr(TAILS[k], pal=P); im.alpha_composite(t if k != 'dino' else t.transpose(Image.FLIP_LEFT_RIGHT), (ox + {'bear':2,'bunny':0,'dino':0,'tux':1}[k], top + 25))
-    im.alpha_composite(body(dr, f, k), (ox, top + g.NB+1))
-    if k in TAILS and dr == 'up': t = spr(TAILS[k], pal=P); im.alpha_composite(t, (ox + 11 - t.width//2, top + 26))
-for k in SUITS:
-    g.sheet(lambda im, dr, f, ox, top: dress(im, dr, f, ox, top, k), f'wear_{k}.png'); g.sheet(lambda im, dr, f, ox, top: suit_head(im, dr, k, ox, top), f'suit_{k}.png', True)
-for nm, base, pal in (('mint', 'twin', {'h':'#7cc8bc','H':'#4c968e','l':'#b8ece0','a':'#ffd866','A':'#e59a38'}), ('rose', 'bob', {'h':'#e88fa0','H':'#b85c74','l':'#ffc4cc'})):
-    q = {**g.SKIN, **pal}; g.sheet(lambda im, dr, f, ox, top: im.alpha_composite(spr(g.head(dr, base)[0], pal=q), (ox, top)), f'hair_{nm}.png', True); g.sheet(lambda im, dr, f, ox, top: [im.alpha_composite(spr(z, pal=q), (max(0, ox+x), top+y)) for z, x, y in g.head(dr, base)[1]], f'hairb_{nm}.png', True)
-
-# ═══════════════════════ 만세! — 다 닦았을 때(두 장: 서서 / 폴짝, 팔만 한 칸 더 든다) ═══════════════════════
-# joy_옷.png: 윗줄 몸, 아랫줄 팔(머리카락 앞에 겹친다) · joy_face.png: 웃는 눈과 입
-JOY_BODY = ["......SSSSSSSS....","....pqqqppppqqp...","....pqqqqqqqqpP...",".....qqqqqqqqpP...",".....qqqqqqqqpP...",".....qqqqqqqppP...",".....pqqqqqpppP...",".....pqqqqppppP...",".....DDDDDDDDDD..."]
-JOY_ARM = ["ss.......","sss......","qqS......","qqqp.....",".qqqp....","..qqqp...","...qqqpp.","....qqppp",".....pppp"]   # 짧게, 어깨에서 볼 옆까지만
-def joy_arm(arm, pat):
-    im = Image.new('RGBA', (11, 11))
-    for y, q in enumerate(JOY_ARM):
-        for x, c in enumerate(q):
-            if c != '.': im.putpixel((x+1, y+1), hx(arm['p'] if c == 'q' and ((pat == 'check' and (x//2 + y//2) % 2) or (pat == 'stripe' and y % 3 == 1)) else '#e0604e' if c == 'q' and pat == 'dot' and (x + y) % 5 == 0 else {**g.SKIN, **arm}[c]))
-    return g.ring(im)
-JX, JY = g.place('down')
-for k, of in [*g.OUTFITS, *((k, v[0]) for k, v in SUITS.items())]:
-    o = Image.new('RGBA', (g.FW*2, g.FH*2)); a = joy_arm(of[0], of[4])
-    for f in (0, 1):
-        rows = JOY_BODY + g.DLEG[0]; o.alpha_composite(body('down', 0, k, rows) if k in SUITS else g.paint(rows, 'down', of, g.NB+1), (f*g.FW + JX, JY+g.NB+1))
-        o.alpha_composite(a, (f*g.FW + JX - 5, g.FH + JY + 14 - f)); o.alpha_composite(a.transpose(Image.FLIP_LEFT_RIGHT), (f*g.FW + JX + 14, g.FH + JY + 14 - f))
-    g.save(o, f'joy_{k}.png')
-o = Image.new('RGBA', (g.FW, g.FH)); put = lambda x, y, c: o.putpixel((JX+1+x, JY+1+y), hx(g.SKIN.get(c, c)))
-for x in (7, 13): [put(x+i, y, 's') for i in (0, 1) for y in (15, 16, 17)]; [put(x+i, y, 'k') for i, y in ((-1,15),(0,14),(1,14),(2,15))]
-for y, q in ((17, 'kkkk'), (18, 'kmmk'), (19, '.kk.')): [put(9+i, y, c) for i, c in enumerate(q) if c != '.']
-g.save(o, 'joy_face.png')
+import gen_pixel_hero as hero
+hero.build(SUITS, TAILS, HATS, HP)
 
 g.save(spr([".....xx.....",".x..xxxx..x.","xxxxxxxxxxxx",".xxxx..xxxx.",".xxx....xxx.","xxx......xxx","xxx......xxx",".xxx....xxx.",".xxxx..xxxx.","xxxxxxxxxxxx",".x..xxxx..x.",".....xx....."], outline=False, pal={**IP, 'x':'#6a3f30'}), 'ic_set.png')   # 설정 톱니
 

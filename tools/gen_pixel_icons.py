@@ -18,7 +18,7 @@ def bg(n, a, b=None, k=4):
     return im
 def girl(hair='bun', wear='check'):
     o = Image.new('RGBA', (50, 46))
-    for l in (f'hairb_{hair}', f'wear_{wear}', f'hair_{hair}'): o.alpha_composite(op(l).crop((0, 0, 50, 46)))
+    for l in (f'hairb_{hair}', f'wear_{wear}', f'hair_{hair}'): o.alpha_composite(op(l).crop((2, 146, 52, 192)))
     return o
 def star(im, x, y, r=2, c='#fffbe0'):
     for i in range(-r, r+1):
