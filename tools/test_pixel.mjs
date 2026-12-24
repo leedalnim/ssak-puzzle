@@ -40,7 +40,9 @@ const area = async (k) => {                             // 장소 하나를 처�
   check(name + ' 오류 없음', !p.errs.length, p.errs);
 };
 const keep = async () => {                               // 기록 저장 → 다른 기기로 옮기기 → 엉뚱한 글자 → 인터넷 끊고 켜기
-  const p = await open(414, 896, { cleared: 33, coins: 777, own: ['bun', 'check', 'frog'], wear: 'frog', stars: { 1: 3 } }); await p.click('#tMute'); await pop(p, '기록 저장'); if (out) await p.screenshot({ path: `${out}/save.png` });
+  const p = await open(414, 896, { cleared: 33, coins: 777, own: ['bun', 'check', 'frog'], wear: 'frog', stars: { 1: 3 } }); { const v = () => info(p).then(({ save: s }) => [s.music, s.mvol, s.mute, s.svol].join()), hit = (n) => p.click(`[aria-label="${n}"]`); await p.click('#tMute'); await hit('배경음악 볼륨 5'); await hit('효과음 작게'); check('볼륨 따로 조절', await v() === 'true,5,false,2', await v()); await hit('배경음악 끄기'); check('음악만 끄기', await v() === 'false,5,false,2', await v()); await hit('배경음악 켜기'); check('켜면 전 볼륨으로', await v() === 'true,5,false,2', await v());
+    check('볼륨 줄이 팝업 안에', await p.evaluate(() => { const r = document.querySelector('.vols').getBoundingClientRect(); return [...document.querySelectorAll('.vol .btn')].every(b => b.getBoundingClientRect().right <= r.right + 1); })); await pop(p, '닫기'); }
+  await p.click('#tMute'); await pop(p, '기록 저장'); if (out) await p.screenshot({ path: `${out}/save.png` });
   const [d] = await Promise.all([p.waitForEvent('download'), pop(p, '파일로 저장')]), f = await d.path(), code = fs.readFileSync(f, 'utf8'); check('파일로 저장', code.startsWith('SSAK1.') && d.suggestedFilename().endsWith('.txt'), d.suggestedFilename());
   const cx = await b.newContext({ viewport: { width: 414, height: 896 } }), q = await open(0, 0, null, 0, cx), file = async (o) => { await q.click('#tMute'); await pop(q, '기록 저장'); const [c] = await Promise.all([q.waitForEvent('filechooser'), pop(q, '파일 불러오기')]); await c.setFiles(o); await q.waitForTimeout(150); };
   await file({ name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('아무 글자') }); check('엉뚱한 파일은 거절', (await q.textContent('#popBody')).includes('기록이 아니에요') && (await info(q)).save.coins === 0); await pop(q, '닫기');

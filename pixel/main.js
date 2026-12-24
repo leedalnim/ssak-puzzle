@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=34';
-import * as Sfx from './sfx.js?v=34';
-import { save, store, HAIR, WEAR, ACC, seen, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=34';
+import { initInput, DIRS } from './input.js?v=35';
+import * as Sfx from './sfx.js?v=35';
+import { save, store, HAIR, WEAR, ACC, seen, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=35';
 
-const V = '?v=34', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=35', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -219,7 +219,7 @@ function help(first) {
 }
 function pause() {
   if (state !== 'play') return; state = 'pause';
-  popup('잠깐 쉬는 중', [], [btn('이어하기', () => { state = 'play'; }, 'gold', 'play'), btn('처음부터', () => load(cur), '', 'redo'), btn('메인', goTitle, '', 'home'), ...soundButtons(() => { state = 'play'; pause(); }), btn('도움말', () => help(false), '', 'help')]);
+  popup('잠깐 쉬는 중', [soundRows()], [btn('이어하기', () => { state = 'play'; }, 'gold', 'play'), btn('처음부터', () => load(cur), '', 'redo'), btn('메인', goTitle, '', 'home'), btn('도움말', () => help(false), '', 'help')]);
 }
 /** 받침에 맞는 조사. josa('곰', '을', '를') → '곰을' */
 const josa = (w, a, b) => { const k = (w.charCodeAt(w.length - 1) - 44032) % 28; return w + (k ? a : b); };
@@ -284,12 +284,23 @@ function tint(c) { if (c === top1) return; top1 = c; $('bar').style.backgroundCo
 function dim(k) { tint(k ? mix(top0, (c, i) => c * (1 - (255 - [92, 88, 128][i]) / 255 * k)) : top0); }
 function mix(c, f) { return '#' + [0, 1, 2].map(i => Math.round(f(parseInt(c.slice(1 + i * 2, 3 + i * 2), 16), i)).toString(16).padStart(2, '0')).join(''); }
 function coins() { document.querySelectorAll('.coins').forEach(e => { e.textContent = save.coins; }); }
-/** 음악과 효과음을 따로 켜고 끄는 단추 두 개 */
-function soundButtons(again) {
-  const one = (name, isOn, fn) => btn(`${name} ${isOn ? '켜짐' : '꺼짐'}`, () => { fn(); store(); again(); }, isOn ? 'green' : 'gray', name === '음악' ? 'note' : 'snd');
-  return [one('음악', save.music, () => { save.music = !save.music; Sfx.musicOn(save.music); }), one('효과음', !save.mute, () => { save.mute = !save.mute; Sfx.mute(save.mute); })];
+function sound() { Sfx.mute(save.mute); Sfx.musicOn(save.music); Sfx.volume(save.mvol, save.svol); }
+/** 배경음악·효과음 볼륨 두 줄. 그림을 누르면 끄고 켜고, 막대나 -·+ 로 다섯 칸을 고른다. 0칸 = 끔 */
+function soundRows() {
+  const row = (name, icon, get, set) => {
+    const bars = [1, 2, 3, 4, 5].map(k => { const b = el('button', 'lv', el('i')); b.type = 'button'; b.setAttribute('aria-label', `${name} 볼륨 ${k}`); b.onclick = () => put(k); return b; });
+    const on = btn('', () => {}, '', icon), less = btn('-', () => {}), more = btn('+', () => {});
+    const show = () => { const v = get(); bars.forEach((b, k) => b.classList.toggle('on', k < v)); on.classList.toggle('green', v > 0); on.classList.toggle('gray', !v); on.setAttribute('aria-label', `${name} ${v ? '끄기' : '켜기'}`); less.disabled = !v; more.disabled = v === 5; };
+    const put = (v) => { Sfx.unlock(); set(v); sound(); store(); show(); if (v && name === '효과음') Sfx.coin();   // 바꾼 크기를 바로 들려준다
+      };
+    less.setAttribute('aria-label', `${name} 작게`); more.setAttribute('aria-label', `${name} 크게`); on.onclick = () => put(get() ? 0 : -1); less.onclick = () => put(Math.max(0, get() - 1)); more.onclick = () => put(Math.min(5, get() + 1)); show();
+    return el('div', 'vol', on, el('span', '', name), less, el('div', 'lvs', ...bars), more);
+  };
+  return el('div', 'vols',   // 켤 때(-1)는 끄기 전 볼륨으로
+    row('배경음악', 'note', () => save.music ? save.mvol : 0, (v) => { save.music = v !== 0; if (v > 0) save.mvol = v; }),
+    row('효과음', 'snd', () => save.mute ? 0 : save.svol, (v) => { save.mute = v === 0; if (v > 0) save.svol = v; }));
 }
-function settings() { popup('설정', saved ? [] : [el('div', '', '지금은 저장이 막혀 있어요.\n사생활 보호 모드인지 확인해 주세요.')], [...soundButtons(settings), btn('기록 저장·옮기기', () => saveBox(), '', 'down'), btn('닫기', () => {}, 'gold', 'close')]); }
+function settings() { popup('설정', [soundRows(), ...(saved ? [] : [el('div', '', '지금은 저장이 막혀 있어요.\n사생활 보호 모드인지 확인해 주세요.')])], [btn('기록 저장·옮기기', () => saveBox(), '', 'down'), btn('닫기', () => {}, 'gold', 'close')]); }
 
 // ═════════════════════════════ 기록 저장 ═════════════════════════════
 const when = (t) => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -316,7 +327,7 @@ function fromCode() { const t = codeArea(''); t.placeholder = 'SSAK1. 으로 시
 function load1(text) {
   const r = unpack(text); if (!r) return saveBox('쓱싹퍼즐 기록이 아니에요.\n파일이나 코드를 다시 확인해 주세요.');
   popup('이 기록으로 바꿀까요?', [el('div', 'cell slot now', el('b', '', '지금 기록'), summary(save)), el('div', 'cell gold now', el('b', '', '불러올 기록'), summary(r)), el('div', '', '지금 기록은 사라져요.')],
-    [btn('그만두기', () => saveBox(), '', 'close'), btn('바꾸기', () => { restore(r); gifts(); store(); Sfx.mute(save.mute); Sfx.musicOn(save.music); goTitle(); popup('불러왔어요!', [catSay('어서 오라냥!\n기다리고 있었다냥.', 'love')], [btn('좋아요', () => {}, 'gold', 'ok')]); }, 'gold', 'ok')]);
+    [btn('그만두기', () => saveBox(), '', 'close'), btn('바꾸기', () => { restore(r); gifts(); store(); sound(); goTitle(); popup('불러왔어요!', [catSay('어서 오라냥!\n기다리고 있었다냥.', 'love')], [btn('좋아요', () => {}, 'gold', 'ok')]); }, 'gold', 'ok')]);
 }
 /** 브라우저에 기록을 지우지 말아 달라 부탁하고, 게임 파일도 기기에 받아 둔다 */
 function keepOnDevice() {
@@ -580,7 +591,7 @@ async function boot() {
   initInput(cv, { onMove: (d) => { Sfx.unlock(); if (scene === 'play') move(d); }, onTap: tap });
   const on = (id, fn) => { $(id).onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; };
   on('tStart', () => (save.cleared < stages.length ? play(save.cleared) : townPage())); $('tStages').prepend(mark('grid')); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
-  Sfx.mute(save.mute); Sfx.musicOn(save.music); goTitle(); requestAnimationFrame(loop); keepOnDevice();
+  sound(); goTitle(); requestAnimationFrame(loop); keepOnDevice();
   window.__pixel = { layers: () => layers(save.hair, save.wear, save.acc), repack: () => unpack(pack()), mood: () => mood(state === 'end' && !left), idle: (t) => { hero.idle = t; }, move: (d) => { hero.t = 1; move(d); }, info: () => ({ state, left, offline, id: st?.id, got: items.map(i => i.got), save }), route: () => route(), load, fork, solve, trail: () => ({ undo, trail, wrong, dur, hero: [hero.x, hero.y] }), path: () => st.solution || sols[st.id], pack, stages };   // 자동 시험용
 }
 boot().catch(e => { console.error(e); popup('불러오지 못했어요', [], [btn('새로고침', () => location.reload(), 'gold')]); });

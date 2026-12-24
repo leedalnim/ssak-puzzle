@@ -1,14 +1,15 @@
 // 8비트 효과음 — 펄스파·삼각파·노이즈만으로 즉석에서 만든다(음원 파일 없음).
 // 닦을 때마다 5음 음계로 멜로디가 이어져서, 멈추지 않고 닦으면 노래처럼 들린다.
-let ac, out, bus, muted = false, waves = {};
+let ac, out, bus, amp, muted = false, waves = {};
+const STEP = [0, .35, .65, 1, 1.35, 1.75], level = { music: 3, sound: 3 };   // 볼륨 다섯 칸. 가운데가 기본
 const N = (n) => 440 * 2 ** ((n - 69) / 12);
 const TUNE = [72, 74, 76, 79, 76, 79, 81, 84, 81, 79, 76, 79, 74, 76, 72, 67];   // C 펜타토닉
 
 /** 소리 길을 만든다(시험할 때는 OfflineAudioContext 를 넘긴다) */
 export function init(ctx) {
-  ac = ctx; out = ac.createGain(); out.gain.value = muted ? 0 : .5; bus = ac.createGain(); bus.gain.value = 0;
-  const lp = ac.createBiquadFilter(), soft = ac.createBiquadFilter(); lp.type = soft.type = 'lowpass'; lp.frequency.value = 5200; soft.frequency.value = 1900;   // 휴대폰 스피커에서 날카롭지 않게
-  out.connect(lp); lp.connect(ac.destination); bus.connect(soft); soft.connect(ac.destination);
+  ac = ctx; out = ac.createGain(); out.gain.value = loud(); bus = ac.createGain(); bus.gain.value = 0; amp = ac.createGain(); amp.gain.value = STEP[level.music];
+  const lp = ac.createBiquadFilter(), soft = ac.createBiquadFilter(); lp.type = soft.type = 'lowpass'; lp.frequency.value = 5200; soft.frequency.value = 2600;   // 휴대폰 스피커에서 날카롭지 않게
+  out.connect(lp); lp.connect(ac.destination); bus.connect(amp); amp.connect(soft); soft.connect(ac.destination);
   for (const d of [.125, .25, .5]) {
     const r = new Float32Array(24), i = new Float32Array(24);
     for (let k = 1; k < 24; k++) i[k] = 2 / (k * Math.PI) * Math.sin(Math.PI * k * d);
@@ -21,7 +22,10 @@ export function unlock() {
   if (ac.state !== 'running') ac.resume();             // 전화·잠금 뒤의 iOS 'interrupted' 도 여기서 풀린다
 }
 export function sleep(hide) { if (ac) hide ? ac.suspend() : ac.resume(); }
-export function mute(m) { muted = m; if (out) out.gain.value = m ? 0 : .5; }
+const loud = () => muted ? 0 : .5 * STEP[level.sound];
+export function mute(m) { muted = m; if (out) out.gain.value = loud(); }
+/** 볼륨 1~5 (배경음악, 효과음) */
+export function volume(music, sound) { level.music = music; level.sound = sound; if (ac) { amp.gain.setTargetAtTime(STEP[music], ac.currentTime, .03); out.gain.value = loud(); } }
 
 function note(n, at = 0, len = .09, { duty = .25, vol = .16, to, tri } = {}) {
   if (!ac || muted) return;
@@ -95,6 +99,7 @@ const SONG = {
   // 고양이 상점 — 살금살금 왈츠
   shop: { bpm: 104, beat: 6, vol: .26, wave: .25, ch: [[45, 57, 60, 64], [40, 56, 59, 64], [45, 57, 60, 64], [43, 55, 59, 62], [41, 57, 60, 65], [48, 55, 60, 64], [38, 57, 62, 65], [40, 56, 59, 64]], me: [[69, 0, 0, 72, 0, 0], [71, 0, 68, 0, 64, 0], [69, 0, 72, 0, 76, 0], [74, 0, 0, 0, 71, 0], [72, 0, 0, 69, 0, 0], [67, 0, 72, 0, 76, 0], [74, 0, 72, 0, 69, 0], [68, 0, 0, 0, 0, 0]] },
 };
+const LOUD = 1.65;                                    // 배경음악 전체 크기. 곡마다의 균형은 SONG 의 vol
 let fade = 0, song = null, step = 0, at = 0, on = true, ready = false;
 
 function tone(n, t, len, vol, wave) {
@@ -106,12 +111,13 @@ function tone(n, t, len, vol, wave) {
 export function plan(until) {
   const s = SONG[song]; if (!ac || !s || !on) { ready = false; return; }
   if (ac.currentTime < fade) return;                   // 앞 곡이 다 사라진 뒤에 시작한다
-  if (!ready || at < ac.currentTime) { at = ac.currentTime + .1; ready = true; bus.gain.cancelScheduledValues(ac.currentTime); bus.gain.setValueAtTime(0, ac.currentTime); bus.gain.linearRampToValueAtTime(s.vol, ac.currentTime + 2.2); }
+  if (!ready || at < ac.currentTime) { at = ac.currentTime + .1; ready = true; bus.gain.cancelScheduledValues(ac.currentTime); bus.gain.setValueAtTime(0, ac.currentTime); bus.gain.linearRampToValueAtTime(s.vol * LOUD, ac.currentTime + 1.2); }
   const d = 30 / s.bpm;                                // 8분음표 길이
   while (at < until) {
     const bar = Math.floor(step / s.beat) % s.ch.length, k = step % s.beat, c = s.ch[bar], arp = c.slice(1), m = s.me[bar][k];
     if (k === 0) tone(c[0], at, d * s.beat * .95, .42);
-    tone(arp[k % (arp.length * 2 - 2) < arp.length ? k % (arp.length * 2 - 2) : arp.length * 2 - 2 - k % (arp.length * 2 - 2)], at, d * 1.9, k % 2 ? .11 : .15);
+    const q = k % (arp.length * 2 - 2), n = arp[q < arp.length ? q : arp.length * 2 - 2 - q], v = k % 2 ? .11 : .15;
+    tone(n, at, d * 1.9, v); tone(n + 12, at, d * 1.5, v * .4);      // 한 옥타브 위를 살짝 얹어 낮은 음이 안 나는 작은 스피커에서도 반주가 들린다
     if (m) tone(m, at, d * 3.2, .20, s.wave || .5);
     at += d; step++;
   }
