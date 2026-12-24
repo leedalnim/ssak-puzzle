@@ -1,7 +1,7 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=37';
+import { ROOM } from './room.js?v=38';
 const KEY = 'ssak_pixel_v1';
-const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 export const save = Object.assign(fresh(), read(KEY) || read(KEY + '_backup') || {});
@@ -20,7 +20,7 @@ export function unpack(text) {
     const int = (v, max = 1e6) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0)), nums = (v, ok, max) => Object.fromEntries(Object.entries(v || {}).filter(([k]) => ok(k)).map(([k, n]) => [k, int(n, max)]));
     const stage = (k) => +k >= 1 && +k <= PLACE.length * 20;
     r.cleared = int(o.cleared, PLACE.length * 20); r.stars = nums(o.stars, stage, 3); r.bonus = nums(o.bonus, stage, 1); r.pieces = nums(o.pieces, k => ITEMS.some(i => i.name === k), 99); r.bag = { ...r.bag, ...nums(o.bag, k => k in r.bag, 999) };
-    for (const k of ['coins', 'seen', 'fast', 'run', 'best', 'last']) r[k] = int(o[k]);
+    for (const k of ['coins', 'seen', 'fast', 'run', 'best', 'last', 'roomSeen']) r[k] = int(o[k]);
     r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR, ...ACC, ...ROOM].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))];
     if (r.own.includes(o.hair) && HAIR.some(q => q.k === o.hair)) r.hair = o.hair; for (const k of ['wear', 'plain']) if (r.own.includes(o[k]) && WEAR.some(q => q.k === o[k])) r[k] = o[k];
     for (const a of ACC) if (r.own.includes(a.k) && o.acc?.[a.at] === a.k) r.acc[a.at] = a.k;
@@ -60,7 +60,7 @@ export const WEAR = [
 /** 악세서리. at 은 착용하는 자리 — 자리마다 하나씩 */
 export const ACC = [
   // 손에 든 청소 도구. 처음은 분홍 밀대(값 0, 저장에는 비워 둔다)
-  { k: 'moppink', at: 'mop', name: '분홍 밀대', price: 0 }, { k: 'mopsky', at: 'mop', name: '하늘 밀대', price: 50 }, { k: 'broom', at: 'mop', name: '싸리 빗자루', price: 80 }, { k: 'mopstr', at: 'mop', name: '마대자루', price: 90 }, { k: 'vacuum', at: 'mop', name: '무선 청소기', price: 150 }, { k: 'witch', at: 'mop', name: '마법 빗자루', price: 180 }, { k: 'mopgold', at: 'mop', name: '황금 밀대', price: 250 },
+  { k: 'moppink', at: 'mop', name: '분홍 밀대', price: 0 }, { k: 'mopsky', at: 'mop', name: '하늘 밀대', price: 50 }, { k: 'broom', at: 'mop', name: '싸리 빗자루', price: 80 }, { k: 'mopstr', at: 'mop', name: '마대자루', price: 90, need: 10 }, { k: 'vacuum', at: 'mop', name: '무선 청소기', price: 150, need: 32 }, { k: 'witch', at: 'mop', name: '마법 빗자루', price: 180, need: 65 }, { k: 'mopgold', at: 'mop', name: '황금 밀대', price: 250, need: 108 },
   { k: 'glasses', at: 'face', name: '둥근 안경', price: 60 }, { k: 'shades', at: 'face', name: '선글라스', price: 80 },
   { k: 'bow', at: 'head', name: '빨강 리본', price: 40 }, { k: 'flower', at: 'head', name: '데이지 핀', price: 40 }, { k: 'phones', at: 'head', name: '분홍 헤드폰', price: 100 },
   { k: 'scarf', at: 'neck', name: '줄무늬 목도리', price: 70 }, { k: 'bag', at: 'body', name: '크로스백', price: 90 }, { k: 'wings', at: 'body', name: '천사 날개', price: 150 },
@@ -75,6 +75,8 @@ export const ACC = [
   { k: 'cglass', at: 'catface', name: '빨강 안경', price: 60 }, { k: 'cshade', at: 'catface', name: '선글라스', price: 80 }, { k: 'cheart', at: 'catface', name: '하트 안경', price: 100 }];
 export const isCat = (at) => at.startsWith('cat');
 /** 아직 잠긴 물건이면 어느 장소를 끝내야 하는지(번호), 아니면 -1 */
+/** 판을 더 닦아야 들어오는 물건이면 몇 판째인지, 아니면 0 */
+export const waitOf = (o) => (o.need > save.cleared && !save.own.includes(o.k) ? o.need : 0);
 export const lockOf = (o) => { const n = o.gift ?? o.open ?? -1; return n >= 0 && !save.own.includes(o.k) && save.cleared < (n + 1) * 20 ? n : -1; };
 /** 지금 옷에서 보이는 자리인가. 모자까지 한 벌인 옷은 머리를, 우주 헬멧은 얼굴과 목도 가린다 */
 export const seen = (at, wear) => isCat(at) || at === 'body' || at === 'mop' || (at === 'head' ? !suit(wear) : wear !== 'astro');

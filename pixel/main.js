@@ -1,11 +1,11 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=37';
-import * as Sfx from './sfx.js?v=37';
-import { ROOM, RW, RH } from './room.js?v=37';
-import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=37';
+import { initInput, DIRS } from './input.js?v=38';
+import * as Sfx from './sfx.js?v=38';
+import { ROOM, RW, RH } from './room.js?v=38';
+import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=38';
 
-const V = '?v=37', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=38', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -185,6 +185,7 @@ function win() {
     const names = [...new Set([...got, ...(extra ? [extra.name] : [])])], tile = (im, name, out, cls = '') => { const e = el('div', cls, el('i', '', im), el('b', '', out)); e.title = name; return e; };
     const body = [row, el('div', '', `${clockText(sec)}${s === 3 ? '  빠른 청소!' : ''}`), cur === stages.length - 1 || areaOf(st.id + 1) !== area ? petPic() : el('div', 'pair cheer', confetti(), joyGirl(), joyCat())];
     wears.forEach(w => body.push(el('div', 'line gift', girlPic(save.hair, w.k, 0, 1, [10, 7, 32, 39], false), el('div', '', el('small', '', `${P.name} 완주 선물`), el('b', '', w.name), ...ACC.filter(a => a.open === w.gift).map(a => el('small', '', `상점에 ${a.name} 입고!`))))));   // 제일 반가운 것이라 그림 바로 아래
+    if (first) [...ROOM, ...ACC].filter(o => o.need === st.id).forEach(o => body.push(el('div', 'line fresh', pic(o.at === 'mop' ? 'ic_shop' : 'ic_room', 16, 13, .8), `${o.at === 'mop' ? '상점' : '내 방'}에 ${o.name} 입고!`)));
     if (st.clear) body.push(el('div', '', st.clear)); else if (P.say) body.push(el('div', 'boss', el('b', '', P.who), P.say[(st.id * 3 + save.run) % P.say.length])); 
     body.push(el('div', 'got', tile(pic('coin', 12, 11), '코인', `+${coins + cups.reduce((a, c) => a + c.prize, 0)}`, 'coin'),
       ...names.map(n => { const it = ITEMS.find(q => q.name === n); return tile(middle(it), n, full(it) ? '완성!' : `${have(it)}/${it.need}`, full(it) ? 'fin' : ''); }), ...(cups.length ? [tile(pic('ic_cup', 16, 14, .8), `도전과제: ${cups.map(c => c.name).join(', ')}`, cups.length > 1 ? `${cups.length}개` : '달성!', 'fin')] : [])));
@@ -347,7 +348,7 @@ function goTitle() {
   town = slide = null;  Sfx.music('title'); if (scene === 'play' && state === 'pause' && undo.length) { save.run = 0; store(); } scene = state = 'title'; $('labels').classList.add('hidden'); P = PLACE[areaOf(Math.min(stages.length, save.cleared + 1))];
   $('page').classList.add('hidden'); $('title').classList.remove('hidden'); const h = new Date().getHours(); skin(h >= 19 || h < 6 ? mix(P.wall, (c, i) => c * [143, 143, 196][i] / 255) : P.wall); coins();
   $('tStart').replaceChildren(mark('play'), ...(!save.cleared ? ['시작하기'] : save.cleared < stages.length ? ['이어하기 ', el('small', '', placeOf(save.cleared + 1))] : ['다시 하기']));
-  document.querySelector('.dot').classList.toggle('hidden', doneItems() <= save.seen);
+  document.querySelector('#tRoom .dot').classList.toggle('hidden', !ROOM.some(o => o.need > save.roomSeen && o.need <= save.cleared)); document.querySelector('#tBag .dot').classList.toggle('hidden', doneItems() <= save.seen);
 }
 function play(i) { town = slide = null; $('title').classList.add('hidden'); $('page').classList.add('hidden'); start(i); }
 function page(title) { $('title').classList.add('hidden'); $('pTitle').textContent = title; $('pTabs').replaceChildren(); $('pFoot').replaceChildren(); $('pBody').className = ''; $('pBody').replaceChildren(); $('page').classList.remove('shut', 'over'); slide = town = null; goBack = goTitle; $('pBody').scrollTop = 0; $('page').classList.remove('hidden'); skin(PLACE[0].wall); backdrop(PLACE[0]); coins(); return $('pBody'); }
@@ -448,26 +449,28 @@ const ROOM0 = Object.fromEntries(ROOM.filter(o => !o.price).map(o => [o.at, o.k]
 function roomDraw(g, r, t = 0, mood = '') {
   g.clearRect(0, 0, RW, RH); LAYER.forEach(at => { const o = inRoom(r, at); if (o) { const [sx, sy, w, h, x, y] = o.r; g.drawImage(IMG.room, sx, sy, w, h, x, y, w, h); } });
   const sh = (cx, y, w) => { g.fillStyle = 'rgba(58,38,50,.22)'; g.fillRect(cx - w / 2 + 2, y, w - 4, 1); g.fillRect(cx - w / 2, y + 1, w, 2); g.fillRect(cx - w / 2 + 2, y + 3, w - 4, 1); };
-  sh(97, 129, 18); girlDraw(g, mood ? POSE.proud : POSE.stand, 72, 86); sh(125, 131, 18); catDraw(g, mood || (t % 12 === 11 ? 'blink' : 'basic'), t >> 1 & 1, 113, 106);
+  sh(95, 113, 18); girlDraw(g, mood ? POSE.proud : POSE.stand, 70, 70); sh(123, 115, 18); catDraw(g, mood || (t % 12 === 11 ? 'blink' : 'basic'), t >> 1 & 1, 111, 90);
 }
 /** 카드에 넣는 그림: 벽지와 바닥은 한 조각만 크게, 나머지는 물건 그대로 */
 function roomPic(o, k = 1) {
   const [sx, sy, w, h] = o.r, big = o.at === 'wall' || o.at === 'floor', cw = big ? 44 : w, ch = big ? 34 : h, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = cw; c.height = ch;
-  g.drawImage(IMG.room, sx + (big ? o.at === 'wall' ? 94 : (w - cw) >> 1 : 0), sy + (big ? o.at === 'wall' ? 25 : 32 : 0), cw, ch, 0, 0, cw, ch); if (big) { g.strokeStyle = '#3b2430'; g.strokeRect(.5, .5, cw - 1, ch - 1); }
+  g.drawImage(IMG.room, sx + (big ? o.at === 'wall' ? 100 : (w - cw) >> 1 : 0), sy + (big ? o.at === 'wall' ? 8 : 32 : 0), cw, ch, 0, 0, cw, ch); if (big) { g.strokeStyle = '#3b2430'; g.strokeRect(.5, .5, cw - 1, ch - 1); }
   return sz(c, cw, ch, k * Math.min(1, 44 / cw, 40 / ch) * (cw < 24 && ch < 26 ? 1.5 : 1));
 }
 function roomPage(tab = 'wall', keep = 0, hi = '') {
   const b = page('내 방'), say = el('div', 'cell say'), foot = (...x) => say.replaceChildren(...x), g = el('div', 'g3'), c = document.createElement('canvas'), x = c.getContext('2d'), box = el('div', 'fit room', c); Sfx.music('title');
-  tabs(RTAB.map(r => r.slice(0, 2)), tab, (k) => roomPage(k)); $('pFoot').append(pic('wizard', 34, 28, 1.6), say); b.append(box, g); c.width = RW; c.height = RH; sz(c, RW, RH, Math.max(1, Math.floor((H > 350 ? .84 : H > 310 ? .75 : .5) * unit)) / unit);   // 도트가 고르게, 액자 안에 꼭 들어가게
+  tabs(RTAB.map(r => r.slice(0, 2)), tab, (k) => roomPage(k)); $('pFoot').append(pic('wizard', 34, 28, 1.6), say); b.append(box, g); c.width = RW; c.height = H > 350 ? RH : RH - 24; x.translate(0, H > 350 ? 0 : -4);   // 짧은 화면에서는 천장과 앞바닥을 조금 잘라 낸다
+  b.className = 'myroom'; c.style.aspectRatio = `${RW} / ${c.height}`; save.roomSeen = Math.max(save.roomSeen, save.cleared); store();
   let view = save.room, t = 0, love = hi ? 8 : 0; const draw = () => roomDraw(x, view, t, love > 0 ? 'love' : ''); draw(); const beat = setInterval(() => { if (!c.isConnected) return clearInterval(beat); t++; love--; draw(); }, 280);
   c.onclick = () => { love = 8; Sfx.unlock(); Sfx.tap(); draw(); }; foot(hi || '눌러서 놓아 보라냥.\n마음에 들면 데려가라냥!');
   const put = (o, k, txt) => { if (k && o.price) save.room[o.at] = k; else delete save.room[o.at]; store(); roomPage(tab, b.scrollTop, txt); };
   RTAB.find(r => r[0] === tab)[2].forEach((at, n, all) => {
     if (all.length > 1) g.append(el('h3', '', SPOT[at]));
     ROOM.filter(o => o.at === at).forEach(o => {
-      const own = !o.price || save.own.includes(o.k), on = inRoom(save.room, at) === o, e = el('button', `cell ${on ? 'green' : own ? '' : 'slot'}`, roomPic(o), el('span', '', o.name), on ? el('span', 'pr', '쓰는 중') : own ? el('span', 'pr', '있음') : el('span', 'pr', pic('coin', 12, 11, .8), String(o.price))); e.type = 'button'; g.append(e);
+      const own = !o.price || save.own.includes(o.k), wait = waitOf(o), on = inRoom(save.room, at) === o, e = el('button', `cell ${on ? 'green' : own ? '' : wait ? 'gray locked' : 'slot'}`, roomPic(o), el('span', '', o.name), on ? el('span', 'pr', '쓰는 중') : own ? el('span', 'pr', '있음') : wait ? waitTag(o) : el('span', 'pr', pic('coin', 12, 11, .8), String(o.price))); e.type = 'button'; g.append(e);
       e.onclick = () => {
         g.querySelectorAll('.sel').forEach(q => q.classList.remove('sel')); e.classList.add('sel'); Sfx.wear(); view = { ...save.room, [at]: o.k }; love = 0; draw();
+        if (wait) return foot(...waitTo(o));
         if (on) return ROOM0[at] ? foot(`${o.name}\n지금 쓰고 있다냥.`) : foot(`${o.name}\n지금 놓여 있다냥.`, btn('치우기', () => put(o, '', '치웠다냥. 또 꺼내라냥!'), '', 'close'));
         own ? foot(`${o.name}, 이미 있다냥.`, btn('이걸로 바꾸기', () => put(o, o.k, '방이 달라졌다냥!'), 'green', 'ok')) : foot(`${o.name}, 어떠냥?`, pay(o.price, () => { save.own.push(o.k); put(o, o.k, '우리 방 최고다냥!\n고맙다냥.'); }));
       };
@@ -477,6 +480,8 @@ function roomPage(tab = 'wall', keep = 0, hi = '') {
 }
 let mirrorCat = () => {}, proud = false;                                  // 방금 갈아입었으면 거울 앞에서 뿌듯해한다
 /** 잠긴 물건을 눌렀을 때: 여는 방법과 지금 얼마나 왔는지 */
+const waitTo = (o) => { const n = o.need, bar = el('span', 'bar', el('u'), el('b', '', `${save.cleared}/${n}`)); bar.firstChild.style.width = `calc(${save.cleared / n} * (100% - 2 * var(--px)))`; return [`${o.name}\n${n}판까지 닦으면 들어온다냥!`, bar]; };
+const waitTag = (o) => el('span', 'pr', pic('lock', 10, 10), `${o.need}판`);
 function keyTo(o, n) {
   const k = Math.max(0, Math.min(20, save.cleared - n * 20)), bar = el('span', 'bar', el('u'), el('b', '', `${k}/20`)); bar.firstChild.style.width = `calc(${k / 20} * (100% - 2 * var(--px)))`;
   return [`${o.name}\n${josa(PLACE[n].name, '을', '를')} 다 닦으면 ${o.gift >= 0 ? '선물이다냥!' : '판다냥!'}`, bar];
@@ -496,15 +501,15 @@ function shop(tab, keep = 0) {
     if (tab === 'wear' && set !== (set = o.set || '')) g.append(el('h3', '', { '': '편한 옷', doll: '인형옷', job: '직업옷' }[set]));
     if (tab === 'acc' && set !== (set = o.at === 'mop')) g.append(el('h3', '', set ? '청소 도구' : '꾸미기'));
     if (tab === 'cat' && set !== (set = o.at)) g.append(el('h3', '', { catfur: '털색', cathat: '머리', catface: '얼굴', cat: '목' }[set]));   // 종류는 작은 제목으로만
-    const first = o.price === 0 && !!o.at, own = first || save.own.includes(o.k), shut = tab === 'tool' ? -1 : lockOf(o), on = first ? !save.acc[o.at] : o.at ? save.acc[o.at] === o.k : save[slot] === o.k && !(tab === 'hair' && suit(save.wear));
+    const first = o.price === 0 && !!o.at, own = first || save.own.includes(o.k), shut = tab === 'tool' ? -1 : lockOf(o), wait = waitOf(o), on = first ? !save.acc[o.at] : o.at ? save.acc[o.at] === o.k : save[slot] === o.k && !(tab === 'hair' && suit(save.wear));
     const art = tab === 'tool' ? cut('tools', TOOL.indexOf(o), 14, 14, 3, 1.8) : tab === 'cat' ? catPic(1.4, 'basic', first ? {} : { catfur: save.acc.catfur, [o.at]: o.k }) : o.at === 'mop' ? girlPic(save.hair, save.plain, 0, .95, [12, 5, 40, 41], true, first ? {} : { mop: o.k }) : o.at ? girlPic(save.hair === 'cap' && o.at === 'head' ? 'bun' : save.hair, save.plain, 0, .95, [6, 5, 40, 41], false, { [o.at]: o.k }) : tab === 'hair' ? girlPic(o.k, look.wear, 0, 1.15, [9, 9, 34, 30], false) : girlPic(save.hair, o.k, 0, .95, o.set ? [10, 0, 32, 46] : [10, 7, 32, 39], false);
-    const c = tab === 'tool' ? el('button', 'cell row', art, el('span', 'what', el('b', '', `${o.name}  ×${save.bag[o.k]}`), o.desc), price(o.price)) : el('button', `cell ${on ? 'green' : own ? '' : shut >= 0 ? 'gray locked' : 'slot'}`, art, el('span', '', o.name), on ? el('span', 'pr', o.at === 'catfur' ? '함께 있음' : o.at === 'mop' ? '쓰는 중' : o.at ? '하는 중' : '입는 중') : own ? el('span', 'pr', '있음') : shut >= 0 ? el('span', 'pr', pic('lock', 10, 10), PLACE[shut].name) : price(o.price)); c.type = 'button';
+    const c = tab === 'tool' ? el('button', 'cell row', art, el('span', 'what', el('b', '', `${o.name}  ×${save.bag[o.k]}`), o.desc), price(o.price)) : el('button', `cell ${on ? 'green' : own ? '' : shut >= 0 || wait ? 'gray locked' : 'slot'}`, art, el('span', '', o.name), on ? el('span', 'pr', o.at === 'catfur' ? '함께 있음' : o.at === 'mop' ? '쓰는 중' : o.at ? '하는 중' : '입는 중') : own ? el('span', 'pr', '있음') : wait ? waitTag(o) : shut >= 0 ? el('span', 'pr', pic('lock', 10, 10), PLACE[shut].name) : price(o.price)); c.type = 'button';
     c.onclick = () => {
       g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); Sfx.wear();
       if (tab === 'tool') return foot(`${o.name}\n${o.desc}`, pay(o.price, () => { save.bag[o.k]++; shop(tab); $('pFoot').lastElementChild.replaceChildren('고맙다냥! 잘 쓰라냥.'); }));
       if (o.at) {                                                    // 악세서리: 자리마다 하나. 쓰고 있는 것을 누르면 벗을 수 있다
         const hid = !seen(o.at, save.wear); look.acc = { ...save.acc, [o.at]: first ? '' : o.k }; look.wear = hid ? save.plain : save.wear; tab === 'cat' ? showCat() : show();
-        if (shut >= 0) return foot(...keyTo(o, shut));
+        if (wait) return foot(...waitTo(o)); if (shut >= 0) return foot(...keyTo(o, shut));
         const put = (k, txt) => { if (k) save.acc[o.at] = k; else delete save.acc[o.at]; store(); proud = !!k && tab !== 'cat' && !hid; shop(tab, b.scrollTop); if (tab === 'cat') { look.acc = { ...save.acc }; mirrorCat(); } $('pFoot').lastElementChild.replaceChildren(txt); };
         const nice = o.at === 'mop' ? '이걸로 닦으면\n더 반짝반짝하겠다냥!' : o.at === 'catfur' ? '잘 부탁한다냥!\n오늘부터 내가 따라다닌다냥.' : tab === 'cat' ? '나한테 딱이다냥! 고맙다냥.' : hid ? '지금 옷에는 안 보인다냥.\n다른 옷을 입으면 보인다냥!' : '잘 어울린다냥!';
         if (o.at === 'catfur' && own) return on ? foot(`${o.name}\n지금 함께 있다냥.`) : foot(`${o.name}, 불렀냥?`, btn('함께하기', () => put(first ? '' : o.k, nice), 'green', 'ok'));
@@ -633,7 +638,7 @@ async function grab(k, n = 0) {
 }
 async function boot() {
   $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!town && !$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
-  const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'room', 'cat', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.filter(a => a.price).map(a => `acc_${a.k}`), 'accb_wings'];
+  const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'ic_shop', 'ic_room', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'room', 'cat', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.filter(a => a.price).map(a => `acc_${a.k}`), 'accb_wings'];
   const json = (u) => fetch(u).then(r => r.json());
   const [, , s, q, n, more] = await Promise.all([Promise.all(['12px Galmuri11', '700 10px Galmuri9H'].map(f => document.fonts?.load(f))), Promise.all([...new Set(names)].map(grab)), json('room/stages.json'), json('room/solutions.json'), json('room/items.json'), json(`stages.json${V}`)]);
   stages = [...s, ...more]; sols = q; ITEMS.forEach(i => { i.need = n[i.name] || i.need; }); backup(); if (gifts().length) store();

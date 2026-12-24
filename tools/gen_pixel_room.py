@@ -3,7 +3,7 @@
 import os, math; from PIL import Image
 OL='#3b2430'; hx=lambda c:tuple(int(c[i:i+2],16) for i in(1,3,5))+(255,)
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','pixel')
-W,H=184,166; OX,OY=92,68; N=90; WH=60
+W,H=180,146; OX,OY=90,52; N=90; FAR,WH=200,120                # 벽과 바닥은 화면 끝까지 이어진다(테두리에서 잘린다)
 O=hx(OL)
 class L:                                       # 물건 한 겹(테두리는 다 그린 뒤 한 번에)
     def __init__(s): s.im=Image.new('RGBA',(W,H)); s.q=s.im.load()
@@ -53,12 +53,12 @@ class Room:
         return s.im
 def walls(wl,wr,skirt,edge):                     # 벽지: 왼벽, 오른벽, 걸레받이(왼·오·윗줄), 모서리
     def f(l):
-        l.face('right',0,0,N,0,WH,wl); l.face('left',0,0,N,0,WH,wr)
-        l.face('right',0,0,N,0,4,skirt[0]); l.face('left',0,0,N,0,4,skirt[1]); l.face('right',0,0,N,4,5,skirt[2]); l.face('left',0,0,N,4,5,skirt[2])
+        l.face('right',0,0,FAR,0,WH,wl); l.face('left',0,0,FAR,0,WH,wr)
+        l.face('right',0,0,FAR,0,4,skirt[0]); l.face('left',0,0,FAR,0,4,skirt[1]); l.face('right',0,0,FAR,4,5,skirt[2]); l.face('left',0,0,FAR,4,5,skirt[2])
         for z in range(WH): l.set(OX-1,OY-z-1,edge)
     return f
-def ground(fl,a,b):                              # 바닥: 윗면, 앞 옆면 둘
-    def f(l): l.face('top',0,0,N,0,N,fl); l.face('left',N,0,N,-5,0,a); l.face('right',N,0,N,-5,0,b)
+def ground(fl):
+    def f(l): l.face('top',0,0,FAR,0,FAR,fl)
     return f
 def dots(a,b,k=10): return lambda u,v: b if int(v)%k<2 and (int(u)+(k//2 if int(v)//k%2 else 0))%k<2 else a
 def stripes(a,b): return lambda u,v: b if int(u)%8<3 else a
@@ -145,10 +145,13 @@ def shelfcase(x,y,c,w=36):                      # 오른벽에 붙는 책장
                     return mul(c,.55)
                 l.face('left',y+11,x0,x0+ww,z,z+9.5,inner)
     return g
-def sofa(x,y,c,pat):                            # 왼벽을 등지고 앉는 소파
+def sofa(x,y,c,pat):                            # 왼벽을 등지고 앉는 소파. 뒤에서 앞으로: 등받이, 안쪽 팔걸이, 앉는 자리, 앞 팔걸이
     def g(l):
-        l.box(x,y,0,20,38,8,mul(c,1.08),c,mul(c,.82)); l.box(x,y,8,6,38,14,mul(c,1.16),mul(c,.95),mul(c,.9)); l.box(x+6,y+5,8,14,14,4,mul(pat,1.1),pat,mul(pat,.85)); l.box(x+6,y+19,8,14,14,4,mul(pat,1.1),pat,mul(pat,.85))
-        l.box(x,y,0,21,5,15,mul(c,1.18),c,mul(c,.86)); l.box(x,y+33,0,21,5,15,mul(c,1.18),c,mul(c,.86))
+        A=(mul(c,1.18),c,mul(c,.84)); P=(mul(pat,1.1),mul(pat,.94),mul(pat,.86)); line=mul(c,.68)
+        l.box(x,y,0,7,38,23,mul(c,1.2),mul(c,.96),mul(c,.9))
+        l.box(x+7,y,0,14,5,15,*A); l.box(x+7,y+5,0,13,28,8,*A)
+        for q in (5,19): l.box(x+7,y+q,8,13,14,4,*P); l.face('right',x+20,y+q+13,y+q+14,8,12,line); l.face('top',12,x+7,x+20,y+q+13,y+q+14,mul(pat,.8))
+        l.box(x+7,y+33,0,14,5,15,*A); l.face('left',y+38,x+6,x+7,0,15,line)
     return g
 def tower(x,y,a,b):
     def g(l):
@@ -211,12 +214,12 @@ ITEMS=[
  ('wall','brick','빨간 벽돌',90,walls(bricks('#c4705c','#dca48c'),bricks('#d88470','#ecbca4'),('#e8d4c0','#fff0dc','#a4584a'),'#a85c4c')),
  ('wall','sky','구름 하늘',100,walls(clouds('#a4d4ee','#e4f4fc'),clouds('#b8e0f6','#ffffff'),('#e6f2fa','#ffffff','#8cbcd8'),'#8cc0de')),
  ('wall','star','별밤',120,walls(stars('#454a86'),stars('#565c9e'),('#8c7cc4','#b0a0e4','#6a5aa4'),'#6c70b0')),
- ('floor','wood','나무 마루',0,ground(planks('#e0ab70','#ecbc82','#c48a56'),'#b87c4c','#9a6238')),
- ('floor','white','하얀 마루',60,ground(planks('#efe4d6','#fbf4ea','#d2c2b0'),'#d8c8b6','#b8a694')),
- ('floor','dark','진한 마루',60,ground(planks('#93664c','#a67658','#74492f'),'#74492f','#5a3826')),
- ('floor','berry','딸기우유 타일',80,ground(check('#fff6f0','#fbd0d4'),'#e8a0b0','#cf8498')),
- ('floor','mint','민트 타일',80,ground(check('#f8fff8','#b8e4cc'),'#8cc8a8','#70aa8c')),
- ('floor','grass','풀밭',120,ground(grass,'#a87850','#8a5e3e')),
+ ('floor','wood','나무 마루',0,ground(planks('#e0ab70','#ecbc82','#c48a56'))),
+ ('floor','white','하얀 마루',60,ground(planks('#efe4d6','#fbf4ea','#d2c2b0'))),
+ ('floor','dark','진한 마루',60,ground(planks('#93664c','#a67658','#74492f'))),
+ ('floor','berry','딸기우유 타일',80,ground(check('#fff6f0','#fbd0d4'))),
+ ('floor','mint','민트 타일',80,ground(check('#f8fff8','#b8e4cc'))),
+ ('floor','grass','풀밭',120,ground(grass)),
  ('win','white','언덕 창문',0,window('L',20,20,'#fff6e4','#ecd8bc')),
  ('win','pink','분홍 커튼',50,window('L',20,20,'#ffb4c6','#f08fa8')),
  ('win','sea','바다 창문',80,window('L',20,20,'#a8dcec','#7cbcd8','sea')),
@@ -251,12 +254,14 @@ ITEMS=[
  ('toy','gift','선물 상자',50,spr(GIFT,80,30),(76,28,8,6)),
  ('toy','bear','곰 인형',70,spr(BEAR,80,32),(76,30,9,6)),
 ]
+# 판을 닦을수록 조금씩 들어오는 물건(20의 배수는 장소 완주 선물과 겹치니 피한다)
+NEED={'rug_pink':3,'toy_gift':6,'wall_mint':9,'deco_shelf':12,'win_sea':15,'floor_berry':18,'bed_berry':22,'side_tv':25,'pic_bear':28,'wall_brick':31,'win_sunset':34,'floor_mint':37,'desk_mint':42,'side_tower':45,'toy_bear':48,'wall_sky':51,'win_snow':55,'bed_sky':58,'rug_sky':63,'floor_grass':67,'desk_game':72,'win_night':77,'rug_star':83,'pic_neon':88,'wall_star':94,'bed_star':103}
 def build():
     done=[]; W2=512
     for at,k,name,price,fn,*sh in ITEMS:
         im=Image.new('RGBA',(W,H))
         if sh: l=L(); shadow(*sh[0])(l); im=l.im
-        for f in (fn if isinstance(fn,list) else [fn]): l=L(); f(l); im.alpha_composite(l.done())
+        for f in (fn if isinstance(fn,list) else [fn]): l=L(); f(l); im.alpha_composite(l.done(at not in ('wall','floor')))
         b=im.getbbox(); done.append((at,k,name,price,b,im.crop(b)))
     pos={}; x=y=h=0
     for i in sorted(range(len(done)),key=lambda i:-done[i][5].height):       # 키 큰 것부터 줄 세워 한 장에
@@ -266,6 +271,6 @@ def build():
     o=Image.new('RGBA',(W2,y+h))
     for i,p in pos.items(): o.paste(done[i][5],p)
     o.save(OUT+'/assets/room.png',optimize=True)
-    rows=[f"  {{ k: 'r_{at}_{k}', at: '{at}', name: '{name}', price: {price}, r: [{pos[i][0]}, {pos[i][1]}, {im.width}, {im.height}, {b[0]}, {b[1]}] }}," for i,(at,k,name,price,b,im) in enumerate(done)]
-    open(OUT+'/room.js','w').write("// 내 방 꾸미기 물건 — tools/gen_pixel_room.py 가 만든다(직접 고치지 않는다). r: room.png 안의 자리 x, y, 너비, 높이와 방에 놓이는 x, y\nexport const RW = 184, RH = 166;\nexport const ROOM = [\n"+"\n".join(rows)+"\n];\n")
+    rows=[f"  {{ k: 'r_{at}_{k}', at: '{at}', name: '{name}', price: {price},{f' need: {NEED[at+chr(95)+k]},' if at+chr(95)+k in NEED else ''} r: [{pos[i][0]}, {pos[i][1]}, {im.width}, {im.height}, {b[0]}, {b[1]}] }}," for i,(at,k,name,price,b,im) in enumerate(done)]
+    open(OUT+'/room.js','w').write("// 내 방 꾸미기 물건 — tools/gen_pixel_room.py 가 만든다(직접 고치지 않는다). need: 이만큼 판을 닦아야 살 수 있다. r: room.png 안의 자리 x, y, 너비, 높이와 방에 놓이는 x, y\nexport const RW = 180, RH = 146;\nexport const ROOM = [\n"+"\n".join(rows)+"\n];\n")
 if __name__=='__main__': build()
