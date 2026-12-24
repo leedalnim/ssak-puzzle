@@ -1,9 +1,11 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=42';
+import { ROOM } from './room.js?v=43';
 const KEY = 'ssak_pixel_v1';
 const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
-const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+/** 이름이 바뀐 물건: 포니테일은 빡빡이가 되었다 */
+const renew = (o) => { if (o) { if (o.hair === 'pony') o.hair = 'bald'; if (Array.isArray(o.own)) o.own = o.own.map(k => (k === 'pony' ? 'bald' : k)); } return o; };
+const read = (k) => { try { return renew(JSON.parse(localStorage.getItem(k))); } catch { return null; } };
 export const save = Object.assign(fresh(), read(KEY) || read(KEY + '_backup') || {});
 /** 빨간 알림: 탭마다 몇 판까지 닦았을 때 보았는지 적어 둔다. 그 뒤에 열린 물건이 새 물건이다. 옛 기록은 이미 본 것으로 친다 */
 const sawNow = (r) => ({ shop: r.cleared, room: r.roomSeen, cup: r.trophies.length });
@@ -21,7 +23,7 @@ export const pack = () => 'SSAK1.' + btoa(String.fromCharCode(...new TextEncoder
 /** 글자를 기록으로 되돌린다. 모르는 값은 버리고, 기록이 아니면 null */
 export function unpack(text) {
   try {
-    const m = /SSAK1\.([A-Za-z0-9+/=\s]+)/.exec(text), o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/\s/g, '')), c => c.charCodeAt(0)))), r = fresh();
+    const m = /SSAK1\.([A-Za-z0-9+/=\s]+)/.exec(text), o = renew(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/\s/g, '')), c => c.charCodeAt(0))))), r = fresh();
     const int = (v, max = 1e6) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0)), nums = (v, ok, max) => Object.fromEntries(Object.entries(v || {}).filter(([k]) => ok(k)).map(([k, n]) => [k, int(n, max)]));
     const stage = (k) => +k >= 1 && +k <= PLACE.length * 20;
     r.cleared = int(o.cleared, PLACE.length * 20); r.stars = nums(o.stars, stage, 3); r.bonus = nums(o.bonus, stage, 1); r.pieces = nums(o.pieces, k => ITEMS.some(i => i.name === k), 99); r.bag = { ...r.bag, ...nums(o.bag, k => k in r.bag, 999) };
@@ -55,7 +57,7 @@ export const HAIR = [
   { k: 'bun', name: '똥머리', price: 0 }, { k: 'bob', name: '단발', price: 40 }, { k: 'twin', name: '양갈래', price: 60 },
   { k: 'long', name: '긴 생머리', price: 70 }, { k: 'cap', name: '알바 모자', price: 90 },
   { k: 'mint', name: '민트 양갈래', price: 100 }, { k: 'rose', name: '장미 단발', price: 100 },
-  { k: 'pony', name: '포니테일', price: 90 }, { k: 'puff', name: '라벤더 만두머리', price: 120 }];
+  { k: 'bald', name: '빡빡이', price: 90 }, { k: 'puff', name: '라벤더 만두머리', price: 120 }];
 export const WEAR = [
   { k: 'check', name: '초록 체크 잠옷', price: 0 }, { k: 'stripe', name: '하늘 줄무늬', price: 50 }, { k: 'dot', name: '살구 물방울', price: 50 },
   { k: 'pink', name: '분홍 운동복', price: 60 }, { k: 'star', name: '보라 별 잠옷', price: 70 }, { k: 'overall', name: '멜빵바지', price: 100 }, { k: 'uniform', name: '편의점 유니폼', price: 120 }, { k: 'seed', name: '딸기 잠옷', price: 80 }, { k: 'sailor', name: '세일러복', price: 130 },

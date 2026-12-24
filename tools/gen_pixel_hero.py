@@ -131,14 +131,12 @@ def head(s, style):
             for y, r in enumerate(t):
                 for x, c in enumerate(r[::-1] if f else r):
                     if c != '.': q[x0+x, s.y0-4+y] = c
-    if style == 'pony':                                               # 높이 묶어 옆으로 늘어뜨린 꼬리
-        t = ['aahh..','aahhhh','.hhlhh','..hlhh','..hhhh','..hhhH','...hHH','...HH.']
-        if s.kind == 'back':
-            for y, r in enumerate(['..aa..','.HhhH.','HhhhhH','HhlhhH','HhlhhH','HhhhhH','HhhhhH','.HhhH.','..HH..']):
-                for x, c in enumerate(r):
-                    if c != '.': q[s.cx-3+x, s.y0+3+y] = c
-        elif s.kind == 'front': back.append((t, R-1, s.y0+1))
-        else: back.append(([r[::-1] for r in t], L-4, s.y0+1))
+    if style == 'bald':                                               # 빡빡이: 머리카락을 살색으로. 아래쪽 가장자리만 그늘, 왼쪽 위는 반짝
+        for (x, y), c in list(q.items()):
+            if c in 'hHl' or c == 'S' and y < B-5: q[x, y] = 'S' if (x >= R-1 and y > s.y0+3) or (s.kind == 'back' and y >= B-1) else 's'
+        gx = L+4 if s.kind != 'side' else L+5
+        for x, y in ((0, 2), (1, 2), (-1, 3), (0, 3), (-1, 4)): 
+            if q.get((gx+x, s.y0+y)) == 's': q[gx+x, s.y0+y] = 'w'
     if style == 'cap':
         C = {'front': ['.....aaaaaaaa.....','...aaawwwwwaaaa...','..aaawwwwwwwaaaa..','.aaaawwyywwwaaaaa.','.aaaawwyywwwaaaaa.','aaaaaawwwwwaaaaaaa','AAaaaaaaaaaaaaaaaa','.AAAAAAAAAAAAAAAA.'],
              'back': ['.....aaaaaaaa.....','...aaaaaaaaaaaa...','..aaaaaaaaaaaaaa..','.aaaaaaaaaaaaaaaa.','.aaaaaaaaaaaaaaaa.','aaaaaAAAAAAAAaaaaa','AAAAAhhhhhhhhAAAAA']}
@@ -202,7 +200,7 @@ def sheet(fn, name):
 def build(suits, tails, hats, hp):
     look = {k: v for k, v in BUN.items()}
     for nm, of in [('pink', (dict(q='#ffd0dc', p='#fea5b8', P='#de708e', D='#bc4268'),)*3 + (g.WHITE, '')), *g.OUTFITS]: sheet(lambda s: wear(s, of, 'pink' if nm == 'pink' else ''), f'wear_{nm}.png')
-    hairs = [(n, n, p) for n, p in g.HAIRS if n != 'bun'] + [('mint', 'twin', {'h':'#7cc8bc','H':'#4c968e','l':'#b8ece0','a':'#ffd866','A':'#e59a38'}), ('rose', 'bob', {'h':'#e88fa0','H':'#b85c74','l':'#ffc4cc'}), ('pony', 'pony', {'h':'#b8503c','H':'#80302c','l':'#e08460','a':'#8fd0b0','A':'#4f9a80'}), ('puff', 'puff', {'h':'#a488d0','H':'#7258a0','l':'#d0bcf0','a':'#ffd866','A':'#e59a38'})]
+    hairs = [(n, n, p) for n, p in g.HAIRS if n != 'bun'] + [('mint', 'twin', {'h':'#7cc8bc','H':'#4c968e','l':'#b8ece0','a':'#ffd866','A':'#e59a38'}), ('rose', 'bob', {'h':'#e88fa0','H':'#b85c74','l':'#ffc4cc'}), ('bald', 'bald', {}), ('puff', 'puff', {'h':'#a488d0','H':'#7258a0','l':'#d0bcf0','a':'#ffd866','A':'#e59a38'})]
     sheet(lambda s: paint(s, head(s, 'bun')[0], BUN), 'hair_bun.png'); Image.new('RGBA', (FW*3, FH*len(GRID))).save(OUT + 'hairb_bun.png')
     for nm, st, pal in hairs:
         if nm == 'cap': pal = {**pal, **{k: BUN[k] for k in 'hHl'}}
