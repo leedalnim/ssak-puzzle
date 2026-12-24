@@ -333,6 +333,7 @@ g.save(spr([".....xx.....",".x..xxxx..x.","xxxxxxxxxxxx",".xxxx..xxxx.",".xxx...
 PLAN = {'store': [(4,2,2,0,36),(9,3,2,0,42),(14,4,3,170,46),(20,5,3,160,52)], 'cafe': [(4,3,3,160,42),(9,4,3,150,46),(14,4,4,140,48),(20,5,4,135,54)], 'bakery': [(4,3,4,140,44),(9,4,4,130,48),(14,5,4,120,52),(20,5,5,120,56)],
         'bath': [(4,4,3,140,46),(9,4,4,125,50),(14,5,5,120,54),(20,5,5,115,58)], 'pc': [(4,4,4,130,48),(9,5,4,120,52),(14,5,5,115,56),(20,6,5,115,58)]}
 def make_stages():
+    sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'classic', 'tools'))   # 판 만들기는 이전 버전 것을 같이 쓴다
     from gen_studio20 import build, replay_ok, item_spots
     out, sid = [], 21
     for a, (k, plan) in enumerate(PLAN.items(), 1):

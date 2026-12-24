@@ -1,8 +1,8 @@
 // 도트판 자동 시험: 화면 캡처 + 120판 정답 재생(장소별로 동시에) + 상점·힌트·기록 저장·오프라인.  node tools/test_pixel.mjs [캡처폴더]
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const root = path.resolve(import.meta.dirname, '..'), out = process.argv[2], sols = JSON.parse(fs.readFileSync(root + '/stages/solutions.json'));
-const { ITEMS, PLACE, WEAR } = await import('../pixel/data.js'), room = JSON.parse(fs.readFileSync(root + '/stages/items.json')); ITEMS.forEach(i => { i.need = room[i.name] || i.need; });
+const root = path.resolve(import.meta.dirname, '..'), out = process.argv[2], sols = JSON.parse(fs.readFileSync(root + '/pixel/room/solutions.json'));
+const { ITEMS, PLACE, WEAR } = await import('../pixel/data.js'), room = JSON.parse(fs.readFileSync(root + '/pixel/room/items.json')); ITEMS.forEach(i => { i.need = room[i.name] || i.need; });
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); try { r.setHeader('content-type', mime[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f)); } catch { r.statusCode = 404; r.end(); } }).listen(0);
 const url = `http://localhost:${srv.address().port}/pixel/`, b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }); let bad = 0;
