@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
 import { initInput, DIRS } from '../js/input.js';
-import * as Sfx from './sfx.js?v=22';
-import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=22';
+import * as Sfx from './sfx.js?v=23';
+import { save, store, HAIR, WEAR, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=23';
 
-const V = '?v=22', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=23', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 50, FH = 46, AX = 23, AY = 43;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -154,7 +154,7 @@ function win() {
     Sfx.clear(); const row = el('div', 'stars'), im = [0, 1, 2].map(() => { const i = pic('star_off', 14, 13, 2); row.append(i); return i; });
     // 받은 것은 한 상자에 같은 줄로: 그림 | 이름 | 결과. 코인은 상금까지 더한 합계 하나만
     const names = [...new Set([...got, ...(extra ? [extra.name] : [])])], line = (im, name, out, cls = '') => el('div', cls, el('i', '', im), el('span', '', name), el('b', '', out));
-    const body = [row, el('div', '', `${clockText(sec)}${s === 3 ? '  빠른 청소!' : ''}`), el('div', 'pair', joyGirl(), joyCat())];
+    const body = [row, el('div', '', `${clockText(sec)}${s === 3 ? '  빠른 청소!' : ''}`), el('div', 'pair cheer', confetti(), joyGirl(), joyCat())];
     if (st.clear) body.push(el('div', '', st.clear)); else if (P.say) body.push(el('div', 'boss', el('b', '', P.who), P.say[(st.id * 3 + save.run) % P.say.length])); 
     body.push(el('div', 'got', line(pic('coin', 12, 11), '코인', `+${coins + cups.reduce((a, c) => a + c.prize, 0)}`, 'coin'),
       ...names.map(n => { const it = ITEMS.find(q => q.name === n); return line(middle(it), n, full(it) ? '완성!' : `${have(it)}/${it.need}`, full(it) ? 'fin' : ''); }), ...cups.map(c => line(pic('ic_cup', 16, 14, .8), c.name, '달성!', 'fin'))));
@@ -221,6 +221,12 @@ const catPic = (k = 1) => { const c = document.createElement('canvas'); c.width 
 /** 만세! 두 장(서서·폴짝)을 겹쳐 두고 번갈아 보여준다 */
 function joy(w, h, draw, cls = '') {
   return el('div', `joy ${cls}`, ...[0, 1].map(f => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), f); return sz(c, w * 1.6, h * 1.6); }));
+}
+/** 꽃가루 — 팝업 위에서 발밑까지 팔랑팔랑. 그림과 글씨 뒤로 지나간다 */
+function confetti(n = 38) {
+  const box = el('div', 'confetti'), ink = ['#ee7f86', '#f7c948', '#7cc49c', '#8fb8e8', '#b79be0', '#f4a261'];
+  for (let i = 0; i < n; i++) { const e = el('i', ['', 'long', 'wide'][i % 3]), t = 2.6 + Math.random() * 1.6; e.style.cssText = `left:${(i + .2 + Math.random() * .6) / n * 100}%;background:${ink[i % 6]};animation-duration:${t}s;animation-delay:${i % 5 < 2 ? -Math.random() * t : Math.random() * 2}s`; box.append(e); }
+  return box;
 }
 const joyGirl = () => joy(34, 44, (g, f) => {
   const put = (n, x = 0, y = 0) => g.drawImage(IMG[n], x + 7, y, 34, 44, 0, 0, 34, 44), b = `joy_${save.wear}`, s = suit(save.wear);
