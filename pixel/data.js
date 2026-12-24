@@ -1,5 +1,5 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=41';
+import { ROOM } from './room.js?v=42';
 const KEY = 'ssak_pixel_v1';
 const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
@@ -54,21 +54,22 @@ export const placeOf = (id) => `${PLACE[areaOf(id)].name} ${(id - 1) % 20 + 1}�
 export const HAIR = [
   { k: 'bun', name: '똥머리', price: 0 }, { k: 'bob', name: '단발', price: 40 }, { k: 'twin', name: '양갈래', price: 60 },
   { k: 'long', name: '긴 생머리', price: 70 }, { k: 'cap', name: '알바 모자', price: 90 },
-  { k: 'mint', name: '민트 양갈래', price: 100 }, { k: 'rose', name: '장미 단발', price: 100 }];
+  { k: 'mint', name: '민트 양갈래', price: 100 }, { k: 'rose', name: '장미 단발', price: 100 },
+  { k: 'pony', name: '포니테일', price: 90 }, { k: 'puff', name: '라벤더 만두머리', price: 120 }];
 export const WEAR = [
   { k: 'check', name: '초록 체크 잠옷', price: 0 }, { k: 'stripe', name: '하늘 줄무늬', price: 50 }, { k: 'dot', name: '살구 물방울', price: 50 },
-  { k: 'pink', name: '분홍 운동복', price: 60 }, { k: 'star', name: '보라 별 잠옷', price: 70 }, { k: 'overall', name: '멜빵바지', price: 100 }, { k: 'uniform', name: '편의점 유니폼', price: 120 },
+  { k: 'pink', name: '분홍 운동복', price: 60 }, { k: 'star', name: '보라 별 잠옷', price: 70 }, { k: 'overall', name: '멜빵바지', price: 100 }, { k: 'uniform', name: '편의점 유니폼', price: 120 }, { k: 'seed', name: '딸기 잠옷', price: 80 }, { k: 'sailor', name: '세일러복', price: 130 },
   // 머리까지 한 벌인 옷. set: doll 인형옷 / job 직업옷. gift 는 사는 게 아니라 그 장소를 끝내면 받는다
-  { k: 'bear', name: '곰 인형옷', set: 'doll', gift: 0 }, { k: 'bunny', name: '토끼 인형옷', set: 'doll', price: 150 }, { k: 'frog', name: '개구리 인형옷', set: 'doll', price: 150 }, { k: 'dino', name: '공룡 인형옷', set: 'doll', price: 180 }, { k: 'tux', name: '턱시도 고양이', set: 'doll', gift: 1 },
-  { k: 'barista', name: '바리스타', set: 'job', gift: 2 }, { k: 'baker', name: '제빵사', set: 'job', gift: 3 }, { k: 'fire', name: '소방관', set: 'job', price: 160 }, { k: 'wizard', name: '마법사', set: 'job', price: 200 }, { k: 'astro', name: '우주비행사', set: 'job', price: 240 },
+  { k: 'bear', name: '곰 인형옷', set: 'doll', gift: 0 }, { k: 'bunny', name: '토끼 인형옷', set: 'doll', price: 150 }, { k: 'frog', name: '개구리 인형옷', set: 'doll', price: 150 }, { k: 'dino', name: '공룡 인형옷', set: 'doll', price: 180 }, { k: 'chick', name: '병아리 인형옷', set: 'doll', price: 170 }, { k: 'tux', name: '턱시도 고양이', set: 'doll', gift: 1 },
+  { k: 'barista', name: '바리스타', set: 'job', gift: 2 }, { k: 'baker', name: '제빵사', set: 'job', gift: 3 }, { k: 'fire', name: '소방관', set: 'job', price: 160 }, { k: 'farmer', name: '농부', set: 'job', price: 150 }, { k: 'police', name: '경찰관', set: 'job', price: 190 }, { k: 'wizard', name: '마법사', set: 'job', price: 200 }, { k: 'astro', name: '우주비행사', set: 'job', price: 240 },
   { k: 'jjim', name: '양머리 찜질복', set: 'job', gift: 4 }, { k: 'gamer', name: '프로게이머', set: 'job', gift: 5 }];
 /** 악세서리. at 은 착용하는 자리 — 자리마다 하나씩 */
 export const ACC = [
   // 손에 든 청소 도구. 처음은 분홍 밀대(값 0, 저장에는 비워 둔다)
-  { k: 'moppink', at: 'mop', name: '분홍 밀대', price: 0 }, { k: 'mopsky', at: 'mop', name: '하늘 밀대', price: 50 }, { k: 'broom', at: 'mop', name: '싸리 빗자루', price: 80 }, { k: 'mopstr', at: 'mop', name: '마대자루', price: 90, need: 10 }, { k: 'vacuum', at: 'mop', name: '무선 청소기', price: 150, need: 32 }, { k: 'witch', at: 'mop', name: '마법 빗자루', price: 180, need: 65 }, { k: 'mopgold', at: 'mop', name: '황금 밀대', price: 250, need: 108 },
+  { k: 'moppink', at: 'mop', name: '분홍 밀대', price: 0 }, { k: 'mopsky', at: 'mop', name: '하늘 밀대', price: 50 }, { k: 'broom', at: 'mop', name: '싸리 빗자루', price: 80 }, { k: 'mopberry', at: 'mop', name: '딸기 밀대', price: 70 }, { k: 'duster', at: 'mop', name: '무지개 먼지떨이', price: 130, need: 43 }, { k: 'mopstr', at: 'mop', name: '마대자루', price: 90, need: 10 }, { k: 'vacuum', at: 'mop', name: '무선 청소기', price: 150, need: 32 }, { k: 'witch', at: 'mop', name: '마법 빗자루', price: 180, need: 65 }, { k: 'mopgold', at: 'mop', name: '황금 밀대', price: 250, need: 108 },
   { k: 'glasses', at: 'face', name: '둥근 안경', price: 60 }, { k: 'shades', at: 'face', name: '선글라스', price: 80 },
   { k: 'bow', at: 'head', name: '빨강 리본', price: 40 }, { k: 'flower', at: 'head', name: '데이지 핀', price: 40 }, { k: 'phones', at: 'head', name: '분홍 헤드폰', price: 100 },
-  { k: 'scarf', at: 'neck', name: '줄무늬 목도리', price: 70 }, { k: 'bag', at: 'body', name: '크로스백', price: 90 }, { k: 'wings', at: 'body', name: '천사 날개', price: 150 },
+  { k: 'scarf', at: 'neck', name: '줄무늬 목도리', price: 70 }, { k: 'bag', at: 'body', name: '크로스백', price: 90 }, { k: 'wings', at: 'body', name: '천사 날개', price: 150 }, { k: 'starpin', at: 'head', name: '별 머리핀', price: 50 },
   { k: 'bell', at: 'cat', name: '방울 목걸이', price: 60 }, { k: 'tie', at: 'cat', name: '나비넥타이', price: 60 },
   // 고양이 털색. 처음은 턱시도(값 0, 저장에는 비워 둔다)
   { k: 'tuxedo', at: 'catfur', name: '턱시도', price: 0 }, { k: 'fur_cream', at: 'catfur', name: '크림 줄무늬', price: 150 }, { k: 'fur_mack', at: 'catfur', name: '갈색 고등어', price: 150 }, { k: 'fur_ochre', at: 'catfur', name: '황토 고등어', price: 150 }, { k: 'fur_calico', at: 'catfur', name: '삼색이', price: 150 }, { k: 'fur_gray', at: 'catfur', name: '푸른 회색', price: 150 },

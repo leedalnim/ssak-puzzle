@@ -1,11 +1,11 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=41';
-import * as Sfx from './sfx.js?v=41';
-import { ROOM, RW, RH } from './room.js?v=41';
-import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=41';
+import { initInput, DIRS } from './input.js?v=42';
+import * as Sfx from './sfx.js?v=42';
+import { ROOM, RW, RH } from './room.js?v=42';
+import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=42';
 
-const V = '?v=41', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=42', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -567,6 +567,8 @@ function bagPage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
     const c = el('button', `cell ${ok ? '' : 'gray'}`, thing(it, 1.9), el('span', '', ok ? it.name : '???'), ...(ok ? [] : [bar])); c.type = 'button';
     c.onclick = () => { Sfx.tap(); g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); say.textContent = ok ? it.desc : `뭘까냥? 조각을 ${it.need - have(it)}개\n더 찾으면 알 수 있다냥.`; }; g.append(c);
   });
+  const w = WEAR.find(o => o.gift === area), mine = save.own.includes(w.k), c = el('button', `cell prize ${mine ? '' : 'gray locked'}`, girlPic(save.hair, w.k, 0, 1, [10, 0, 32, 46], false), el('span', '', '완주 선물')); c.type = 'button';   // 마지막 칸은 이 장소의 선물 옷
+  c.onclick = () => { Sfx.tap(); g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); say.textContent = mine ? `${w.name}\n${josa(PLACE[area].name, '을', '를')} 다 닦고 받았다냥!` : `${w.name}\n${josa(PLACE[area].name, '을', '를')} 다 닦으면 준다냥!`; }; g.append(c);
   b.append(g); $('pFoot').append(catPic(), say);
 }
 function cupPage() {

@@ -24,7 +24,7 @@ class Pose:
         s.skull = {p: s.c[p] for p in s.head if not s.isbun(*p)}
         hair = [p for p, c in s.skull.items() if c in 'hHl' and p[1] < s.chin-3]; s.x0, s.x1, s.y0 = min(p[0] for p in hair), max(p[0] for p in hair), min(p[1] for p in hair)
         s.top = s.chin + 2                                            # 몸 첫 줄
-    def inhead(s, x, y): lo, hi = s.span.get(y, s.span['*']); return y <= s.chin and lo-1 <= x <= hi+1 and (y not in s.span or lo <= x <= hi) and not (s.k in ('joy0','joy1') and x <= 10)
+    def inhead(s, x, y): lo, hi = s.span.get(y, s.span['*']); return y <= s.chin and lo-1 <= x <= hi+1 and (y not in s.span or lo <= x <= hi) and not (s.k in ('joy0','joy1') and (x <= 10 or x <= 13 and y <= 8))     # 치켜든 밀대 머리의 테두리는 머리카락이 아니다
     def isbun(s, x, y): return y <= s.bun if isinstance(s.bun, int) else x < s.bun.get(y, 99 if y < min(s.bun) else 0)
     def put(s, im, x, y, c):
         if 0 <= x+s.dx < FW and 0 <= y+s.dy < FH: im.putpixel((x+s.dx, y+s.dy), hx(c))
@@ -50,6 +50,7 @@ def wear(s, of, k='', belly=None, tail=None, pal=None):
                     if pat == 'check' and (x//2 + y//2) % 2: col = arm['q']
                     if pat == 'stripe' and (y - s.top) % 3 == 1: col = arm['q']
                     if pat == 'dot' and (x + 2*y) % 5 == 0: col = '#e0604e'
+                    if pat == 'seed' and (x + 2*y) % 5 == 0: col = '#fff0b8'
                     if pat == 'bib' and not sl: col = g.CREAM['p'] if y < s.top+2 and not (s.kind != 'side' and abs(X) == 3) else g.DENIM['P' if c != 't' and y == s.waist else 'p']
                     if pat == 'uniform' and y == s.waist-3: col = '#fff6dc'
                     if pat == 'uniform' and y == s.waist-2: col = '#f0b840'
@@ -61,6 +62,9 @@ def wear(s, of, k='', belly=None, tail=None, pal=None):
         if T(s.cx+x, s.top+y): s.put(im, s.cx+x, s.top+y, c)
     if belly and front:
         for y, w in ((1,2),(2,3),(3,3),(4,3),(5,3),(6,2)): [dot(x, y, belly) for x in range(-w, w+1)]
+    if pat == 'seed' and s.kind != 'side': [dot(x, 0, '#6fae5a') for x in range(-4, 5)]; [dot(x, 1, '#6fae5a') for x in (-3, 0, 3)]
+    if pat == 'sailor' and s.kind == 'back': [dot(x, y, '#ffffff' if y == 2 else '#4c649c') for y in (0, 1, 2) for x in range(-4, 5)]
+    if pat == 'sailor' and front: [dot(x, 0, '#4c649c') for x in (-4,-3,-2,2,3,4)]; [dot(x, 1, '#4c649c') for x in (-3,-2,2,3)]; [dot(x, y, '#e0465a') for x, y in ((-2,2),(-1,2),(0,2),(1,2),(2,2),(-1,3),(1,3))]
     if pat == 'star' and s.kind != 'side' and s.cx: [dot(x, y, '#ffd866') for x, y in ((0,2),(-1,3),(0,3),(1,3),(0,4))]
     if pat == 'bib' and front: [dot(x, 2, '#ffd866') for x in (-3, 3)]
     if pat == 'scarf' and s.kind != 'side':
@@ -121,6 +125,20 @@ def head(s, style):
         t = ['..aa.','.hhhh','hhlhh','hlhhh','hhhhh','hhhhH','hhhH.','HhhH.','.HH..']; y = B-8
         back.append((t, L-5, y))
         if s.kind != 'side': back.append(([r[::-1] for r in t], R+1, y))
+    if style == 'puff':                                               # 양쪽 만두머리
+        t = ['.hhh.','hlhhh','hlhhH','hhhHH','.aaa.']
+        for x0, f in (((L+3, 0),) if s.kind in ('side', 'crouch') else ((L, 0), (R-4, 1))):
+            for y, r in enumerate(t):
+                for x, c in enumerate(r[::-1] if f else r):
+                    if c != '.': q[x0+x, s.y0-4+y] = c
+    if style == 'pony':                                               # 높이 묶어 옆으로 늘어뜨린 꼬리
+        t = ['aahh..','aahhhh','.hhlhh','..hlhh','..hhhh','..hhhH','...hHH','...HH.']
+        if s.kind == 'back':
+            for y, r in enumerate(['..aa..','.HhhH.','HhhhhH','HhlhhH','HhlhhH','HhhhhH','HhhhhH','.HhhH.','..HH..']):
+                for x, c in enumerate(r):
+                    if c != '.': q[s.cx-3+x, s.y0+3+y] = c
+        elif s.kind == 'front': back.append((t, R-1, s.y0+1))
+        else: back.append(([r[::-1] for r in t], L-4, s.y0+1))
     if style == 'cap':
         C = {'front': ['.....aaaaaaaa.....','...aaawwwwwaaaa...','..aaawwwwwwwaaaa..','.aaaawwyywwwaaaaa.','.aaaawwyywwwaaaaa.','aaaaaawwwwwaaaaaaa','AAaaaaaaaaaaaaaaaa','.AAAAAAAAAAAAAAAA.'],
              'back': ['.....aaaaaaaa.....','...aaaaaaaaaaaa...','..aaaaaaaaaaaaaa..','.aaaaaaaaaaaaaaaa.','.aaaaaaaaaaaaaaaa.','aaaaaAAAAAAAAaaaaa','AAAAAhhhhhhhhAAAAA']}
@@ -149,6 +167,10 @@ def hood(s, k, a, look, extra):
         if c in 'hHlsSb' and (c in 'hHl' or s.kind == 'back' or (c in 'sS' and side < 2 and s.kind == 'front')) and (s.kind == 'back' or up < 4 or side < (2 if s.kind == 'front' else 6)): c = {'h':'1','H':'2','l':'3','s':'2','S':'2','b':'2'}[c]
         out[x, y] = c
     im = paint(s, out, P); E, both = extra; w = s.x1 - s.x0 + 1
+    if k == 'chick':                                                   # 정수리 깃털과 부리
+        s.stamp(im, E, s.x0+w//2-2, s.y0-3)
+        if s.kind in ('front', 'q34'): s.stamp(im, spr(["ooo",".o."], pal={'o':'#f0963c'}), s.x0+w//2-1, s.y0+3)
+        return im
     if k == 'dino':
         for x, y in {'back': [(w//2-2, -3), (w//2-2, 3), (w//2-2, 9)], 'side': [(6, -3), (1, 0), (-3, 6)]}.get(s.kind, [(w//2-2, -3)]): s.stamp(im, E, s.x0+x, s.y0+y)
         return im
@@ -180,18 +202,18 @@ def sheet(fn, name):
 def build(suits, tails, hats, hp):
     look = {k: v for k, v in BUN.items()}
     for nm, of in [('pink', (dict(q='#ffd0dc', p='#fea5b8', P='#de708e', D='#bc4268'),)*3 + (g.WHITE, '')), *g.OUTFITS]: sheet(lambda s: wear(s, of, 'pink' if nm == 'pink' else ''), f'wear_{nm}.png')
-    hairs = [(n, n, p) for n, p in g.HAIRS if n != 'bun'] + [('mint', 'twin', {'h':'#7cc8bc','H':'#4c968e','l':'#b8ece0','a':'#ffd866','A':'#e59a38'}), ('rose', 'bob', {'h':'#e88fa0','H':'#b85c74','l':'#ffc4cc'})]
+    hairs = [(n, n, p) for n, p in g.HAIRS if n != 'bun'] + [('mint', 'twin', {'h':'#7cc8bc','H':'#4c968e','l':'#b8ece0','a':'#ffd866','A':'#e59a38'}), ('rose', 'bob', {'h':'#e88fa0','H':'#b85c74','l':'#ffc4cc'}), ('pony', 'pony', {'h':'#b8503c','H':'#80302c','l':'#e08460','a':'#8fd0b0','A':'#4f9a80'}), ('puff', 'puff', {'h':'#a488d0','H':'#7258a0','l':'#d0bcf0','a':'#ffd866','A':'#e59a38'})]
     sheet(lambda s: paint(s, head(s, 'bun')[0], BUN), 'hair_bun.png'); Image.new('RGBA', (FW*3, FH*len(GRID))).save(OUT + 'hairb_bun.png')
     for nm, st, pal in hairs:
         if nm == 'cap': pal = {**pal, **{k: BUN[k] for k in 'hHl'}}
         def behind(s):
             im = Image.new('RGBA', (FW, FH)); [s.stamp(im, spr(r, pal={**BASE, **pal}), x, y) for r, x, y in head(s, st)[1]]; return im
         sheet(lambda s: paint(s, head(s, st)[0], pal), f'hair_{nm}.png'); sheet(behind, f'hairb_{nm}.png')
-    EARS = {'bear': [".uu.","uppu","uppu",".uu."], 'bunny': [".uu.","uppu","uppu","uppu","uppu","uppu","uuuu"], 'tux': ["uu...","uuu..","uppu.","uppuu"], 'frog': [".uuuu.","uwwwwu","uwkkwu","uwkkwu",".uwwu."], 'dino': ["..o..",".ooo.","ooooo"]}
+    EARS = {'bear': [".uu.","uppu","uppu",".uu."], 'bunny': [".uu.","uppu","uppu","uppu","uppu","uppu","uuuu"], 'tux': ["uu...","uuu..","uppu.","uppuu"], 'frog': [".uuuu.","uwwwwu","uwkkwu","uwkkwu",".uwwu."], 'dino': ["..o..",".ooo.","ooooo"], 'chick': [".uu..","..uu.",".uuu."]}
     for k, (of, belly, kind) in suits.items():
         a = of[0]; T = spr(tails[k], pal={'u':of[1]['p'], 'w':'#ffffff'}) if k in tails else None
         if T and k == 'dino': T = T.transpose(Image.FLIP_LEFT_RIGHT)
         sheet(lambda s: wear(s, of, k, belly, T), f'wear_{k}.png')
         if kind == 'hood': E = spr(EARS[k], pal={'u':a['p'], 'p':'#f0d2a4' if k == 'bear' else '#f2b8b4', 'w':'#ffffff', 'k':OL, 'o':'#f0a04c'}); sheet(lambda s: hood(s, k, a, look, (E, 1)), f'suit_{k}.png')
         elif k == 'astro': sheet(lambda s: helmet(s, look), 'suit_astro.png')
-        else: sheet(lambda s: hat(s, hats[k][0], {'baker':-8,'barista':-2,'fire':-3,'wizard':-10,'jjim':-3,'gamer':-3}[k], hp[k], look), f'suit_{k}.png')
+        else: sheet(lambda s: hat(s, hats[k][0], {'baker':-8,'barista':-2,'fire':-3,'wizard':-10,'jjim':-3,'gamer':-3,'police':-3,'farmer':-3}[k], hp[k], look), f'suit_{k}.png')

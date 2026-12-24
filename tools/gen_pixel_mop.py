@@ -50,5 +50,7 @@ MOPS = {
  'mopstr': newhead(('#d9a066', '#9a6a40'), 4, lambda j, w: [5, 7, 9, 10][j], strands),
  'vacuum': newhead(('#e4eaf2', '#8a94ac'), 3, lambda j, w: [4, 5, 6][j], vacuum),
  'witch': newhead(('#a884dc', '#6a4ca4'), 5, lambda j, w: [3, 4, 6, 8, 9][j], straw('#ffd866', '#e8b0e0', '#b478c4')),
+ 'mopberry': recolor(('#e4f0c8', '#7fae5a'), ('#a4d47e', '#6fae5a', '#4c8444'), ('#ff9ca4', '#d84c5c')),
+ 'duster': newhead(('#fff0f4', '#c89cb0'), 5, lambda j, w: [4, 7, 9, 10, 9][j], lambda i, j, w, n: ['#f4808c','#ffb070','#ffe07a','#8cd08c','#7fb0f0','#b48ce0','#f4a8d0'][min(6, j)] if (i+j) % 4 else '#fff6f0'),
  'mopgold': recolor(('#ffe48a', '#d99a30'), ('#ffd24a', '#f0b030', '#b87420'), ('#fff6c8', '#f5cc50'))}
 def build(): [sheet(f, f'acc_{k}.png') for k, f in MOPS.items()]

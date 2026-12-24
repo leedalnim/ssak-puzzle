@@ -68,6 +68,7 @@ def pin(rows, side, back, off):
         if s.s.kind == 'back': return s.art(rows, *back)
         s.art(rows, s.at['bow'][0] + off[0], s.at['bow'][1] + off[1])
     return f
+starpin = pin(["...y...","..yyy..","yywyyyy",".yyyyY.",".yyYyY.",".Y...Y."], (12,10), (3,10), (0,0))
 bow, flower = pin(BOW, (10,10), (3,9), (0,0)), pin(FLOWER, (14,11), (4,12), (1,2))
 def scarf(s):
     s.keep = True
@@ -108,5 +109,5 @@ def build():
     def draw(fn):
         def f(pose): s = Pen(pose); fn(s); return s.im
         return f
-    for n, fn in (('glasses', glasses), ('shades', shades), ('bow', bow), ('flower', flower), ('scarf', scarf), ('phones', phones), ('bag', bag), ('wings', wings)): sheet(draw(fn), f'acc_{n}.png')
+    for n, fn in (('glasses', glasses), ('shades', shades), ('bow', bow), ('flower', flower), ('starpin', starpin), ('scarf', scarf), ('phones', phones), ('bag', bag), ('wings', wings)): sheet(draw(fn), f'acc_{n}.png')
     sheet(draw(wings_back), 'accb_wings.png'); cat_acc('bell'); cat_acc('tie'); import gen_pixel_cat; gen_pixel_cat.build()

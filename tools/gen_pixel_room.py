@@ -344,6 +344,61 @@ BOWL=["..wwwwwww..",".w.......w.","waaaaaaaaaw","waaoaaaaaaw","waooooaoaaw","wak
 CUSHH=[".rrr...rrr.","rRrrr.rrrrr","rrrrrrrrrrr","rrrrrrrrrrr",".rrrrrrrrr.","..rrrrrrr..","...rrrrr...","....rrr....",".....r....."]
 XT={**PL,'a':'#a8dcec','L':'#a4d47e','R':'#ff9ca4'}
 def sprx(art,x,y,z=0): return lambda l:l.art(art,x,y,z,XT)
+# ── 종류마다 3의 배수가 되게 채운 것들
+def shaped(f):                                   # 화면에서 똑바로 보이는 모양 러그. f(가로, 세로): 가운데가 0, 위가 +
+    def g(l):
+        for k,dim in((0,.74),(1,1)): l.face('top',k,14,114,16,116,lambda u,v:(lambda c:c and mul(c,dim))(f(u-v,50-(u+v)/2)))
+    return g
+def inheart(X,Y): X,Y=X/33,(Y+2)/17; return (X*X+Y*Y-1)**3-X*X*Y*Y*Y<0
+def heartrug(X,Y): return None if not inheart(X,Y) else '#fff0f3' if not inheart(X*1.13,Y*1.16+.6) else '#f8a4b8' if int(X+80)%12<3 and int(Y+40+int(X+80)//12%2*4)%8<2 else '#f07e98'
+def pawrug(X,Y):
+    for x,y,a,b,c in((0,-5,22,11,'#fbc0c8'),(-29,3,8,6,'#fbc0c8'),(-11,12,8,6,'#fbc0c8'),(11,12,8,6,'#fbc0c8'),(29,3,8,6,'#fbc0c8')):
+        if ((X-x)/a)**2+((Y-y)/b)**2<1: return '#ee94a4' if ((X-x)/a)**2+((Y-y)/b)**2>.72 else c
+    return '#fff8ee' if (X/43)**2+(Y/21.5)**2<1 else None
+def bowhead(u,v):
+    d=((u-18)**2+v*v)**.5
+    return None if d>=14 and v>=2 else '#fff6ec' if d<3.5 or d>=14 else ['#b48ce0','#7fb0f0','#8cd08c','#ffe07a','#ffb070','#f4808c'][min(5,int((d-3.5)/1.75))]
+def shellhead(u,v):
+    t=math.atan2(v+1,u-18); d=((u-18)**2+(v+1)**2)**.5; e=13+1.4*abs(math.sin(t*4.5))
+    return None if d>=e and v>=2 else '#f4a08c' if d<3 or abs(math.sin(t*4.5))<.3 else '#ffd4c4'
+def vend(x,y):
+    def f(u,v):
+        i,j=int(u),int(v)
+        if 2<=i<14 and 13<=j<30: 
+            if j in(13,18,24) : return '#8a94ac'
+            return ['#e0465a','#5cb0e0','#ffd457','#6fae5a','#f0963c'][(i//3+(j//6)*2)%5] if i%3!=1 and (j-14)%6<4 else '#eaf6fa'
+        if 16<=i<19: return '#ffe08a' if j in(26,27) else '#2b2840' if 20<=j<23 else '#ffffff' if j in(16,17) else '#c23c48'
+        if 3<=i<14 and 4<=j<9: return '#3a2430' if j<8 else '#8c2c3c'
+        return '#ffffff' if 10<=j<11 else '#e0565e'
+    return lambda l:(l.box(x,y,0,20,15,33,'#f48c88',f,'#b03c48'),l.face('right',x+20,y+3,y+12,12,24,'#c85058'))
+def aqua(x,y):
+    A=["...oo......",".oowoo..o..","okowooooo..","ooowooo.o..",".oo.oo....."]
+    def f(u,v):
+        i,j=int(u),int(v)
+        if j>=15: return '#5a5468'
+        if j<2: return '#f0dca0' if (i*7+j)%5 else '#d8b868'
+        for x0,y0,c,q in((3,8,'#f0803c','#ffffff'),(18,5,'#ffd457','#fff6cc')):
+            a,b=i-x0,j-y0
+            if 0<=b<5 and 0<=a<11:
+                t=A[4-b][a]
+                if t!='.': return {'o':c,'w':q,'k':OL}[t]
+        if i in(15,16) and j<9+(i==16) or i==29 and j<11 or i in(2,) and j<6: return '#5cae6a' if j%3 else '#8cd08c'
+        if (i,j) in((8,3),(9,5),(24,12),(25,13),(14,12)): return '#ffffff'
+        return '#8cd4ec' if j>11 else '#6cc0e0'
+    return lambda l:(l.box(x,y,0,32,13,9,**wood('#b87c50')),l.face('left',y+13,x+15.5,x+16.5,1,8,'#7c4c30'),l.face('left',y+13,x+13,x+14.5,4,6,'#ffe08a'),l.face('left',y+13,x+17.5,x+19,4,6,'#ffe08a'),l.box(x,y,9,32,13,16,'#a8e0f0',f,lambda u,v:'#5a5468' if v>=15 else '#4ca0c4'),l.face('top',25,x+3,x+29,y+3,y+10,'#5a5468'))
+def piano(x,y):
+    c='#7c4a34'
+    return [lambda l:(l.box(x,y,0,9,36,26,mul(c,1.25),c,mul(c,1.02)),l.face('right',x+9,y+3,y+33,14,23,mul(c,1.18)),l.face('right',x+9,y+12,y+24,14,21,lambda u,v:'#3a2430' if int(v)%2==0 and 1<u<11 and int(u*3+v)%4 else '#fffaf0'),
+      l.box(x+9,y+1,0,6,2.5,9,mul(c,1.2),c,mul(c,.9)),l.box(x+9,y+32.5,0,6,2.5,9,mul(c,1.2),c,mul(c,.9)),l.box(x+9,y,9,8,36,3,lambda u,v:mul(c,1.2) if v<2 or v>=34 else '#2b2032' if u<4.5 and int(v)%4 in(0,1) and int(v)//4%4!=3 else '#ddd2d0' if int(v)%4==3 else '#ffffff',mul(c,1.05),mul(c,.95))),
+     lambda l:(l.box(x+24,y+12,0,2,2,8,**wood(c)),l.box(x+32,y+12,0,2,2,8,**wood(c)),l.box(x+24,y+22,0,2,2,8,**wood(c)),l.box(x+32,y+22,0,2,2,8,**wood(c)),l.box(x+23,y+11,8,12,14,3,'#e8707c','#cc505e','#a83c4c'))]
+def kotatsu(x,y):
+    q=plaid('#e8707c','#f4a08c','#ffe0c8')
+    return [lambda l:(l.box(x,y,0,28,34,3,q,lambda u,v:mul(q(u,v),.94),lambda u,v:mul(q(u,v),.82)),l.box(x+2,y+2,3,24,30,7,q,lambda u,v:mul(q(u,v+3),.92),lambda u,v:mul(q(u,v+3),.8)),l.box(x+3,y+4,10,22,26,2,**wood('#c98a50')),
+      l.art(["..ooo...",".ogooo..","ooooogo.","ooooooooo","ddddddddd",".ddddddd."],x+13,y+18,12,{'o':'#f79a3c','g':'#6fae5a','d':'#a8703f'}),l.art(["ww.","wwk","ww."],x+20,y+27,12,{'w':'#ffffff','k':'#b8c4d8'}))]
+GUITAR=["...kk...","..yTTy..","..yTTy..","...TT...","...TT...","...TT...","...TT...","...TT...","...TT...","..uTTu..",".uuTTuu.",".uuTTuu.","..uTTu..","..ukku..",".uukkuu.","uuuuuuuu","uuTTTTuu","uuuuuuuu",".uuuuuu.","..uuuu.."]
+MOONA=["......yyyy........","....yyyyy.........","...yyyyy......s...","..yyyyy......sss..","..yyyy......sssss.",".yyyyy.......sss..",".yykyyy......s.s..",".yyyyyyy..........",".Yypyyyyy...y.....",".Yyyyyyyyyyyy..s..","..Yyyyyyyyyy..sss.","...YYyyyyyY....s..",".....YYYY........."]
+ROBOT=["....r....","....k....",".aaaaaaa.",".awwawwa.",".awkawka.",".aaaaaaa.",".aakkkaa.","..WWWWW..","wWWyWrWWw","wWWWWWWWw","wWWWWWWWw","..kk.kk..",".WWW.WWW."]
+MUSH=["...rrrrr...",".rrwwrrrrr.","rrrwwrrwwrr","rrrrrrrwwrr","rwwrrrrrrrr","rrrrrrrrwrr",".UUUUUUUUU.","...cccccc..","...ckcckc..","...cccccc..","...cppppc..","....cccc..."]
 # (자리, 열쇠, 이름, 값, 그림들, 그림자)
 ITEMS=[
  ('wall','cream','크림 벽지',0,walls(dots('#f3dfb4','#e4c48c',14),dots('#fbeac6','#ecd0a0',14),('#efe0c4','#fff4dc','#cfa87c'),'#cda878')),
@@ -371,6 +426,7 @@ ITEMS=[
  ('pic','cream','크림이 사진',60,photo('acc_fur_cream.png','#bfe0c8','#f5c04e')),
  ('pic','mack','고등어 사진',60,photo('acc_fur_mack.png','#bcd8f0','#fffaf4')),
  ('pic','ochre','황토 고등어 사진',60,photo('acc_fur_ochre.png','#fbd8c0','#d8604e')),
+ ('pic','calico','삼색이 사진',60,photo('acc_fur_calico.png','#c8dcf4','#8cc07c')),
  ('pic','sea','돛단배 그림',50,scene(62,34,18,16,sea,'#fffaf4')),
  ('pic','fish','생선 그림',40,scene(61,34,20,16,fish,'#7fb0d8')),
  ('pic','mount','노을 산 그림',70,scene(61,34,20,16,mount,'#8a5430')),
@@ -380,6 +436,8 @@ ITEMS=[
  ('deco','shelf','벽 선반',70,shelf('R',50,43,'#e8b878',[(4,9,'#e8785a'),(3,11,'#7fb0d8'),(5,8,'#ffd86a'),(4,10,'#8cc07c')])),
  ('deco','clock','동그란 시계',40,paint(56,40,17,17,clock)),
  ('deco','bone','생선뼈 장식',30,rows(53,43,BONE,XP)),
+ ('deco','moon','달과 별',50,lambda l:l.art(MOONA,64,2,50,{**XP,'Y':'#f0b030','s':'#ffe27a','p':'#f4a090'})),
+ ('deco','guitar','벽걸이 기타',90,rows(60,35,GUITAR,XP)),
  ('deco','cork','메모 게시판',60,paint(52,40,28,18,cork)),
  ('deco','mirror','금테 거울',70,paint(57,38,15,20,mirror)),
  ('deco','beads','구슬 발',60,paint(51,38,29,22,beads)),
@@ -392,6 +450,8 @@ ITEMS=[
  ('rug','pink','분홍 러그',50,rug(40,44,46,44,'#ef8fa8','#fff6f6','#fbc4d0',polka('#fff0f3'))),
  ('rug','sky','하늘 러그',50,rug(40,44,46,44,'#6fa8d0','#f4fbff','#b4dcf0',polka('#ffffff'))),
  ('rug','star','별밤 러그',60,rug(40,44,46,44,'#3a3270','#b8a8ec','#6458ac',lambda u,v:'#ffe9a0' if int(u)%12<2 and (int(v)+int(u)//12%2*6)%12<2 else None)),
+ ('rug','heart','하트 러그',70,shaped(heartrug)),
+ ('rug','paw','발바닥 러그',90,shaped(pawrug)),
  ('bed','wood','나무 침대',0,bed(8,1,'#c98650','#fff0d2','#b5cf94','#7da868','#7fae62'),(8,8,38,50)),
  ('bed','berry','공주 침대',160,bed(8,1,'#fff4f4','#fff8f8','#fcc4d0','#f28fa8','#f07898'),(8,8,38,50)),
  ('bed','sky','하늘 침대',160,bed(8,1,'#e8d8c0','#f4fbff','#a8d4f0','#6fb0dc','#ffe08a'),(8,8,38,50)),
@@ -402,18 +462,24 @@ ITEMS=[
  ('bed','bear','곰돌이 침대',180,bed(8,1,'#c98f5c','','','','#e0665c',plaid('#f6e0bc','#ecc890','#dcac70'),bearears('#c98f5c','#f2d0a0')),(8,8,38,50)),
  ('bed','cloud','구름 침대',190,bed(8,1,'#e8f2fa','','','','#ffe08a',dotted('#9cd0f0','#ffffff',8),cloudy('#ffffff')),(8,8,38,50)),
  ('bed','heart','하트 침대',220,bed(8,1,'#f07898','','','','#ffffff',dotted('#ffd4de','#f07898',8),heartop('#f07898')),(8,8,38,50)),
+ ('bed','sea','조개 침대',200,bed(8,1,'#5c9cc8','','','','#ffd8cc',lambda u,v:'#ffffff' if (int(v)+int(u)//5%2)%8==0 else '#74bcdc' if (int(v)+int(u)//5%2)%8==1 else '#8cd0e8',shellhead),(8,8,38,50)),
+ ('bed','rainbow','무지개 침대',240,bed(8,1,'#fff0e4','','','','#ffb8c8',lambda u,v:['#f8b0b8','#fcd0a8','#fdeeb0','#bfe4b8','#b4d4f4','#d4c0f0'][int(v)//5%6],bowhead),(8,8,38,50)),
  ('side','fridge','민트 냉장고',110,fridge(56,1,'#a4dcc4'),(56,5,24,16)),
  ('side','book','책장',120,shelfcase(48,1,'#e0a870',34),(48,4,38,12)),
  ('side','tv','레트로 티비',130,tv(52,2,'#f08058'),(52,5,30,14)),
  ('side','tower','캣타워',150,tower(56,3,'#f48fa8','#9cd0a8'),(56,6,28,20)),
  ('side','wash','드럼 세탁기',120,washer(56,1),(56,5,24,16)),
  ('side','robe','나무 옷장',140,wardrobe(50,1,'#d9a066'),(50,4,34,13)),
+ ('side','vend','음료 자판기',150,vend(56,1),(56,5,24,16)),
+ ('side','aqua','큰 수족관',190,aqua(50,1),(50,4,36,15)),
  ('side','fire','벽난로',200,fireplace(50,1),(50,4,36,12)),
  ('desk','wood','책상과 의자',90,[desk(1,50,WOOD),laptop(4,60,lambda u,v:'#ffffff' if 5<v<8 and 3<u<9 else '#bfe8e4'),chair(24,62,'#6f9a5c')],(4,56,20,30)),
  ('desk','sofa','분홍 소파',140,[sofa(1,51,'#f48fa8','#fff0f0'),spr(CUSH,14,68,14)],(4,54,22,36)),
  ('desk','mint','민트 소파',140,[sofa(1,51,'#7cc4a4','#fff6dc'),spr(CUSH,14,68,14)],(4,54,22,36)),
  ('desk','game','게임 책상',180,[desk(1,50,'#5c5688'),laptop(3,58,MOON),chair(24,62,'#e0606a')],(4,56,20,30)),
  ('desk','tea','티타임 테이블',120,tea(1,50),(6,54,20,36)),
+ ('desk','kota','귤 코타츠',150,kotatsu(1,51),(4,54,30,38)),
+ ('desk','piano','피아노',230,piano(1,50),(4,55,26,34)),
  ('desk','vanity','공주 화장대',160,vanity(1,50),(4,56,20,30)),
  ('desk','bear','곰돌이 소파',210,[sofa(1,51,'#f7a4b8','#fff4f4','#ffe0e6'),spr(CUSH,14,68,14)],(4,54,22,36)),
  ('toy','yarn','노란 털실',20,spr(YARN,80,30),(76,28,7,6)),
@@ -425,10 +491,12 @@ ITEMS=[
  ('toy','books','책 더미',40,sprx(BOOKS,81,31),(76,28,9,7)),
  ('toy','heart','하트 쿠션',50,sprx(CUSHH,80,31),(76,29,8,6)),
  ('toy','bowl','금붕어 어항',80,sprx(BOWL,81,31),(76,28,9,7)),
+ ('toy','robot','장난감 로봇',60,sprx(ROBOT,81,31),(76,28,9,7)),
+ ('toy','mush','버섯 조명',60,sprx(MUSH,81,31),(76,28,9,7)),
  ('toy','bear','곰 인형',70,spr(BEAR,80,32),(76,30,9,6)),
 ]
 # 판을 닦을수록 조금씩 들어오는 물건(20의 배수는 장소 완주 선물과 겹치니 피한다)
-NEED={'bed_straw':8,'side_wash':14,'bed_cat':19,'desk_tea':23,'side_robe':29,'bed_bear':35,'desk_vanity':39,'bed_cloud':46,'desk_bear':57,'side_fire':69,'bed_heart':81,'pic_sea':5,'toy_cactus':7,'deco_cork':11,'pic_fish':13,'toy_heart':16,'deco_mirror':21,'deco_beads':24,'toy_bowl':27,'pic_mount':33,'deco_hang':36,'deco_lights':44,'deco_rainbow':53,'deco_wreath':65,'deco_cuckoo':75,'rug_pink':3,'toy_gift':6,'wall_mint':9,'deco_shelf':12,'win_sea':15,'floor_berry':18,'bed_berry':22,'side_tv':25,'pic_bear':28,'wall_brick':31,'win_sunset':34,'floor_mint':37,'desk_mint':42,'side_tower':45,'toy_bear':48,'wall_sky':51,'win_snow':55,'bed_sky':58,'rug_sky':63,'floor_grass':67,'desk_game':72,'win_night':77,'rug_star':83,'pic_neon':88,'wall_star':94,'bed_star':103}
+NEED={'rug_heart':17,'deco_guitar':26,'side_vend':30,'desk_kota':38,'toy_mush':41,'bed_sea':50,'side_aqua':61,'desk_piano':74,'rug_paw':86,'bed_rainbow':98,'bed_straw':8,'side_wash':14,'bed_cat':19,'desk_tea':23,'side_robe':29,'bed_bear':35,'desk_vanity':39,'bed_cloud':46,'desk_bear':57,'side_fire':69,'bed_heart':81,'pic_sea':5,'toy_cactus':7,'deco_cork':11,'pic_fish':13,'toy_heart':16,'deco_mirror':21,'deco_beads':24,'toy_bowl':27,'pic_mount':33,'deco_hang':36,'deco_lights':44,'deco_rainbow':53,'deco_wreath':64,'deco_cuckoo':75,'rug_pink':3,'toy_gift':6,'wall_mint':9,'deco_shelf':12,'win_sea':15,'floor_berry':18,'bed_berry':22,'side_tv':25,'pic_bear':28,'wall_brick':31,'win_sunset':34,'floor_mint':37,'desk_mint':42,'side_tower':45,'toy_bear':48,'wall_sky':51,'win_snow':55,'bed_sky':58,'rug_sky':63,'floor_grass':67,'desk_game':72,'win_night':77,'rug_star':83,'pic_neon':88,'wall_star':94,'bed_star':103}
 def build():
     done=[]; W2=512
     for at,k,name,price,fn,*sh in ITEMS:

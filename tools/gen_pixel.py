@@ -129,9 +129,11 @@ def ramp(q, p, P, D): return {'q':q, 'p':p, 'P':P, 'D':D}
 GREEN = ramp('#e6f0cf','#b3cf94','#86ae6e','#48704e'); SKY = ramp('#e4f0f8','#a9cbe6','#7aa6d0','#41648f'); LILAC = ramp('#ece2f6','#c6b0e2','#a085c8','#634b8c')
 CORAL = ramp('#fff0dc','#f6c9a0','#e58a62','#a84c40'); CREAM = ramp('#fffaf0','#f4e4c8','#d8bf9c','#8d6a54'); DENIM = ramp('#7f9fc8','#6686b4','#4d6b9c','#304468')
 JADE = ramp('#58ae7c','#409468','#2f7a56','#1f5040'); COAL = ramp('#5e5a6c','#4b4758','#3b3746','#262331'); WHITE = {'P':'#f4eee6','D':'#a89a98'}
+BERRY = ramp('#ffb8b0','#f07a74','#cc4a54','#8c2c3c'); SAIL = ramp('#ffffff','#f6f4f8','#d4d4e2','#8a8aa4'); NAVY = ramp('#7088c0','#4c649c','#384c80','#26345c')
 # (소매, 몸통, 바지, 신발, 무늬)
 OUTFITS = [('check',(GREEN,GREEN,GREEN,GREEN,'check')), ('stripe',(SKY,SKY,SKY,SKY,'stripe')), ('star',(LILAC,LILAC,LILAC,LILAC,'star')), ('dot',(CORAL,CORAL,CORAL,CORAL,'dot')),
-           ('overall',(CREAM,DENIM,DENIM,WHITE,'bib')), ('uniform',(JADE,JADE,COAL,WHITE,'uniform'))]
+           ('overall',(CREAM,DENIM,DENIM,WHITE,'bib')), ('uniform',(JADE,JADE,COAL,WHITE,'uniform')),
+           ('seed',(BERRY,BERRY,BERRY,WHITE,'seed')), ('sailor',(SAIL,SAIL,NAVY,WHITE,'sailor'))]
 BROWN = {'h':'#7a4836','H':'#52302c','l':'#ad7452'}
 HAIRS = [('bun',{**BROWN,'a':'#ffd866','A':'#e59a38'}), ('bob',{'h':'#4f4048','H':'#352a36','l':'#80686c'}), ('twin',{'h':'#c4703c','H':'#8a4630','l':'#eaa463','a':'#8fd0b0','A':'#4f9a80'}),
          ('long',{'h':'#e2b04e','H':'#a8743a','l':'#fbdc88','a':'#ef8f9c','A':'#b8566c'}), ('cap',{**BROWN,'a':'#4fae6c','A':'#2c7450','w':'#fff9ea','y':'#ffd23e'})]
