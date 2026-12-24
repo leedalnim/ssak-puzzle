@@ -1,10 +1,10 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=33';
-import * as Sfx from './sfx.js?v=33';
-import { save, store, HAIR, WEAR, ACC, seen, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=33';
+import { initInput, DIRS } from './input.js?v=34';
+import * as Sfx from './sfx.js?v=34';
+import { save, store, HAIR, WEAR, ACC, seen, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=34';
 
-const V = '?v=33', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=34', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -14,7 +14,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls = '', ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
 const MARK = ['play', 'next', 'redo', 'fork', 'home', 'shop', 'note', 'snd', 'help', 'down', 'up', 'copy', 'paste', 'close', 'ok', 'grid', 'skip', 'time', 'back'];
-const mark = (n) => n === 'coin' ? pic('coin', 12, 11, .8) : cut('ui', MARK.indexOf(n), 11, 11, MARK.length, .8);
+const mark = (n) => n === 'coin' ? pic('coin', 12, 11) : cut('ui', MARK.indexOf(n), 11, 11, MARK.length);
 const btn = (text, fn, cls = '', icon = '') => { const b = el('button', `btn ${cls}`, ...(icon ? [mark(icon)] : []), text); b.type = 'button'; b.onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; return b; };
 const later = (fn, ms) => setTimeout(fn, ms);
 const cv = $('game'), ctx = cv.getContext('2d'), IMG = {}, SRC = {};
@@ -22,6 +22,22 @@ const APP = !!(navigator.standalone || matchMedia('(display-mode: standalone)').
 let lift = 0, H = 390, OY = 0, BY = 176, stages = [], sols = {}, cur = 0, st, dur, wall, hero, trail, undo, left, timeLeft, elapsed, state = 'title';
 let items = [], fx = [], wipes = [], guide = null, wrong = null, gloom = 0, dusk = 0, P = PLACE[0], last = 0, clock = 0, scene = 'title';
 
+// 1배가 아닌 그림(1.6배 고양이 등)도 도트 한 칸을 화면 픽셀의 정수배로 맞춘다
+const SCALE = new Set(), dotName = (k) => `--d${Math.round(k * 100)}`, dotSize = (k) => `${Math.max(1, Math.round(k * unit)) / ratio}px`; let unit = 2, ratio = 1;
+const dot = (k) => { if (k === 1) return 'var(--px)'; if (!SCALE.has(k)) { SCALE.add(k); document.documentElement.style.setProperty(dotName(k), dotSize(k)); } return `var(${dotName(k)})`; };
+/** 가운데 맞춘 글씨가 반 픽셀에 걸치면 번진다. 그런 줄만 한 픽셀 들여 써서(가운데 정렬이라 반 픽셀 움직인다) 칸에 맞춘다 */
+let snap = false, asked = 0;
+function crisp() {
+  asked = 0; if (!snap) return; const it = document.createTreeWalker($('stage'), NodeFilter.SHOW_TEXT), g = document.createRange(), todo = new Set();
+  while (it.nextNode()) {
+    if (!it.currentNode.data.trim()) continue; g.selectNodeContents(it.currentNode); const q = g.getClientRects()[0]; if (!q) continue;
+    const x = q.left * ratio, off = Math.abs(x - Math.round(x)); if (off < .3) continue;
+    let e = it.currentNode.parentElement; while (e && getComputedStyle(e).display === 'inline') e = e.parentElement; if (e) todo.add(e);
+  }
+  todo.forEach(e => { e.style.textIndent = e.style.textIndent ? '' : `${1 / ratio}px`; });
+}
+const askCrisp = () => { asked ||= requestAnimationFrame(crisp); };
+new MutationObserver(askCrisp).observe($('stage'), { childList: true, subtree: true, characterData: true }); document.fonts?.addEventListener?.('loadingdone', askCrisp);
 function fit() {
   const vw = innerWidth, vh = innerHeight;
   let w = Math.min(vw, vw > vh ? vh * W / 390 : vh * W / MIN_H);   // 폰은 폭을 꽉, PC는 폰 비율의 세로 칸
@@ -30,7 +46,15 @@ function fit() {
   $('stage').style.marginLeft = wide ? `${Math.floor((vw - w) / 2 * r) / r}px` : ''; document.body.style.justifyContent = wide ? 'flex-start' : '';
   H = Math.max(MIN_H, Math.min(MAX_H, Math.round(W * vh / w))); OY = H - 390; BY = 176 + OY;
   cv.width = W; cv.height = H; cv.style.width = `${w}px`; cv.style.height = `${w * H / W}px`;
-  document.documentElement.style.setProperty('--px', `${w / W}px`);
+  const root = document.documentElement.style, u = w / W * r; unit = u; ratio = r; snap = wide;
+  root.setProperty('--px', `${w / W}px`); root.setProperty('--hp', `${1 / r}px`); SCALE.forEach(k => root.setProperty(dotName(k), dotSize(k)));
+  // 글씨도 도트라 글꼴의 한 칸(Galmuri11 은 1/12, Galmuri9 는 1/10)이 화면 픽셀의 정수배여야 또렷하다. 폰은 칸이 촘촘해 그대로 둔다
+  for (const n of [6, 7, 8, 9, 10, 12]) {
+    let best = [n * u, 'Galmuri11', 9];
+    if (wide && u >= 2) for (const [cell, name, cost] of [[12, 'Galmuri11', 0], [10, 'Galmuri9H', n === 9 ? .3 : .08]]) for (let m = 1; m < 12; m++) { const e = Math.abs(Math.log(cell * m / (n * u))) + cost; if (e < best[2]) best = [cell * m, name, e]; }
+    root.setProperty(`--f${n}`, `${best[0] / r}px`); root.setProperty(`--n${n}`, `'${best[1]}', 'Galmuri11', sans-serif`);
+  }
+  askCrisp();
   const ch = w * H / W, tall = wide && ch < vh; $('stage').style.height = tall ? `${ch}px` : ''; $('stage').style.marginTop = tall ? `${Math.floor((vh - ch) / 2 * r) / r}px` : '';
   lift = Math.min(8, Math.round((parseFloat(getComputedStyle($('safe')).paddingBottom) || 0) * .4 / (w / W)));   // 홈 화면 앱: 아이폰 아래쪽 막대를 피한다
 }
@@ -202,11 +226,11 @@ const josa = (w, a, b) => { const k = (w.charCodeAt(w.length - 1) - 44032) % 28;
 const clockText = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // ═════════════════════════════ 화면 조각 ═════════════════════════════
-const sz = (e, w, h) => { e.style.width = `calc(${w} * var(--px))`; e.style.height = `calc(${h} * var(--px))`; return e; };
-const pic = (n, w, h, k = 1) => { const i = sz(new Image(), w * k, h * k); i.src = SRC[n]; i.alt = ''; return i; };
+const sz = (e, w, h, k = 1) => { e.style.width = `calc(${w} * ${dot(k)})`; e.style.height = `calc(${h} * ${dot(k)})`; return e; };
+const pic = (n, w, h, k = 1) => { const i = sz(new Image(), w, h, k); i.src = SRC[n]; i.alt = ''; return i; };
 function cut(n, i, w, h, cols, k = 1) {
-  const e = sz(el('i', 'px'), w * k, h * k); e.style.backgroundImage = `url(${SRC[n]})`;
-  e.style.backgroundSize = `calc(${w * cols * k} * var(--px)) calc(${h * k} * var(--px))`; e.style.backgroundPosition = `calc(${-w * i * k} * var(--px)) 0`; return e;
+  const e = sz(el('i', 'px'), w, h, k); e.style.backgroundImage = `url(${SRC[n]})`;
+  e.style.backgroundSize = `calc(${w * cols} * ${dot(k)}) calc(${h} * ${dot(k)})`; e.style.backgroundPosition = `calc(${-w * i} * ${dot(k)}) 0`; return e;
 }
 const thing = (it, k = 1, on = full(it)) => cut(on ? 'items' : 'items_off', it.i, 16, 16, ITEMS.length, k);
 /** 물건 그림을 여백 없이 잘라 낸 것 — 글씨와 나란히 놓을 때 가운데가 맞는다 */
@@ -218,7 +242,7 @@ function middle(it) {
 /** 겹쳐 그린 주인공. crop: 얼굴만 [x,y,w,h] */
 function girlPic(hair, wear, row = 0, k = 1, crop = [5, 0, 46, 47], mop = true, acc = {}) {
   const c = document.createElement('canvas'), [x, y, w, h] = crop; c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  girlDraw(g, mop ? Math.round(row * 3) : POSE.stand, -x, -y, hair, wear, acc); return sz(c, w * k, h * k);
+  girlDraw(g, mop ? Math.round(row * 3) : POSE.stand, -x, -y, hair, wear, acc); return sz(c, w, h, k);
 }
 /** 주인공 그림 자리(가로 3칸 × 7줄). 앞 9칸은 앞·뒤·옆 걷기, 그다음이 동작 */
 const POSE = { stand: 9, joy: 10, think: 12, oops: 13, cry: 14, yawn: 15, doze: 16, proud: 17, reach: 18, pet: 19 };
@@ -231,10 +255,10 @@ const layers = (hair, wear, acc) => {
 /** 고양이 감정(cat.png 가로 순서) */
 const MOOD = ['basic', 'blink', 'happy', 'love', 'shock', 'cry', 'angry', 'sing'];
 const catDraw = (g, mood, tail, x = 0, y = 0, acc = save.acc.cat) => { g.drawImage(IMG.cat, MOOD.indexOf(mood) * 30, tail * 28, 30, 28, x, y, 30, 28); if (acc) g.drawImage(IMG[`acc_${acc}`], x, y); };
-const catPic = (k = 1.6, mood = 'basic', acc = save.acc.cat) => { const c = document.createElement('canvas'); c.width = 30; c.height = 28; catDraw(c.getContext('2d'), mood, 0, 0, 0, acc); return sz(c, 30 * k, 28 * k); };
+const catPic = (k = 1.6, mood = 'basic', acc = save.acc.cat) => { const c = document.createElement('canvas'); c.width = 30; c.height = 28; catDraw(c.getContext('2d'), mood, 0, 0, 0, acc); return sz(c, 30, 28, k); };
 /** 만세! 두 장(서서·폴짝)을 겹쳐 두고 번갈아 보여준다 */
 function joy(w, h, draw, cls = '') {
-  return el('div', `joy ${cls}`, ...[0, 1].map(f => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), f); return sz(c, w * 1.6, h * 1.6); }));
+  return el('div', `joy ${cls}`, ...[0, 1].map(f => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), f); return sz(c, w, h, 1.6); }));
 }
 /** 꽃가루 — 팝업 위에서 발밑까지 팔랑팔랑. 그림과 글씨 뒤로 지나간다 */
 function confetti(n = 38) {
@@ -551,7 +575,7 @@ async function boot() {
   $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!town && !$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
   const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'cat', 'digits', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.map(a => `acc_${a.k}`), 'accb_wings'];
   const json = (u) => fetch(u).then(r => r.json());
-  const [, , s, q, n, more] = await Promise.all([document.fonts?.load("12px Galmuri11"), Promise.all([...new Set(names)].map(grab)), json('room/stages.json'), json('room/solutions.json'), json('room/items.json'), json(`stages.json${V}`)]);
+  const [, , s, q, n, more] = await Promise.all([Promise.all(['12px Galmuri11', '700 10px Galmuri9H'].map(f => document.fonts?.load(f))), Promise.all([...new Set(names)].map(grab)), json('room/stages.json'), json('room/solutions.json'), json('room/items.json'), json(`stages.json${V}`)]);
   stages = [...s, ...more]; sols = q; ITEMS.forEach(i => { i.need = n[i.name] || i.need; }); backup(); if (gifts().length) store();
   initInput(cv, { onMove: (d) => { Sfx.unlock(); if (scene === 'play') move(d); }, onTap: tap });
   const on = (id, fn) => { $(id).onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; };
