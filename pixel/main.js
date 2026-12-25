@@ -1,11 +1,11 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=45';
-import * as Sfx from './sfx.js?v=45';
-import { ROOM, RW, RH } from './room.js?v=45';
-import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=45';
+import { initInput, DIRS } from './input.js?v=46';
+import * as Sfx from './sfx.js?v=46';
+import { ROOM, RW, RH } from './room.js?v=46';
+import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=46';
 
-const V = '?v=45', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=46', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -188,6 +188,8 @@ function dropStar() {
   const s = starsFor(); if (s >= shown) return;
   for (let i = s; i < shown; i++) fx.push({ star: 1, x: 14 + i * 11, y: 29, vx: 14, vy: -46, t: 1.1 }); shown = s; ouch = clock + 1.1; Sfx.drop();
 }
+/** 하던 장소의 판 목록(1~20)으로 바로 간다 */
+const listBtn = () => { const a = areaOf(st.id); return btn('목록', () => { goTitle(); stagePage(a); }, '', 'grid'); };
 function win() {
   state = 'end'; const first = st.id > save.cleared, s = starsFor(), old = save.stars[st.id] || 0, sec = elapsed;
   const coins = first ? 10 + s * 5 : s > old ? (s - old) * 5 : 2, got = [], area = areaOf(st.id);
@@ -208,7 +210,7 @@ function win() {
     body.push(el('div', 'got', tile(pic('coin', 12, 11), '코인', `+${coins + cups.reduce((a, c) => a + c.prize, 0)}`, 'coin'),
       ...names.map(n => { const it = ITEMS.find(q => q.name === n); return tile(middle(it), n, full(it) ? '완성!' : `${have(it)}/${it.need}`, full(it) ? 'fin' : ''); }), ...(cups.length ? [tile(pic('ic_cup', 16, 14, .8), `도전과제: ${cups.map(c => c.name).join(', ')}`, cups.length > 1 ? `${cups.length}개` : '달성!', 'fin')] : [])));
     const lastOne = cur === stages.length - 1, leave = !lastOne && areaOf(st.id + 1) !== area;
-    popup('반짝반짝!', body, [lastOne ? btn('상점 가기', () => { goTitle(); shop('wear'); }, 'gold', 'shop') : btn(leave ? josa(PLACE[area + 1].name, '으로', '로') : '다음 판', () => start(cur + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), btn('메인', goTitle, '', 'home')]);
+    popup('반짝반짝!', body, [lastOne ? btn('상점 가기', () => { goTitle(); shop('wear'); }, 'gold', 'shop') : btn(leave ? josa(PLACE[area + 1].name, '으로', '로') : '다음 판', () => start(cur + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), listBtn(), btn('메인', goTitle, '', 'home')]);
     for (let i = 0; i < s; i++) later(() => { im[i].src = SRC.star; im[i].classList.add('in'); Sfx.star(i); }, 900 + i * 300);
     later(Sfx.coin, 900 + s * 300 + 120);
   }, 650);
@@ -221,7 +223,7 @@ function lose(stuck) {
     else if (!stuck && save.bag.time) row.push(btn(`30초 더 쓰기 ×${save.bag.time}`, () => { save.bag.time--; store(); timeLeft = 30; state = 'play'; hero.idle = 0; Sfx.coin(); }, 'gold', 'time'), again(''));
     else row.push(again('gold'));
     if (save.bag.skip && st.id > save.cleared && cur < stages.length - 1) row.push(btn(`건너뛰기 ×${save.bag.skip}`, () => { save.bag.skip--; save.cleared = st.id; save.stars[st.id] = 0; items.forEach(i => give(i.name)); gifts(); store(); start(cur + 1); }, '', 'skip'));
-    row.push(btn('메인', goTitle, '', 'home'));
+    row.push(listBtn(), btn('메인', goTitle, '', 'home'));
     popup(stuck ? '앗, 막혔어요' : '시간이 다 됐어요', [catSay(!stuck ? '아깝다냥!\n조금만 더 빨리 닦아보라냥.' : k ? `${n}걸음 전 갈림길에서\n길을 잘못 들었다냥!` : '첫걸음부터 꼬였다냥.\n처음부터 다시 해보자냥!', !stuck ? 'cry' : k ? 'shock' : 'angry'), el('div', 'why', el('b', '', k || !stuck && save.bag.time ? `이어서 깨면 별 ${starsFor()}개까지` : ''), '처음부터 하면 다시 별 3개!')], row);
   }, 550);
 }
@@ -239,7 +241,7 @@ function help(first) {
 }
 function pause() {
   if (state !== 'play') return; state = 'pause';
-  popup('잠깐 쉬는 중', [soundRows()], [btn('이어하기', () => { state = 'play'; }, 'gold', 'play'), btn('처음부터', () => load(cur), '', 'redo'), btn('메인', goTitle, '', 'home'), btn('도움말', () => help(false), '', 'help')]);
+  popup('잠깐 쉬는 중', [soundRows()], [btn('이어하기', () => { state = 'play'; }, 'gold', 'play'), btn('처음부터', () => load(cur), '', 'redo'), listBtn(), btn('메인', goTitle, '', 'home'), btn('도움말', () => help(false), '', 'help')]);
 }
 /** 받침에 맞는 조사. josa('곰', '을', '를') → '곰을' */
 const josa = (w, a, b) => { const k = (w.charCodeAt(w.length - 1) - 44032) % 28; return w + (k ? a : b); };
@@ -298,7 +300,7 @@ const catSay = (t, mood) => el('div', 'pair', catPic(1.6, mood), el('div', 'say'
 
 function popup(title, body, row) {
   $('popTitle').textContent = title; $('popBody').replaceChildren(...body); $('popBody').classList.toggle('hidden', !body.length);
-  row.forEach(b => { const f = b.onclick; b.onclick = () => { $('popup').classList.add('hidden'); f(); }; }); row.find(b => b.classList.contains('gold'))?.classList.add('main'); $('popRow').replaceChildren(...row); $('popup').classList.remove('hidden');
+  row.forEach(b => { const f = b.onclick; b.onclick = () => { $('popup').classList.add('hidden'); f(); }; }); row.find(b => b.classList.contains('gold'))?.classList.add('main'); $('popRow').className = row.filter(b => !b.classList.contains('main')).length === 3 ? 'three' : ''; $('popRow').replaceChildren(...row); $('popup').classList.remove('hidden');
 }
 /** 화면 맨 위 색. 홈 화면 앱에서는 맨 위에 불투명한 띠(#bar)를 고정해 둔다 — 이게 없으면 아이폰이 그 자리를 흐리게 덮는다 */
 let top0 = '', top1 = '';
