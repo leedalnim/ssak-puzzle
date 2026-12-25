@@ -227,4 +227,4 @@ def build(suits, tails, hats, hp):
         sheet(lambda s: wear(s, of, k, belly, T), f'wear_{k}.png')
         if kind == 'hood': E = spr(EARS[k], pal={'u':a['p'], 'p':'#f0d2a4' if k == 'bear' else '#f2b8b4', 'w':'#ffffff', 'k':OL, 'o':'#f0a04c'}); sheet(lambda s: hood(s, k, a, look, (E, 1)), f'suit_{k}.png')
         elif k == 'astro': sheet(lambda s: helmet(s, look), 'suit_astro.png')
-        else: sheet(lambda s: hat(s, hats[k][0], {'baker':-8,'barista':-2,'fire':-3,'wizard':-10,'jjim':-3,'gamer':-3,'police':-3,'farmer':-3}[k], hp[k], look), f'suit_{k}.png')
+        else: sheet(lambda s: hat(s, hats[k][0], {'baker':-8,'barista':-2,'fire':-3,'wizard':-10,'jjim':-3,'gamer':-3,'police':-3,'farmer':-3,'dream':-4,'onigiri':-4,'parfait':-5,'cake':-5,'duckie':-4,'hero':-3}[k], hp[k], look), f'suit_{k}.png')

@@ -397,6 +397,13 @@ def kotatsu(x,y):
       l.art(["..ooo...",".ogooo..","ooooogo.","ooooooooo","ddddddddd",".ddddddd."],x+13,y+18,12,{'o':'#f79a3c','g':'#6fae5a','d':'#a8703f'}),l.art(["ww.","wwk","ww."],x+20,y+27,12,{'w':'#ffffff','k':'#b8c4d8'}))]
 GUITAR=["...kk...","..yTTy..","..yTTy..","...TT...","...TT...","...TT...","...TT...","...TT...","...TT...","..uTTu..",".uuTTuu.",".uuTTuu.","..uTTu..","..ukku..",".uukkuu.","uuuuuuuu","uuTTTTuu","uuuuuuuu",".uuuuuu.","..uuuu.."]
 MOONA=["......yyyy........","....yyyyy.........","...yyyyy......s...","..yyyyy......sss..","..yyyy......sssss.",".yyyyy.......sss..",".yykyyy......s.s..",".yyyyyyy..........",".Yypyyyyy...y.....",".Yyyyyyyyyyyy..s..","..Yyyyyyyyyy..sss.","...YYyyyyyY....s..",".....YYYY........."]
+STARL=["......y......",".....yyy.....",".yyyyyyyyyyy.","..yywyyyyyY..","...yykykyY...","...yyyryyY...","..yyyyyyyyY..","..yyY...YyY..","......d......","......d......","....ddddd...."]
+GACHA=["..rrrrrrr..",".rwwwwwwwr.",".wpaaayaaw.",".waygapapw.",".wpabayagw.",".wgypabpyw.",".rrrrrrrrr.",".rryyyyyrr.",".rryRwRyrr.",".rryyyyyrr.",".rrrkkkrrr.",".qqqqqqqqq."]
+CAKE3=["......r......",".....www.....","....wwwww....","....pPpPp....","....ppppp....","..wwwwwwwww..","..yyryyyryy..","..yyyyyyyyy..","wwwwwwwwwwwww","pPppPppPppPpp","ppppppppppppp",".UUUUUUUUUUU."]
+def neon(art,pal): w=max(map(len,art))+4; b=['n'*w]; return lambda l:l.art(['m'*w]+b+['n'*2+r.replace('.','n').ljust(w-2,'n') for r in art]+b+['m'*w],66,2,40,{'n':'#3a3254','m':'#5c5280',**pal})
+CUPN=["..p..p..p..","...p..p..p.","..p..p..p..","...........","yyyyyyyyy..","y.......yyy","y..www..y.y","y.......yyy",".y.....y...","..yyyyy....","ccccccccc.."]
+INVAD=["..g.....g..","...g...g...","..ggggggg..",".gg.ggg.gg.","ggggggggggg","g.ggggggg.g","g.g.....g.g","...gg.gg...","...........",".r.r.r.r.r."]
+NOREN=["TTTTTTTTTTTTTTTTTTTTT",".bbbbbbbbbbbbbbbbbbb.",".bbbbbbwbbwbbwbbbbbb.",".bbbbbbbwbbwbbwbbbbb.",".bbbbbbwbbwbbwbbbbbb.",".bbbbwbbbbbbbbbwbbbb.",".bbbbwbbbbbbbbbwbbbb.",".bbbbbwwbbbbbwwbbbbb.",".bbbbbbbwwwwwbbbbbbb.",".bbbbbb.bbbbb.bbbbbb.",".bbbbbb.bbbbb.bbbbbb.",".BBBBBB.BBBBB.BBBBBB."]
 ROBOT=["....r....","....k....",".aaaaaaa.",".awwawwa.",".awkawka.",".aaaaaaa.",".aakkkaa.","..WWWWW..","wWWyWrWWw","wWWWWWWWw","wWWWWWWWw","..kk.kk..",".WWW.WWW."]
 MUSH=["...rrrrr...",".rrwwrrrrr.","rrrwwrrwwrr","rrrrrrrwwrr","rwwrrrrrrrr","rrrrrrrrwrr",".UUUUUUUUU.","...cccccc..","...ckcckc..","...cccccc..","...cppppc..","....cccc..."]
 # (자리, 열쇠, 이름, 값, 그림들, 그림자)
@@ -446,6 +453,9 @@ ITEMS=[
  ('deco','rainbow','무지개 장식',90,paint(51,41,28,17,rainbow)),
  ('deco','wreath','빨간 리본 리스',80,paint(56,40,18,18,wreath)),
  ('deco','cuckoo','뻐꾸기 시계',120,lambda l:l.art(CUCKOO,66,2,37,XP)),
+ ('deco','neon','커피 네온',999,neon(CUPN,{'p':'#ff9cc0','y':'#ffe07a','w':'#ffb070','c':'#7fe0e8'})),
+ ('deco','noren','온천 포렴',999,lambda l:l.art(NOREN,66,2,42,{'T':'#8a5430','b':'#5c88c8','B':'#44689c','w':'#fffaf0'})),
+ ('deco','pixel','게임 네온',999,neon(INVAD,{'g':'#8cf0a8','r':'#ff7f9c'})),
  ('rug','green','풀색 러그',40,rug(40,44,46,44,'#7fa86c','#f6ecd0','#a9c592')),
  ('rug','pink','분홍 러그',50,rug(40,44,46,44,'#ef8fa8','#fff6f6','#fbc4d0',polka('#fff0f3'))),
  ('rug','sky','하늘 러그',50,rug(40,44,46,44,'#6fa8d0','#f4fbff','#b4dcf0',polka('#ffffff'))),
@@ -494,8 +504,13 @@ ITEMS=[
  ('toy','robot','장난감 로봇',60,sprx(ROBOT,81,31),(76,28,9,7)),
  ('toy','mush','버섯 조명',60,sprx(MUSH,81,31),(76,28,9,7)),
  ('toy','bear','곰 인형',70,spr(BEAR,80,32),(76,30,9,6)),
+ ('toy','star','반짝 별 조명',999,sprx(STARL,81,31),(76,28,9,7)),
+ ('toy','gacha','캡슐 뽑기',999,lambda l:l.art(GACHA,81,31,0,{**XT,'q':'#a83c4c'}),(76,28,9,7)),
+ ('toy','cake','3단 케이크',999,sprx(CAKE3,81,31),(76,28,9,7)),
 ]
 # 판을 닦을수록 조금씩 들어오는 물건(20의 배수는 장소 완주 선물과 겹치니 피한다)
+# 별 40개 선물: 값은 쓰지 않는다
+STAR={'toy_star':0,'toy_gacha':1,'deco_neon':2,'toy_cake':3,'deco_noren':4,'deco_pixel':5}
 NEED={'rug_heart':17,'deco_guitar':26,'side_vend':30,'desk_kota':38,'toy_mush':41,'bed_sea':50,'side_aqua':61,'desk_piano':74,'rug_paw':86,'bed_rainbow':98,'bed_straw':8,'side_wash':14,'bed_cat':19,'desk_tea':23,'side_robe':29,'bed_bear':35,'desk_vanity':39,'bed_cloud':46,'desk_bear':57,'side_fire':69,'bed_heart':81,'pic_sea':5,'toy_cactus':7,'deco_cork':11,'pic_fish':13,'toy_heart':16,'deco_mirror':21,'deco_beads':24,'toy_bowl':27,'pic_mount':33,'deco_hang':36,'deco_lights':44,'deco_rainbow':53,'deco_wreath':64,'deco_cuckoo':75,'rug_pink':3,'toy_gift':6,'wall_mint':9,'deco_shelf':12,'win_sea':15,'floor_berry':18,'bed_berry':22,'side_tv':25,'pic_bear':28,'wall_brick':31,'win_sunset':34,'floor_mint':37,'desk_mint':42,'side_tower':45,'toy_bear':48,'wall_sky':51,'win_snow':55,'bed_sky':58,'rug_sky':63,'floor_grass':67,'desk_game':72,'win_night':77,'rug_star':83,'pic_neon':88,'wall_star':94,'bed_star':103}
 def build():
     done=[]; W2=512
@@ -512,6 +527,6 @@ def build():
     o=Image.new('RGBA',(W2,y+h))
     for i,p in pos.items(): o.paste(done[i][5],p)
     o.save(OUT+'/assets/room.png',optimize=True)
-    rows=[f"  {{ k: 'r_{at}_{k}', at: '{at}', name: '{name}', price: {price},{f' need: {NEED[at+chr(95)+k]},' if at+chr(95)+k in NEED else ''} r: [{pos[i][0]}, {pos[i][1]}, {im.width}, {im.height}, {b[0]}, {b[1]}] }}," for i,(at,k,name,price,b,im) in enumerate(done)]
+    rows=[f"  {{ k: 'r_{at}_{k}', at: '{at}', name: '{name}', price: {price},{f' need: {NEED[at+chr(95)+k]},' if at+chr(95)+k in NEED else ''}{f' star: {STAR[at+chr(95)+k]},' if at+chr(95)+k in STAR else ''} r: [{pos[i][0]}, {pos[i][1]}, {im.width}, {im.height}, {b[0]}, {b[1]}] }}," for i,(at,k,name,price,b,im) in enumerate(done)]
     open(OUT+'/room.js','w').write("// 내 방 꾸미기 물건 — tools/gen_pixel_room.py 가 만든다(직접 고치지 않는다). need: 이만큼 판을 닦아야 살 수 있다. r: room.png 안의 자리 x, y, 너비, 높이와 방에 놓이는 x, y\nexport const RW = 180, RH = 146;\nexport const ROOM = [\n"+"\n".join(rows)+"\n];\n")
 if __name__=='__main__': build()

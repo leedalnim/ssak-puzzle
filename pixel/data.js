@@ -1,7 +1,7 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=48';
+import { ROOM } from './room.js?v=49';
 const KEY = 'ssak_pixel_v1';
-const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
 /** 이름이 바뀐 물건: 포니테일은 빡빡이가 되었다 */
 const renew = (o) => { if (o) { if (o.hair === 'pony') o.hair = 'bald'; if (Array.isArray(o.own)) o.own = o.own.map(k => (k === 'pony' ? 'bald' : k)); } return o; };
@@ -11,7 +11,7 @@ export const save = Object.assign(fresh(), read(KEY) || read(KEY + '_backup') ||
 const sawNow = (r) => ({ shop: r.cleared, room: r.roomSeen, cup: r.trophies.length });
 if (!save.saw) save.saw = sawNow(save);
 export const sawOf = (k) => save.saw[k] ?? save.saw[k.startsWith('r_') ? 'room' : 'shop'] ?? 0;
-export const isNew = (o, k, from = sawOf(k)) => { const n = o.need || ((o.gift ?? o.open ?? -1) + 1) * 20; return n > from && n <= save.cleared; };
+export const isNew = (o, k, from = sawOf(k)) => { if (o.star >= 0) return save.shine.includes(o.k); const n = o.need || ((o.gift ?? o.open ?? -1) + 1) * 20; return n > from && n <= save.cleared; };
 /** 기기에 저장한다. 저장이 막힌 환경에서도 플레이는 되고, 설정 화면이 그 사실을 알려준다 */
 export let saved = true;
 export const store = () => { save.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(save)); saved = true; } catch { saved = false; } };
@@ -29,7 +29,7 @@ export function unpack(text) {
     r.cleared = int(o.cleared, PLACE.length * 20); r.stars = nums(o.stars, stage, 3); r.bonus = nums(o.bonus, stage, 1); r.pieces = nums(o.pieces, k => ITEMS.some(i => i.name === k), 99); r.bag = { ...r.bag, ...nums(o.bag, k => k in r.bag, 999) };
     for (const k of ['coins', 'seen', 'fast', 'run', 'best', 'last', 'roomSeen']) r[k] = int(o[k]);
     r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR, ...ACC, ...ROOM].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))]; r.saw = o.saw ? nums(o.saw, k => /^(r_)?[a-z]{2,6}$/.test(k), 999) : sawNow(r);
-    r.news = [...new Set((Array.isArray(o.news) ? o.news : []).filter(k => ITEMS.some(i => i.name === k)))];
+    r.shine = r.own.filter(k => Array.isArray(o.shine) && o.shine.includes(k)); r.news = [...new Set((Array.isArray(o.news) ? o.news : []).filter(k => ITEMS.some(i => i.name === k)))];
     if (r.own.includes(o.hair) && HAIR.some(q => q.k === o.hair)) r.hair = o.hair; for (const k of ['wear', 'plain']) if (r.own.includes(o[k]) && WEAR.some(q => q.k === o[k])) r[k] = o[k];
     for (const a of ACC) if (r.own.includes(a.k) && o.acc?.[a.at] === a.k) r.acc[a.at] = a.k;
     for (const a of ROOM) if (r.own.includes(a.k) && o.room?.[a.at] === a.k) r.room[a.at] = a.k;
@@ -65,7 +65,9 @@ export const WEAR = [
   // 머리까지 한 벌인 옷. set: doll 인형옷 / job 직업옷. gift 는 사는 게 아니라 그 장소를 끝내면 받는다
   { k: 'bear', name: '곰 인형옷', set: 'doll', gift: 0 }, { k: 'bunny', name: '토끼 인형옷', set: 'doll', price: 150 }, { k: 'frog', name: '개구리 인형옷', set: 'doll', price: 150 }, { k: 'dino', name: '공룡 인형옷', set: 'doll', price: 180 }, { k: 'chick', name: '병아리 인형옷', set: 'doll', price: 170 }, { k: 'tux', name: '턱시도 고양이', set: 'doll', gift: 1 },
   { k: 'barista', name: '바리스타', set: 'job', gift: 2 }, { k: 'baker', name: '제빵사', set: 'job', gift: 3 }, { k: 'fire', name: '소방관', set: 'job', price: 160 }, { k: 'farmer', name: '농부', set: 'job', price: 150 }, { k: 'police', name: '경찰관', set: 'job', price: 190 }, { k: 'wizard', name: '마법사', set: 'job', price: 200 }, { k: 'astro', name: '우주비행사', set: 'job', price: 240 },
-  { k: 'jjim', name: '양머리 찜질복', set: 'job', gift: 4 }, { k: 'gamer', name: '프로게이머', set: 'job', gift: 5 }];
+  { k: 'jjim', name: '양머리 찜질복', set: 'job', gift: 4 }, { k: 'gamer', name: '프로게이머', set: 'job', gift: 5 },
+  // star: 그 장소의 별 60개를 모두 모으면 고양이 모자와 함께 받는다
+  { k: 'dream', name: '별빛 잠옷', set: 'star', star: 0 }, { k: 'onigiri', name: '삼각김밥', set: 'star', star: 1 }, { k: 'parfait', name: '체리 파르페', set: 'star', star: 2 }, { k: 'cake', name: '딸기 케이크', set: 'star', star: 3 }, { k: 'duckie', name: '고무 오리', set: 'star', star: 4 }, { k: 'hero', name: '픽셀 용사', set: 'star', star: 5 }];
 /** 악세서리. at 은 착용하는 자리 — 자리마다 하나씩 */
 export const ACC = [
   // 손에 든 청소 도구. 처음은 분홍 밀대(값 0, 저장에는 비워 둔다)
@@ -81,12 +83,13 @@ export const ACC = [
   { k: 'csprout', at: 'cathat', name: '새싹 핀', price: 30 }, { k: 'cribbon', at: 'cathat', name: '분홍 리본', price: 40 }, { k: 'cparty', at: 'cathat', name: '고깔모자', price: 60 }, { k: 'cflower', at: 'cathat', name: '꽃 화관', price: 70 },
   { k: 'cstraw', at: 'cathat', name: '밀짚모자', price: 80 }, { k: 'csanta', at: 'cathat', name: '산타 모자', price: 100 }, { k: 'ccrown', at: 'cathat', name: '왕관', price: 200 },
   { k: 'calba', at: 'cathat', name: '알바 모자', price: 90, open: 1 }, { k: 'cberet', at: 'cathat', name: '화가 베레모', price: 100, open: 2 }, { k: 'cbread', at: 'cathat', name: '식빵 모자', price: 110, open: 3 }, { k: 'cjjim', at: 'cathat', name: '양머리 수건', price: 120, open: 4 }, { k: 'chead', at: 'cathat', name: '게임 헤드셋', price: 130, open: 5 },
+  { k: 'cnight', at: 'cathat', name: '별빛 잠모자', star: 0 }, { k: 'conigiri', at: 'cathat', name: '삼각김밥 모자', star: 1 }, { k: 'cparfait', at: 'cathat', name: '파르페 모자', star: 2 }, { k: 'ccake', at: 'cathat', name: '케이크 모자', star: 3 }, { k: 'cduck', at: 'cathat', name: '오리 모자', star: 4 }, { k: 'chero', at: 'cathat', name: '용사 투구', star: 5 },
   { k: 'cglass', at: 'catface', name: '빨강 안경', price: 60 }, { k: 'cshade', at: 'catface', name: '선글라스', price: 80 }, { k: 'cheart', at: 'catface', name: '하트 안경', price: 100 }];
 export const isCat = (at) => at.startsWith('cat');
 /** 아직 잠긴 물건이면 어느 장소를 끝내야 하는지(번호), 아니면 -1 */
 /** 판을 더 닦아야 들어오는 물건이면 몇 판째인지, 아니면 0 */
 export const waitOf = (o) => (o.need > save.cleared && !save.own.includes(o.k) ? o.need : 0);
-export const lockOf = (o) => { const n = o.gift ?? o.open ?? -1; return n >= 0 && !save.own.includes(o.k) && save.cleared < (n + 1) * 20 ? n : -1; };
+export const lockOf = (o) => { if (o.star >= 0) return save.own.includes(o.k) ? -1 : o.star; const n = o.gift ?? o.open ?? -1; return n >= 0 && !save.own.includes(o.k) && save.cleared < (n + 1) * 20 ? n : -1; };
 /** 지금 옷에서 보이는 자리인가. 모자까지 한 벌인 옷은 머리를, 우주 헬멧은 얼굴과 목도 가린다 */
 export const seen = (at, wear) => isCat(at) || at === 'body' || at === 'mop' || (at === 'head' ? !suit(wear) : wear !== 'astro');
 export const suit = (k) => !!WEAR.find(w => w.k === k)?.set;
@@ -131,3 +134,8 @@ export function newTrophies() {
 }
 /** 끝낸 장소의 선물 옷. 새로 받은 것만 돌려준다 */
 export function gifts() { const got = WEAR.filter(w => w.gift >= 0 && save.cleared >= (w.gift + 1) * 20 && !save.own.includes(w.k)); got.forEach(w => save.own.push(w.k)); return got; }
+/** 그 장소에서 모은 별(모두 60개). 40개면 한정 가구, 60개면 한정 옷과 고양이 모자 */
+export const starsIn = (area) => { let n = 0; for (let i = area * 20 + 1; i <= area * 20 + 20; i++) n += save.stars[i] || 0; return n; };
+export const starNeed = (o) => (o.r ? 40 : 60);
+/** 별을 채운 선물. 새로 받은 것만 돌려준다. shine 은 아직 안 본 것(빨간 점) */
+export function starGifts() { const got = [...ROOM, ...WEAR, ...ACC].filter(o => o.star >= 0 && !save.own.includes(o.k) && starsIn(o.star) >= starNeed(o)); got.forEach(o => { save.own.push(o.k); save.shine.push(o.k); }); return got; }

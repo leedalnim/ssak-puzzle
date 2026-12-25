@@ -9,6 +9,13 @@ P = {'k':'#3b2430','r':'#e0565e','R':'#b23a4c','p':'#ffb3c4','P':'#ee7f9a','w':'
 hx = lambda c: tuple(int(c[i:i+2], 16) for i in (1, 3, 5)) + (255,)
 # 이름: [(그림, 왼쪽 위 x, y, 테두리)]. 점은 빈칸
 HATS = {
+ # 별 60개 선물
+ 'cnight': [(["....vvvvv.....","..vvvyvvvvvv..",".vvvvvvvyvvvV.","vvyvvvvvvvvVVV"], 5, 7, 1), (["wwwwwwwwwwwwww"], 5, 11, 1), ([".yy","yyy","yy."], 18, 8, 1)],
+ 'conigiri': [(["....ww....","...wwww...","..wwwwwW..",".wwwddwwW.","wwwwddwwwW","wwwwddwwwW"], 7, 6, 1)],
+ 'cparfait': [(["....r.....","...rrr....","...www....",".wwwwwwW..","pPpppPppPp","wwwwwwwwww"], 7, 6, 1)],
+ 'ccake': [(["....gg....","...rrrr...","....rr....","wwwwwwwwww","ssrssrssrs","wwwwwwwwww"], 7, 6, 1)],
+ 'cduck': [(["....yy....","..yyyyyy..",".yyyyyyyy.","yykyyyykyy","yyyyooyyyy","YYYooooYYY"], 7, 6, 1)],
+ 'chero': [(["....rrr...","..rrRrrR..","..WWWWWW..",".WwwWWWWW.","WWwWWWWWWW","yyyybbyyyy"], 7, 6, 1)],
  'csprout': [([".gg...gg.","gggg.gggg",".ggGgGgg.","...gGg...","....G....","....G...."], 7, 4, 1)],
  'cribbon': [(["ppp....ppp","pPPp..pPPp","pPPPrrPPPp","pPPPrrPPPp","pPPp..pPPp",".pp....pp."], 7, 5, 1)],
  'cflower': [(["..w....p....y..",".www..ppp..yyy.",".wyw..pyp..yoy.","gwwwggpppggyyyg",".GgGggGgGggGgG."], 4, 7, 1)],

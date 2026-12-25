@@ -309,13 +309,22 @@ BEAR = ramp('#c98f5c','#b67a48','#96602f','#6b4226'); BUNNY = ramp('#fff6f4','#f
 WHT = ramp('#ffffff','#f1ece4','#d5cdc6','#94887f'); RED = ramp('#e8695a','#d2524a','#a83c3c','#74282e'); BRW = ramp('#a8704a','#8f5a3a','#734630','#4e2e22'); PUR = ramp('#ab8edb','#8a6ac0','#6f52a6','#4c3878'); SIL = ramp('#f4f7fa','#dde4ea','#b4bfca','#77838f'); INK = g.COAL
 TANG = ramp('#ffd09c','#f4ae6c','#dc8a4c','#a45c34'); CYAN = ramp('#a4ecf4','#5cc4d8','#3c98b0','#286c84')
 CHK = ramp('#fff0a0','#ffdc62','#ecb43c','#b07c28')
-SUITS = {  # (소매, 몸통, 바지, 신발, 무늬), 배 색, 머리 모양
+NIGHT = ramp('#a4a0e0','#7c78c8','#5c58a4','#38366c'); ROSE = ramp('#ffdce4','#ffb3c4','#ee7f9a','#a84c68'); SKYB = ramp('#c4ecfa','#8cd0f0','#5ca4d0','#34688c')
+SUITS = {  # 별 60개 선물 옷
+ 'dream': ((NIGHT,NIGHT,NIGHT,g.WHITE,'star'), None, 'hat'), 'onigiri': ((WHT,WHT,WHT,g.WHITE,''), '#3c4a48', 'hat'), 'parfait': ((g.CREAM,ROSE,ROSE,g.WHITE,'apron'), None, 'hat'), 'cake': ((WHT,WHT,RED,g.WHITE,'dot'), None, 'hat'), 'duckie': ((CHK,CHK,SKYB,TANG,''), None, 'hat'), 'hero': ((SIL,g.NAVY,SIL,BRW,'star'), None, 'hat'),
+ # (소매, 몸통, 바지, 신발, 무늬), 배 색, 머리 모양
  'bear': ((BEAR,)*4 + ('',), '#f0d2a4', 'hood'), 'bunny': ((BUNNY,)*4 + ('',), '#ffffff', 'hood'), 'frog': ((FROG,)*4 + ('',), '#f3f6c8', 'hood'), 'dino': ((DINO,)*4 + ('',), '#fff0c0', 'hood'), 'tux': ((TUX,TUX,TUX,g.WHITE,''), '#fff9ec', 'hood'),
  'baker': ((WHT,WHT,g.DENIM,g.WHITE,'scarf'), None, 'hat'), 'barista': ((g.CREAM,BRW,INK,BRW,'apron'), None, 'hat'), 'fire': ((RED,RED,INK,INK,'uniform'), None, 'hat'), 'astro': ((SIL,SIL,SIL,SIL,'panel'), None, 'hat'), 'wizard': ((PUR,PUR,PUR,INK,'star'), None, 'hat'),
  'chick': ((CHK,)*4 + ('',), '#fff8dc', 'hood'), 'police': ((g.NAVY,g.NAVY,INK,INK,'uniform'), None, 'hat'), 'farmer': ((RED,g.DENIM,g.DENIM,BRW,'bib'), None, 'hat'),
  'jjim': ((TANG,TANG,TANG,g.CREAM,''), None, 'hat'), 'gamer': ((CYAN,INK,INK,CYAN,'star'), None, 'hat')}
 TAILS = {'chick': ["uu.","uuu",".uu"], 'bear': ["uu","uu"], 'bunny': [".www.","wwwww","wwwww",".www."], 'dino': ["uu...","uuuu.",".uuuu","..uuu"], 'tux': ["..u","..u",".uu","uu."]}
 HATS = {
+ 'dream': (['......uuuuu.......', '....uuuuuuuuu.....', '...uuuyuuuuuuuu...', '..uuuuuuuuyuuuuu..', '..uuuuuuuuuuuUUuU.', '.uuuyuuuuuuuuuU.yy', '.uuuuuuuuyuuuuU.yy', '.wwwwwwwwwwwwwwww.', '.wwWwwwWwwwWwwwWw.'], 0),
+ 'onigiri': (['........ww........', '.......wwww.......', '......wwwwww......', '.....wwwwwwwW.....', '....wwwwwwwwwW....', '...wwwwwwwwwwwW...', '..wwwwwkkkkwwwwW..', '.wwwwwwkkkkwwwwwW.', '.WWWWWWkkkkWWWWWW.'], 0),
+ 'parfait': (['..........G.......', '.........G........', '.......rrr........', '.......rvr........', '......wwwww.......', '....wwwwwwwwWw....', '...wwwWwwwwwwWw...', '..pppppppppppppp..', '.ppPppppPppppPppp.', '.wwwwwwwwwwwwwwww.'], 0),
+ 'cake': (['........gg........', '.......rrrr.......', '......rryrrr......', '.......rrrr.......', '..wwwwwwwwwwwwww..', '..wwwwwwwwwwwwww..', '..yyrryyyrryyrry..', '..wwwwwwwwwwwwww..', '..yyyyyyyyyyyyyy..', '.WWWWWWWWWWWWWWWW.'], 0),
+ 'duckie': (['........yy........', '.....yyyyyyyy.....', '...yyvyyyyyyyyy...', '..yyvyyyyyyyyyyy..', '..yyykyyyyyykyyy..', '.yyyykyyyyyykyyyy.', '.yyyyyyooooyyyyyy.', '.YYYYYooooooYYYYY.', '......OOOOOO......'], 0),
+ 'hero': (['.........rr.......', '.......rrrrrr.....', '......rrRrrRr.....', '....ssssssssss....', '...svvssssssssS...', '..svvssssssssssS..', '..ssssssssssssSS..', '.yyyyyyybbyyyyyyy.', '.sS............Ss.', '.sS............Ss.'], 0),
  'police': (["....uuuuuuuuuu....","..uuvuuuuuuuuuuu..",".uuvuuuyyuuuuuuuu.",".uuuuuyyyyuuuuuuu.","..uuuuuyyuuuuuuu..","..UUUUUUUUUUUUUU..","..kkkkkkkkkkkkkk..",".kkkkkkkkkkkkkkkk."], 0),
  'farmer': (["......yyyyyy......","....yyyyYyyyyy....","....yYyyyyyYyy....","....rrrrrrrrrr....","....RRRRRRRRRR....",".yyyyYyyyyyyYyyyy.","yyYyyyyyyyyyyyyYyy",".YYYYYYYYYYYYYYYY."], 0),
  'jjim': (["..www..........www..",".wWWWw.wwwwww.wWWWw.","wWwwwWwwwwwwwwWwwwWw","wWwWwWwwwwwwwwWwWwWw","wWwwWWwwwwwwwwWWwwWw",".wWwwwwwwwwwwwwwwWw.","..wwwWWWWWWWWWWwww.."], -3),
@@ -324,7 +333,7 @@ HATS = {
  'barista': (["........uu......","....uuuuuuuuu...","..uuvuuuuuuuuuu.",".uuvuuuuuuuuuuuU",".uuuuuuuuuuuuUUU","..UUUUUUUUUUUU.."], 3),
  'fire': (["......rrrrrr......","....rrvrrrrrrr....","...rrvrryyrrrrr...","..rrvrryyyyrrrrr..","..rrrrryyyyrrrrr..","..rrrrrryyrrrrrr..","rrrrrrrrrrrrrrrrrr","RRRRRRRRRRRRRRRRRR"], 2),
  'wizard': (["..........vvv...","........vvvvVV..",".......vlvv..V..","......vlvvv.....","......vlvvvv....",".....vlvvgvv....",".....vlvgsgv....","....vlvvvgvvV...","....vlvvvvvvV...","...GggggggggGG..",".vlvvvvvvvvvvvV.","VVVVVVVVVVVVVVVV"], -4)}
-HP = {'police': {'u':'#4c649c','v':'#8098d0','U':'#c8d0e0','k':'#2b2840','y':'#ffd23e'}, 'farmer': {'y':'#f8dc8c','Y':'#d8a850','r':'#e8695a','R':'#b23c3c'}, 'jjim': {'w':'#fffdf6','W':'#dccfc4'}, 'gamer': {'k':'#4b4758','d':'#8c86a4','c':'#ff8cc0'}, 'baker': {'w':'#fffdf6','W':'#d8cfc4'}, 'barista': {'u':'#8f5a3a','v':'#b8805a','U':'#5f3a28'}, 'fire': {'r':'#d2524a','v':'#f09080','R':'#8a2f34','y':'#ffd23e'}, 'wizard': {'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','s':'#fff6cc'}}
+HP = {'dream': {'u': '#6a68b8', 'U': '#4c4a90', 'y': '#ffe07a', 'w': '#fffaf0', 'W': '#ddd3e6'}, 'onigiri': {'w': '#fffdf6', 'W': '#dcd6d4', 'k': '#3c4a48'}, 'parfait': {'G': '#5c9a4a', 'r': '#e0465a', 'v': '#ff9ca4', 'w': '#fffdf6', 'W': '#ecdcd8', 'p': '#ffb3c4', 'P': '#ee7f9a'}, 'cake': {'g': '#6fae5a', 'r': '#e0465a', 'y': '#fbdc94', 'w': '#fffdf6', 'W': '#d8c8c8'}, 'duckie': {'y': '#ffdc62', 'v': '#fff6c0', 'Y': '#ecb43c', 'o': '#f79a3c', 'O': '#d0702c', 'k': '#3b2430'}, 'hero': {'r': '#e0565e', 'R': '#a83444', 's': '#c4d0e0', 'v': '#ffffff', 'S': '#8c9cb8', 'y': '#ffd04a', 'b': '#5cb0f0'}, 'police': {'u':'#4c649c','v':'#8098d0','U':'#c8d0e0','k':'#2b2840','y':'#ffd23e'}, 'farmer': {'y':'#f8dc8c','Y':'#d8a850','r':'#e8695a','R':'#b23c3c'}, 'jjim': {'w':'#fffdf6','W':'#dccfc4'}, 'gamer': {'k':'#4b4758','d':'#8c86a4','c':'#ff8cc0'}, 'baker': {'w':'#fffdf6','W':'#d8cfc4'}, 'barista': {'u':'#8f5a3a','v':'#b8805a','U':'#5f3a28'}, 'fire': {'r':'#d2524a','v':'#f09080','R':'#8a2f34','y':'#ffd23e'}, 'wizard': {'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','s':'#fff6cc'}}
 import gen_pixel_hero as hero
 hero.build(SUITS, TAILS, HATS, HP)
 import gen_pixel_acc; gen_pixel_acc.build()                      # 악세서리
