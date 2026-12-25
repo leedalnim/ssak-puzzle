@@ -1,7 +1,7 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=50';
+import { ROOM } from './room.js?v=51';
 const KEY = 'ssak_pixel_v1';
-const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
 /** 이름이 바뀐 물건: 포니테일은 빡빡이가 되었다 */
 const renew = (o) => { if (o) { if (o.hair === 'pony') o.hair = 'bald'; if (Array.isArray(o.own)) o.own = o.own.map(k => (k === 'pony' ? 'bald' : k)); } return o; };
@@ -30,7 +30,7 @@ export function unpack(text) {
     for (const k of ['coins', 'seen', 'fast', 'run', 'best', 'last', 'roomSeen']) r[k] = int(o[k]);
     r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR, ...ACC, ...ROOM].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))]; r.saw = o.saw ? nums(o.saw, k => /^(r_)?[a-z]{2,6}$/.test(k), 999) : sawNow(r);
     r.shine = r.own.filter(k => Array.isArray(o.shine) && o.shine.includes(k)); r.news = [...new Set((Array.isArray(o.news) ? o.news : []).filter(k => ITEMS.some(i => i.name === k)))];
-    r.tip = o.tip ? 1 : 0; for (const [k, v] of Object.entries(o.miss || {})) if (stage(k) && +k <= r.cleared && Array.isArray(v)) { const a = [...new Set(v)].filter(n => ITEMS.some(i => i.name === n)).slice(0, 3); if (a.length) r.miss[k] = a; }
+    r.paid = [...new Set((Array.isArray(o.paid) ? o.paid : []).filter(k => ITEMS.some(i => i.name === k) || PLACE.some(p => p.name === k)))]; r.tip = o.tip ? 1 : 0; for (const [k, v] of Object.entries(o.miss || {})) if (stage(k) && +k <= r.cleared && Array.isArray(v)) { const a = [...new Set(v)].filter(n => ITEMS.some(i => i.name === n)).slice(0, 3); if (a.length) r.miss[k] = a; }
     if (r.own.includes(o.hair) && HAIR.some(q => q.k === o.hair)) r.hair = o.hair; for (const k of ['wear', 'plain']) if (r.own.includes(o[k]) && WEAR.some(q => q.k === o[k])) r[k] = o[k];
     for (const a of ACC) if (r.own.includes(a.k) && o.acc?.[a.at] === a.k) r.acc[a.at] = a.k;
     for (const a of ROOM) if (r.own.includes(a.k) && o.room?.[a.at] === a.k) r.room[a.at] = a.k;
@@ -133,6 +133,13 @@ export const progress = (g) => Math.min(g.goal, { c: () => save.cleared, s: () =
 export function give(name) { save.pieces[name] = (save.pieces[name] || 0) + 1; if (!save.news.includes(name)) save.news.push(name); }
 /** 그 장소에서 완성에 가장 가까운 물건부터 n개 */
 export const nextPieces = (n, area) => ITEMS.filter(it => it.area === area && lack(it)).sort((a, b) => lack(a) - lack(b)).slice(0, n);
+/** 완성 선물: 물건 하나마다 힌트·시간을 번갈아, 한 장소를 다 모으면 건너뛰기와 100코인. paid 는 이미 선물을 준 물건과 장소. 받은 것이 없으면 null */
+export function itemGifts() {
+  const got = { hint: 0, time: 0, skip: 0, coin: 0 }, due = (k) => !save.paid.includes(k) && save.paid.push(k);
+  ITEMS.filter(full).forEach(i => { if (due(i.name)) got[save.paid.filter(k => ITEMS.some(q => q.name === k)).length % 2 ? 'hint' : 'time']++; });
+  PLACE.forEach((p, a) => { if (ITEMS.filter(i => i.area === a).every(full) && due(p.name)) { got.skip++; got.coin += 100; } });
+  for (const k of ['hint', 'time', 'skip']) save.bag[k] += got[k]; save.coins += got.coin; return got.hint + got.time + got.skip ? got : null;
+}
 /** 방금 달성한 과제에 상금을 준다 */
 export function newTrophies() {
   const got = GOAL.filter(g => !save.trophies.includes(g.i) && progress(g) >= g.goal);
