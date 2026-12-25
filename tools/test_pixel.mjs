@@ -13,6 +13,7 @@ const dir = ([a, c], [x, y]) => x > a ? 'right' : x < a ? 'left' : y > c ? 'down
 async function open(w, h, save, at = '2026-12-23T04:00:00Z', ctx) {
   const p = await (ctx || await b.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: w < 600, timezoneId: 'Asia/Seoul' })).newPage(); p.errs = [];
   if (at) await p.clock.setFixedTime(new Date(at)); p.on('pageerror', e => p.errs.push(e.message)); p.on('response', r => { if (r.status() >= 400) p.errs.push(r.url()); });
+  if (save) save = { tip: 1, ...save };                   // 고양이 안내는 이미 본 것으로
   if (save) await p.addInitScript(s => { if (!localStorage.ssak_pixel_v1) localStorage.ssak_pixel_v1 = s; }, JSON.stringify(save)); await p.goto(url); await p.waitForSelector('#title:not(.hidden)', { timeout: 12000 }).catch(() => { throw new Error('켜지지 않음 ' + p.errs); }); await p.waitForTimeout(250); return p;
 }
 const info = (p) => p.evaluate(() => window.__pixel.info()), pop = (p, t) => p.click(`#popRow button:has-text("${t}")`);
@@ -111,6 +112,47 @@ const centred = async () => { await Promise.all([[375, 667], [390, 844], [414, 8
   await p.waitForTimeout(2200); await look('메인', '#title .btn, #title .wallet, #title .iconbtn, .menu nav i'); await p.click('#tStart'); await p.waitForTimeout(300); await p.mouse.click(168 * w / 180, 16 * w / 180); await p.waitForTimeout(300); await look('쉬는 중', '#popRow .btn, .vol .btn'); await pop(p, '메인');
   await p.click('#tShop'); await p.click('.g3 .cell:nth-child(2)'); await p.waitForTimeout(150); await look('상점', '#page header .wallet, .tab, .say .btn, #pBack'); await p.click('#pBack'); await p.click('#tBag'); await look('수집함', '.go'); await p.click('#pBack'); await p.click('#tMute'); await p.waitForTimeout(150); await look('설정', '#popRow .btn');
 })); };
+/** 고양이가 물어가기 전에: 걸음 수, 되돌리기, 놓친 물건 되찾기 */
+const step1 = (p, d) => p.evaluate(d => window.__pixel.move(d), d);
+/** 일부러 물건을 놓치는 길로 닦는다 */
+const clumsy = (p) => p.evaluate(() => {
+  const g = window.__pixel, { items } = g.info(), { dur, hero: [x, y] } = g.trail(); let best = null, most = -1;
+  for (let s = 1; s < 400 && most < items.length; s++) { const w = g.solve(dur, x, y, 9000, s * 7919), n = items.filter(([a, b, k]) => k && w.findIndex(q => q[0] === a && q[1] === b) >= k).length; if (n > most) { most = n; best = w; } }
+  let u = x, v = y; for (const [a, b] of best) { g.move(a > u ? 'right' : a < u ? 'left' : b > v ? 'down' : 'up'); u = a; v = b; } return most;
+});
+const robbed = async (w, h) => {
+  const snap = (n) => out ? p.screenshot({ path: `${out}/cat_${n}_${w}.png` }) : 0, p = await open(w, h, { tip: 0, cleared: 21, coins: 0, trophies: [0, 1, 2, 3], own: ['bun', 'check', 'bear'], saw: { shop: 21, room: 21, cup: 4 } });
+  const sv = async () => (await info(p)).save, words = () => p.textContent('#popup');
+  await p.click('#tStart'); await p.waitForTimeout(400); await snap('tip'); check(`처음엔 고양이가 알려줌 ${w}`, (await words()).includes('물어간다냥')); await pop(p, '시작하기'); await p.waitForTimeout(300); await snap('start');
+  let i = await info(p); const [x, y, n] = i.items[0]; check(`걸음 수가 있음 ${w}`, n > 0 && !i.gone[0]);
+  const way = await p.evaluate(([x, y, n]) => { const g = window.__pixel, { dur, hero } = g.trail(); for (let s = 1; s < 3000; s++) { const w = g.solve(dur, ...hero, 9000, s * 31); if (w.findIndex(q => q[0] === x && q[1] === y) >= n) return [hero, ...w]; } }, [x, y, n]);
+  const go = async (a, z) => { for (let k = a; k < z; k++) await step1(p, dir(way[k - 1], way[k])); };
+  await go(1, n - 1); await p.waitForTimeout(250); await snap('hurry'); check(`두 걸음 남으면 아직 있음 ${w}`, !(await info(p)).gone[0]);
+  await go(n - 1, n + 1); check(`0이 되면 물어감 ${w}`, (await info(p)).gone[0]); await p.waitForTimeout(330); await snap('jump'); await p.waitForTimeout(1100); await snap('gone');
+  await p.evaluate(() => window.__pixel.back()); i = await info(p); check(`되돌리면 돌아옴 ${w}`, !i.gone[0] && !i.got[0] && i.miss === 1);
+  await step1(p, dir(way[n - 1], way[n])); check(`다시 가면 또 물어감 ${w}`, (await info(p)).gone[0]); await go(n + 1, way.length);
+  await p.waitForSelector('.got'); await p.waitForTimeout(1900); await snap('win'); let s = await sv(); const lost = s.miss[22] || [];
+  check(`놓친 것은 그 판에 남음 ${w}`, s.cleared === 22 && lost.length >= 1 && (await words()).includes('놓침') && (await words()).includes('챙겼다냥'));
+  check(`놓침 창도 한눈에 ${w}`, await p.evaluate(() => { const c = document.querySelector('#popup .card'); return c.scrollHeight <= c.clientHeight + 1 && c.getBoundingClientRect().bottom <= innerHeight; }));
+  await pop(p, '목록'); await p.waitForTimeout(200); await snap('list'); check(`목록에 고양이 표시 ${w}`, (await p.$$('.lvl .hid')).length === 1);
+  await p.click('#pBack'); await p.click('#pBack'); await p.click('#tBag'); for (let k = 0; k < 3 && !(await p.$('.cell .hid')); k++) { await p.click('#pTabs .go:last-child'); await p.waitForTimeout(80); }
+  await p.locator('.cell:has(.hid)').first().click(); await snap('bag'); check(`수집함이 있는 곳을 알려줌 ${w}`, (await p.textContent('.say')).includes('편의점 2판')); await p.click('.say .btn'); await p.waitForTimeout(200);
+  i = await info(p); check(`찾으러 가면 그 물건만 있음 ${w}`, i.id === 22 && i.items.length === lost.length); const had = s.pieces[lost[0]] || 0;
+  await walk(p); await p.waitForSelector('.got'); await p.waitForTimeout(1200); await snap('back'); s = await sv(); check(`되찾음 ${w}`, !s.miss[22] && s.pieces[lost[0]] > had && (await words()).includes('돌려주겠다냥')); check(`고양이 오류 없음 ${w}`, !p.errs.length, p.errs);
+};
+/** 한 장소를 내내 놓치며 깨도, 되찾으면 모두 완성된다 */
+const careless = async () => {
+  const p = await open(390, 844, { cleared: 40 }), mine = ITEMS.filter(i => i.area === 2), all = (s, i) => (s.pieces[i.name] || 0) + Object.values(s.miss).flat().filter(n => n === i.name).length, sum = (s) => mine.map(i => `${i.name} ${all(s, i)}/${i.need}`).join();
+  check('모든 판에 다 줍는 길이 있음', await p.evaluate(() => window.__pixel.stages.every(s => {
+    const d = s.grid.map(r => r.slice()), w = s.solution; s.obstacles.forEach(o => { d[o.y][o.x] = 0; });
+    return w.every(([x, y], i) => d[y][x]-- > 0 && (!i || Math.abs(x - w[i - 1][0]) + Math.abs(y - w[i - 1][1]) === 1)) && d.flat().every(v => !v) && s.spots.length === 3 && s.spots.every(([x, y, n]) => { const k = w.findIndex(q => q[0] === x && q[1] === y); return k > 0 && (s.id === 1 ? !n : k <= n); });
+  })));
+  let lost = 0; await p.click('#tStart'); for (let k = 40; k < 60; k++) { await p.evaluate(k => window.__pixel.load(k), k); lost += await clumsy(p); }
+  let s = (await info(p)).save; check('놓치며 20판', s.cleared === 60 && lost > 12, lost); check('조각 수는 그대로', mine.every(i => all(s, i) === i.need), sum(s));
+  const code = await p.evaluate(() => window.__pixel.repack()); check('옮긴 기록에도 놓친 물건', JSON.stringify(code.miss) === JSON.stringify(s.miss) && code.tip === 1);
+  for (const id of Object.keys(s.miss)) { await p.evaluate(k => window.__pixel.load(k), id - 1); await walk(p); }
+  s = (await info(p)).save; check('되찾으면 모두 완성', !Object.keys(s.miss).length && mine.every(i => s.pieces[i.name] === i.need), sum(s)); await p.waitForTimeout(900); check('내내 놓치기 오류 없음', !p.errs.length, p.errs);
+};
 /** 별 선물: 40개 한정 가구, 60개 한정 옷 + 고양이 모자 */
 const starry = async () => { await Promise.all([[320, 568], [375, 667], [390, 844]].map(async ([w, h]) => {
   const st = (n, v = 3) => Object.fromEntries([...Array(n).keys()].map(i => [i + 1, v])), snap = (n) => out ? p.screenshot({ path: `${out}/star_${n}_${w}.png` }) : 0, p = await open(w, h, { cleared: 19, coins: 0, own: ['bun', 'check'], stars: st(19), trophies: [], saw: { shop: 19, room: 19, cup: 0 } }), sv = async () => (await info(p)).save, dot = (q) => p.$(q + ' .dot:not(.hidden)').then(e => !!e);
@@ -160,5 +202,5 @@ const myroom = async () => {
   check('내 방 오류 없음', !p.errs.length, p.errs);
 };
 const only = process.argv[3];   // 셋째 자리에 keep 을 주면 저장 시험만
-await Promise.all((only === 'keep' ? [keep(), phone()] : only === 'mood' ? [moods()] : only === 'acc' ? [acc()] : only === 'room' ? [myroom()] : only === 'slip' ? [slip(), drags(), reds()] : only === 'three' ? [threes(), lists()] : only === 'ink' ? [centred()] : only === 'star' ? [starry()] : only === 'area1' ? [0, 1, 2].map(area) : only === 'area2' ? [...[3, 4, 5].map(area), stuck()] : only === 'area' ? [...PLACE.map((_, k) => area(k)), stuck()] : only === 'view' ? [night(), shots(414, 896, 'ip11'), shots(375, 560, 'se'), shots(1440, 900, 'pc')] : [night(), shots(414, 896, 'ip11'), shots(375, 560, 'se'), shots(1440, 900, 'pc'), ...PLACE.map((_, k) => area(k)), stuck(), keep(), phone(), moods(), acc(), myroom(), slip(), drags(), reds(), threes(), lists(), centred(), starry()]).map(q => q.catch(e => check('시험 중단', false, e.message.slice(0, 400)))));
+await Promise.all((only === 'keep' ? [keep(), phone()] : only === 'mood' ? [moods()] : only === 'acc' ? [acc()] : only === 'room' ? [myroom()] : only === 'slip' ? [slip(), drags(), reds()] : only === 'three' ? [threes(), lists()] : only === 'ink' ? [centred()] : only === 'star' ? [starry()] : only === 'cat' ? [robbed(320, 568), robbed(390, 844), careless()] : only === 'area1' ? [0, 1, 2].map(area) : only === 'area2' ? [...[3, 4, 5].map(area), stuck()] : only === 'area' ? [...PLACE.map((_, k) => area(k)), stuck()] : only === 'view' ? [night(), shots(414, 896, 'ip11'), shots(375, 560, 'se'), shots(1440, 900, 'pc')] : [night(), shots(414, 896, 'ip11'), shots(375, 560, 'se'), shots(1440, 900, 'pc'), ...PLACE.map((_, k) => area(k)), stuck(), keep(), phone(), moods(), acc(), myroom(), slip(), drags(), reds(), threes(), lists(), centred(), starry(), robbed(320, 568), robbed(390, 844), careless()]).map(q => q.catch(e => check('시험 중단', false, e.message.slice(0, 400)))));
 await b.close(); srv.close(); process.exit(bad ? 1 : 0);

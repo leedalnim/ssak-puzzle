@@ -1,7 +1,7 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=49';
+import { ROOM } from './room.js?v=50';
 const KEY = 'ssak_pixel_v1';
-const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
 /** 이름이 바뀐 물건: 포니테일은 빡빡이가 되었다 */
 const renew = (o) => { if (o) { if (o.hair === 'pony') o.hair = 'bald'; if (Array.isArray(o.own)) o.own = o.own.map(k => (k === 'pony' ? 'bald' : k)); } return o; };
@@ -30,6 +30,7 @@ export function unpack(text) {
     for (const k of ['coins', 'seen', 'fast', 'run', 'best', 'last', 'roomSeen']) r[k] = int(o[k]);
     r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR, ...ACC, ...ROOM].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))]; r.saw = o.saw ? nums(o.saw, k => /^(r_)?[a-z]{2,6}$/.test(k), 999) : sawNow(r);
     r.shine = r.own.filter(k => Array.isArray(o.shine) && o.shine.includes(k)); r.news = [...new Set((Array.isArray(o.news) ? o.news : []).filter(k => ITEMS.some(i => i.name === k)))];
+    r.tip = o.tip ? 1 : 0; for (const [k, v] of Object.entries(o.miss || {})) if (stage(k) && +k <= r.cleared && Array.isArray(v)) { const a = [...new Set(v)].filter(n => ITEMS.some(i => i.name === n)).slice(0, 3); if (a.length) r.miss[k] = a; }
     if (r.own.includes(o.hair) && HAIR.some(q => q.k === o.hair)) r.hair = o.hair; for (const k of ['wear', 'plain']) if (r.own.includes(o[k]) && WEAR.some(q => q.k === o[k])) r[k] = o[k];
     for (const a of ACC) if (r.own.includes(a.k) && o.acc?.[a.at] === a.k) r.acc[a.at] = a.k;
     for (const a of ROOM) if (r.own.includes(a.k) && o.room?.[a.at] === a.k) r.room[a.at] = a.k;
@@ -121,12 +122,17 @@ export const GOAL = [
 
 export const have = (it) => Math.min(it.need, save.pieces[it.name] || 0);
 export const full = (it) => have(it) >= it.need;
-export const short = (area) => ITEMS.reduce((s, it) => s + (it.area === area ? it.need - have(it) : 0), 0);
+/** 놓친 조각은 고양이가 그 판에 숨겨 둔다(save.miss: 판 → 이름들). 다른 판에 또 나오지 않게 남은 수에서 뺀다 */
+export const hidden = (it) => Object.keys(save.miss).filter(id => save.miss[id].includes(it.name)).map(Number);
+export const lack = (it) => Math.max(0, it.need - have(it) - hidden(it).length);
+export const short = (area) => ITEMS.reduce((s, it) => s + (it.area === area ? lack(it) : 0), 0);
+/** 판을 깼을 때: 주운 것은 갖고, 놓친 것은 그 판에 남긴다 */
+export function settle(id, got, lost) { got.forEach(give); if (lost.length) save.miss[id] = lost; else delete save.miss[id]; }
 export const progress = (g) => Math.min(g.goal, { c: () => save.cleared, s: () => Object.values(save.stars).filter(v => v === 3).length, o: () => save.own.filter(k => ![...ACC, ...ROOM].some(a => a.k === k)).length - 2, i: () => ITEMS.filter(full).length, f: () => save.fast, r: () => save.best, d: () => save.own.filter(suit).length }[g.t]());
 /** 조각을 받는다. news 는 수집함에서 아직 안 본 물건 — 빨간 점을 단다 */
 export function give(name) { save.pieces[name] = (save.pieces[name] || 0) + 1; if (!save.news.includes(name)) save.news.push(name); }
 /** 그 장소에서 완성에 가장 가까운 물건부터 n개 */
-export const nextPieces = (n, area) => ITEMS.filter(it => it.area === area && !full(it)).sort((a, b) => (a.need - have(a)) - (b.need - have(b))).slice(0, n);
+export const nextPieces = (n, area) => ITEMS.filter(it => it.area === area && lack(it)).sort((a, b) => lack(a) - lack(b)).slice(0, n);
 /** 방금 달성한 과제에 상금을 준다 */
 export function newTrophies() {
   const got = GOAL.filter(g => !save.trophies.includes(g.i) && progress(g) >= g.goal);

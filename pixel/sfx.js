@@ -63,6 +63,8 @@ export const bump = () => { note(43, 0, .09, { tri: 1, vol: .34, to: 36 }); nois
 export const item = () => seq([83, 88, 91, 95], .055, { duty: .25, vol: .13 });
 export const undo = () => seq([76, 72, 69], .045, { duty: .5, vol: .09 });
 /** 별이 하나 떨어질 때 */
+/** 고양이가 물건을 물어간다: 냐옹 */
+export const steal = () => { note(74, 0, .10, { duty: .25, vol: .12, to: 82 }); note(82, .10, .24, { duty: .25, vol: .12, to: 71 }); };
 export const drop = () => { note(81, 0, .10, { duty: .25, vol: .13 }); note(76, .10, .10, { duty: .25, vol: .12 }); note(69, .20, .26, { tri: 1, vol: .20, to: 62 }); };
 export const tap = () => { note(76, 0, .035, { duty: .5, vol: .09 }); note(83, .035, .05, { duty: .5, vol: .08 }); };
 export const star = (i) => { note([79, 83, 88][i], 0, .10, { duty: .25, vol: .15 }); note([86, 91, 96][i], .06, .24, { duty: .125, vol: .10 }); };

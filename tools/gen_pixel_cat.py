@@ -47,6 +47,10 @@ def make(parts):
         if ol: [im.putpixel((a+i, b+j), hx(P['k'])) for a, b in q for i, j in N4 if (a+i, b+j) not in q and 0 <= a+i < 30 and 0 <= b+j < 28]
         for (a, b), c in q.items(): im.putpixel((a, b), hx(P[c]))
     return im
+# 고양이가 물어간 물건 표시(작은 얼굴)
+CATCH = ["dd.....dd","dpd...dpd","ddddddddd","dyddddydd","dkddddkdd","dddwpwddd",".dwwwwwd."]
 def build():
+    im = Image.new('RGBA', (11, 9)); q = {(x+1, y+1): c for y, r in enumerate(CATCH) for x, c in enumerate(r) if c != '.'}
+    [im.putpixel((a+i, b+j), hx(P['k'])) for a, b in q for i, j in N4 if (a+i, b+j) not in q]; [im.putpixel(k, hx(P[c])) for k, c in q.items()]; im.save(OUT + 'catch.png', optimize=True)
     for k, parts in {**HATS, **FACE, **NECK}.items(): make(parts).save(OUT + f'acc_{k}.png', optimize=True)
 if __name__ == '__main__': build()
