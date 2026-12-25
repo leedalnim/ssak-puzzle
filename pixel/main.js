@@ -1,11 +1,11 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=47';
-import * as Sfx from './sfx.js?v=47';
-import { ROOM, RW, RH } from './room.js?v=47';
-import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=47';
+import { initInput, DIRS } from './input.js?v=48';
+import * as Sfx from './sfx.js?v=48';
+import { ROOM, RW, RH } from './room.js?v=48';
+import { save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=48';
 
-const V = '?v=47', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=48', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -266,6 +266,11 @@ function middle(it) {
 function girlPic(hair, wear, row = 0, k = 1, crop = [5, 0, 46, 47], mop = true, acc = {}) {
   const c = document.createElement('canvas'), [x, y, w, h] = crop; c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
   girlDraw(g, mop ? Math.round(row * 3) : POSE.stand, -x, -y, hair, wear, acc); return sz(c, w, h, k);
+}
+/** 위아래 빈칸을 똑같이 맞춘다. tight 면 빈칸을 아예 잘라 낸다 */
+function level(c, k = 1, tight = false) {
+  const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height), on = [...Array(c.height).keys()].filter(y => { for (let x = 0; x < c.width; x++) if (d.data[(y * c.width + x) * 4 + 3]) return true; return false; }); if (!on.length) return c;
+  const y0 = on[0], h = on[on.length - 1] - y0 + 1, w = c.width; if (tight) c.height = h; else g.clearRect(0, 0, w, c.height); g.putImageData(d, 0, tight ? -y0 : ((c.height - h) >> 1) - y0); return sz(c, w, c.height, k);
 }
 /** 주인공 그림 자리(가로 3칸 × 7줄). 앞 9칸은 앞·뒤·옆 걷기, 그다음이 동작 */
 const POSE = { stand: 9, joy: 10, think: 12, oops: 13, cry: 14, yawn: 15, doze: 16, proud: 17, reach: 18, pet: 19 };
@@ -542,7 +547,7 @@ function shop(tab, keep = 0) {
     if (tab === 'acc' && set !== (set = o.at === 'mop')) g.append(el('h3', '', set ? '청소 도구' : '꾸미기'));
     if (tab === 'cat' && set !== (set = o.at)) g.append(el('h3', '', { catfur: '털색', cathat: '머리', catface: '얼굴', cat: '목' }[set]));   // 종류는 작은 제목으로만
     const first = o.price === 0 && !!o.at, own = first || save.own.includes(o.k), shut = tab === 'tool' ? -1 : lockOf(o), wait = waitOf(o), on = first ? !save.acc[o.at] : o.at ? save.acc[o.at] === o.k : save[slot] === o.k && !(tab === 'hair' && suit(save.wear));
-    const art = tab === 'tool' ? cut('tools', TOOL.indexOf(o), 14, 14, 3, 1.8) : tab === 'cat' ? catPic(1.4, 'basic', first ? {} : { catfur: save.acc.catfur, [o.at]: o.k }) : o.at === 'mop' ? girlPic(save.hair, save.plain, 0, .95, [12, 5, 40, 41], true, first ? {} : { mop: o.k }) : o.at ? girlPic(save.hair === 'cap' && o.at === 'head' ? 'bun' : save.hair, save.plain, 0, .95, [6, 5, 40, 41], false, { [o.at]: o.k }) : tab === 'hair' ? girlPic(o.k, look.wear, 0, 1.15, [9, 9, 34, 30], false) : girlPic(save.hair, o.k, 0, .95, o.set ? [10, 0, 32, 46] : [10, 7, 32, 39], false);
+    const art = tab === 'tool' ? cut('tools', TOOL.indexOf(o), 14, 14, 3, 1.8) : tab === 'cat' ? catPic(1.4, 'basic', first ? {} : { catfur: save.acc.catfur, [o.at]: o.k }) : o.at === 'mop' ? girlPic(save.hair, save.plain, 0, .95, [12, 5, 40, 41], true, first ? {} : { mop: o.k }) : o.at ? girlPic(save.hair === 'cap' && o.at === 'head' ? 'bun' : save.hair, save.plain, 0, .95, [6, 5, 40, 41], false, { [o.at]: o.k }) : tab === 'hair' ? girlPic(o.k, look.wear, 0, 1.15, [9, 9, 34, 30], false) : level(girlPic(save.hair, o.k, 0, .95, o.set ? [10, 0, 32, 46] : [10, 7, 32, 39], false), .95);
     const c = tab === 'tool' ? el('button', 'cell row', art, el('span', 'what', el('b', '', `${o.name}  ×${save.bag[o.k]}`), o.desc), price(o.price)) : el('button', `cell ${on ? 'green' : own ? '' : shut >= 0 || wait ? 'gray locked' : 'slot'}`, art, el('span', '', o.name), on ? el('span', 'pr', o.at === 'catfur' ? '함께 있음' : o.at === 'mop' ? '쓰는 중' : o.at ? '하는 중' : '입는 중') : own ? el('span', 'pr', '있음') : wait ? waitTag(o) : shut >= 0 ? el('span', 'pr', pic('lock', 10, 10), PLACE[shut].name) : price(o.price)); c.type = 'button'; if (tab !== 'tool' && isNew(o, tab, from)) c.append(dotMark());
     c.onclick = () => {
       g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); Sfx.wear();
@@ -574,7 +579,7 @@ function bagPage(area = Math.max(-1, ...PLACE.map((_, i) => hotBag(i) ? i : -1))
     const c = el('button', `cell ${ok ? '' : 'gray'}`, thing(it, 1.9), el('span', '', ok ? it.name : '???'), ...(ok ? [] : [bar]), ...(news.includes(it.name) ? [dotMark()] : [])); c.type = 'button';
     c.onclick = () => { Sfx.tap(); g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); say.textContent = ok ? it.desc : `뭘까냥? 조각을 ${it.need - have(it)}개\n더 찾으면 알 수 있다냥.`; }; g.append(c);
   });
-  const w = WEAR.find(o => o.gift === area), mine = save.own.includes(w.k), c = el('button', `cell prize ${mine ? '' : 'gray locked'}`, girlPic(save.hair, w.k, 0, 1, [10, 0, 32, 46], false), el('span', '', '완주 선물')); c.type = 'button';   // 마지막 칸은 이 장소의 선물 옷
+  const w = WEAR.find(o => o.gift === area), mine = save.own.includes(w.k), c = el('button', `cell prize ${mine ? '' : 'gray locked'}`, level(girlPic(save.hair, w.k, 0, 1, [10, 0, 32, 46], false), 1, true), el('span', '', '완주 선물')); c.type = 'button';   // 마지막 칸은 이 장소의 선물 옷
   c.onclick = () => { Sfx.tap(); g.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); c.classList.add('sel'); say.textContent = mine ? `${w.name}\n${josa(PLACE[area].name, '을', '를')} 다 닦고 받았다냥!` : `${w.name}\n${josa(PLACE[area].name, '을', '를')} 다 닦으면 준다냥!`; }; g.append(c);
   b.append(g); $('pFoot').append(catPic(), say);
 }
