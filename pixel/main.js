@@ -1,12 +1,12 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=52';
-import * as Sfx from './sfx.js?v=52';
-import { ROOM, RW, RH } from './room.js?v=52';
-import { solve } from './solve.js?v=52';
-import { settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=52';
+import { initInput, DIRS } from './input.js?v=53';
+import * as Sfx from './sfx.js?v=53';
+import { ROOM, RW, RH } from './room.js?v=53';
+import { solve } from './solve.js?v=53';
+import { settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=53';
 
-const V = '?v=52', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=53', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -434,7 +434,7 @@ function stagePage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
   const prize = (o, art, big, k, need, how, extra = '') => { const got = save.own.includes(o.k), t = el('button', `cell prize3 ${got ? 'gold' : ''}`, art, got ? el('span', '', '받았어요') : el('span', '', ...(o.star >= 0 ? [pic('star_m', 9, 7)] : ['판 ']), `${k}/${need}`)); t.type = 'button'; t.setAttribute('aria-label', `${o.name}, ${how}`); t.onclick = () => { Sfx.unlock(); Sfx.tap(); popup(o.name, [el('div', 'pair show', ...big), el('div', '', got ? `${extra}선물로 받았어요!` : `${how}\n${extra}선물로 드려요!  ${k}/${need}`)], [btn('좋아요', () => {}, 'gold', 'ok')]); }; return t; };
   const doll = (k, z) => level(girlPic(save.hair, k, 0, z, [10, 0, 32, 46], false), z, true);
   b.append(el('div', 'view'), g, shut ? el('div', 'cell soon gray', girlPic(save.hair, w.k, 0, 1, [11, 9, 30, 25], false), el('span', '', `${josa(PLACE[area - 1].name, '을', '를')} 모두 깨면 열려요`)) : el('div', 'prizes',
-    prize(w, girlPic(save.hair, w.k, 0, .8, [11, 2, 30, 28], false), [doll(w.k, 1.6)], n, 20, `${p.name} 20판을 모두 깨면`), prize(room, roomPic(room, .8), [roomPic(room, 1.8)], Math.min(40, have), 40, `${p.name}에서 별 40개를 모으면`), prize(star, girlPic(save.hair, star.k, 0, .8, [11, 2, 30, 28], false), [doll(star.k, 1.6), catPic(1.5, 'happy', { catfur: save.acc.catfur, cathat: hat.k })], have, 60, `${p.name}에서 별 60개를 다 모으면`, '고양이 모자까지 ')));
+    prize(w, doll(w.k, .8), [doll(w.k, 1.6)], n, 20, `${p.name} 20판을 모두 깨면`), prize(room, roomPic(room, .8), [roomPic(room, 1.8)], Math.min(40, have), 40, `${p.name}에서 별 40개를 모으면`), prize(star, doll(star.k, .8), [doll(star.k, 1.6), catPic(1.5, 'happy', { catfur: save.acc.catfur, cathat: hat.k })], have, 60, `${p.name}에서 별 60개를 다 모으면`, '고양이 모자까지 ')));
   scenery(p);
 }
 /** 가구가 바닥 틀 바로 위에 서도록 배경 자리를 맞춘다 */
