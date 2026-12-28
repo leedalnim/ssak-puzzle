@@ -27,6 +27,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.pinA
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="쓱싹퍼즐" />
 <link rel="stylesheet" href="style.css?v=59" />
+<style>@media (display-mode: standalone) { .keep { display: none; } }</style>
 </head>
 <body>
   <div id="bar" class="hidden"></div>
@@ -51,6 +52,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.pinA
           <button type="button" id="tBag"><i><img src="assets/ic_bag.png?v=59" alt="" /><em class="dot hidden"></em></i>수집함</button>
           <button type="button" id="tCup"><i><img src="assets/ic_cup.png?v=59" alt="" /><em class="dot hidden"></em></i>도전과제</button>
         </nav>
+        <small class="keep">기록은 지금 브라우저에만 저장돼요</small>
         <small>전체 이용가</small>
       </div>
     </section>
