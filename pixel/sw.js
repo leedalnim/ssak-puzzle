@@ -10,7 +10,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const old = await caches.match(e.request); if (old && u.searchParams.has('v')) return old;
     const net = fetch(e.request).then(r => keep(e.request, r)); if (!old) return net;
-    net.catch(() => {}); return Promise.race([net.catch(() => old), new Promise(ok => setTimeout(() => ok(old), 3000))]);
+    net.catch(() => {}); return Promise.race([net.then(r => (r.ok ? r : old), () => old), new Promise(ok => setTimeout(() => ok(old), 3000))]);
   })());
 });
 // 화면이 다 뜨면 지금 쓰는 파일 목록을 받아 빠진 것은 채우고, 지난 버전 파일은 지운다

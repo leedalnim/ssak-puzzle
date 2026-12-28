@@ -1,12 +1,12 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=60';
-import * as Sfx from './sfx.js?v=60';
-import { ROOM, RW, RH } from './room.js?v=60';
-import { solve } from './solve.js?v=60';
-import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=60';
+import { initInput, DIRS } from './input.js?v=61';
+import * as Sfx from './sfx.js?v=61';
+import { ROOM, RW, RH } from './room.js?v=61';
+import { solve } from './solve.js?v=61';
+import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=61';
 
-const V = '?v=60', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=61', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -207,7 +207,8 @@ function lose(stuck) {
     if (k) row.push(btn('갈림길로 가기', () => rewind(k), 'gold', 'fork'), again(''));
     else if (!stuck && save.bag.time) row.push(btn(`30초 더 쓰기 ×${save.bag.time}`, () => { save.bag.time--; store(); timeLeft = 30; state = 'play'; hero.idle = 0; Sfx.coin(); }, 'gold', 'time'), again(''));
     else row.push(again('gold'));
-    if (save.bag.skip && st.id > save.cleared && cur < stages.length - 1) row.push(btn(`건너뛰기 ×${save.bag.skip}`, () => { save.bag.skip--; save.cleared = st.id; save.stars[st.id] = 0; settle(st.id, items.map(i => i.name), []); itemGifts(); gifts(); store(); start(cur + 1); }, '', 'skip'));
+    if (save.bag.skip && st.id > save.cleared && cur < stages.length - 1) row.push(btn(`건너뛰기 ×${save.bag.skip}`, () => { save.bag.skip--; save.cleared = st.id; save.stars[st.id] = 0; settle(st.id, items.map(i => i.name), []); const full0 = itemGifts(), wears = gifts(), next = () => start(cur + 1); store(); if (!full0 && !wears.length) return next();
+      popup('선물이 있어요!', [...wears.map(w => el('div', 'line gift', girlPic(save.hair, w.k, 0, 1, [10, 7, 32, 39], false), el('div', '', el('small', '', `${P.name} 완주 선물`), el('b', '', w.name)))), ...(full0 ? [bonusLine(full0)] : [])], [btn('고마워!', next, 'gold', 'next')]); }, '', 'skip'));
     row.push(listBtn(), btn('메인', goTitle, '', 'home'));
     popup(stuck ? '앗, 막혔어요' : '시간이 다 됐어요', [catSay(!stuck ? '아깝다냥!\n조금만 더 빨리 닦아보라냥.' : k ? `${n}걸음 전 갈림길에서\n길을 잘못 들었다냥!` : '첫걸음부터 꼬였다냥.\n처음부터 다시 해보자냥!', !stuck ? 'cry' : k ? 'shock' : 'angry'), el('div', 'why', el('b', '', k || !stuck && save.bag.time ? `이어서 깨면 별 ${starsFor()}개까지` : ''), '처음부터 하면 다시 별 3개!')], row);
   }, 550);
@@ -394,6 +395,8 @@ function daily() {
     el('div', 'week', ...DAILY.map((c, i) => el('div', i < n ? 'past' : i === n ? 'today' : '', el('i', '', i < n ? pic('catch', 11, 9) : pic('coin', 12, 11)), el('b', '', String(c)))))],
     [btn(`${DAILY[n]}코인 받기`, () => { if (checkIn()) { coins(); later(Sfx.coin, 60); } }, 'gold', 'coin')]);
 }
+/** 다른 창에서 하던 기록이 더 새것이면 맞춘다. 판을 닦는 중이면 화면은 그대로 둔다 */
+function sync() { if (!catchUp()) return; sound(); if (scene === 'title') { $('popup').classList.add('hidden'); goTitle(); } }
 function goTitle() {
   later(daily, 350);
   town = slide = null;  Sfx.music('title'); if (scene === 'play' && state === 'pause' && undo.length) { save.run = 0; store(); } scene = state = 'title'; $('labels').classList.add('hidden'); P = PLACE[areaOf(Math.min(stages.length, save.cleared + 1))];
@@ -737,7 +740,7 @@ async function grab(k, n = 0) {
   } catch (e) { if (n > 1) throw e; await new Promise(ok => later(ok, 400)); return grab(k, n + 1); }
 }
 async function boot() {
-  $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!town && !$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); else later(daily, 350); });
+  $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!town && !$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); else { sync(); later(daily, 350); } }); addEventListener('storage', sync); addEventListener('pageshow', (e) => { if (e.persisted) sync(); });
   const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'ic_shop', 'ic_room', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'room', 'cat', 'digits', 'catch', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.filter(a => a.price !== 0).map(a => `acc_${a.k}`), 'accb_wings'];
   const json = (u) => fetch(u).then(r => r.json());
   const [, , s, q, n, more, goods] = await Promise.all([Promise.all(['12px Galmuri11', '700 10px Galmuri9H'].map(f => document.fonts?.load(f))), Promise.all([...new Set(names)].map(grab)), json('room/stages.json'), json('room/solutions.json'), json('room/items.json'), json(`stages.json${V}`), json(`goods.json${V}`)]);

@@ -1,5 +1,5 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=60';
+import { ROOM } from './room.js?v=61';
 const KEY = 'ssak_pixel_v1';
 const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], day: '', days: 0, twice: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
@@ -15,6 +15,8 @@ export const isNew = (o, k, from = sawOf(k)) => { if (o.star >= 0) return save.s
 /** 기기에 저장한다. 저장이 막힌 환경에서도 플레이는 되고, 설정 화면이 그 사실을 알려준다 */
 export let saved = true;
 export const store = () => { save.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(save)); saved = true; } catch { saved = false; } };
+/** 다른 창(또는 홈 화면 앱)에서 더 나중에 저장했으면 그 기록을 가져온다. 안 그러면 옛 창이 새 기록을 덮어쓴다 */
+export const catchUp = () => { const r = read(KEY); if (!r || !(r.at > save.at)) return false; Object.assign(save, fresh(), r); if (!save.saw) save.saw = sawNow(save); return true; };
 /** 지난번 기록을 하나 더 남겨 둔다 — 원본이 깨졌을 때 쓴다 */
 export const backup = () => { try { if (read(KEY)) localStorage.setItem(KEY + '_backup', localStorage.getItem(KEY)); } catch { /* 위와 같다 */ } };
 

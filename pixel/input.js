@@ -9,6 +9,7 @@ const DIRS = {
 export function initInput(canvas, { onMove, onTap }) {
   // ----- 키보드 -----
   window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(TEXTAREA|INPUT)$/.test(e.target?.tagName)) return;   // 북마크(Ctrl+D) 같은 단축키와 글 쓰는 칸은 건드리지 않는다
     let dir = null;
     switch (e.key) {
       case 'ArrowUp': case 'w': case 'W': case 'ㅈ': dir = 'up'; break;
