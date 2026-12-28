@@ -403,6 +403,9 @@ CAKE3=["......r......",".....www.....","....wwwww....","....pPpPp....","....pppp
 TULIPB=["..r.r...y.y..",".rrrrr.yyyyy.",".rwrrR.ywyyU.",".rwrrRgywyyU.","..rRR.g.yUU..","...g.pppp.g..",".g.g.pwpP.gg.",".gggggpPggg..","WWWWWWWWWWWWW","xwxxxxxxxxxXX",".xwxxxxxxxXX.",".xwxxxxxxxXX.","..xxxxxxxXX.."]
 MINIW=["ttttttttttttt","twwwtttttywtT","TTTTTTTTTTTTT","wwwwkkkkkwwwW","wwwkxxxxxkwwW","wwkxwxxxxxkwW","wwkxxxxxxxkwW","wwkrrwrrwwkwW","wwkrwwrrrrkwW","wwwkrrwrrkwwW","wwwwkkkkkwwwW","wwwwwwwwwwwwW",".kk.......kk."]
 TROPHY=["......y......",".....yyy.....","...yywyyyY...","....yyyyY....","....yY.yY....","......z......",".....zzz.....","......z......","......z......","...yyyyyyY...","...yYyYyYY...","..nnnnnnnnn..",".nnnyyyyynnN.",".NNNNNNNNNNN."]
+CUPP=["...y...r.....",".b.y...r.g...",".b.y.o.r.g...",".b.y.o.r.g...",".bPyPoPrPgP..","PPPPPPPPPPPp.","wwwwwwwwwwww.","PPPPPyPPPPPp.","PPPPyyyPPPPp.","PPPPPyPPPPPp.","wwwwwwwwwwww.","PPPPPPPPPPPp.",".pppppppppp.."]
+PUPPY=["..tt.....tt..",".ttuuuuuuutt.","tttuuuuuuuttt","ttukkuuukkutt","t.ukwuuukwu.t","..uuuuuuuuu..","..wwwkkkwww..","...wwwkwww...","..rrrryrrrr..","..uuwwwwwuu..",".uuuwwwwwuuu.",".uuuwwwwwuuu.",".ww.wwwww.ww."]
+GLOBE=["....aaaaa....","..aggaaaagn..",".agggaaaaaan.",".aggggaaggan.","aaggaaaggggan","aaagaaaggggan","aaaggaaagggan",".aaggaaaggnn.",".aaagaaaaan..","..aaaaaaan.n.","....aaaaa.n..",".....nnnnn...","......n......","...ooooooo..."]
 def neon(art,pal): w=max(map(len,art))+4; b=['n'*w]; return lambda l:l.art(['m'*w]+b+['n'*2+r.replace('.','n').ljust(w-2,'n') for r in art]+b+['m'*w],66,2,40,{'n':'#3a3254','m':'#5c5280',**pal})
 CUPN=["..p..p..p..","...p..p..p.","..p..p..p..","...........","yyyyyyyyy..","y.......yyy","y..www..y.y","y.......yyy",".y.....y...","..yyyyy....","ccccccccc.."]
 INVAD=["..g.....g..","...g...g...","..ggggggg..",".gg.ggg.gg.","ggggggggggg","g.ggggggg.g","g.g.....g.g","...gg.gg...","...........",".r.r.r.r.r."]
@@ -512,11 +515,14 @@ ITEMS=[
  ('toy','cake','3단 케이크',999,sprx(CAKE3,81,31),(76,28,9,7)),
  ('toy','tulip','튤립 양동이',999,lambda l:l.art(TULIPB,81,31,0,{**XT,'r':'#f4707c','R':'#c84458','w':'#fff6f0','y':'#ffd95c','U':'#e0a030','p':'#f8a8c8','P':'#dc6c98','g':'#5c9a54','W':'#eef4f6','x':'#b4c4d0','X':'#8498a8'}),(76,28,9,7)),
  ('toy','minwash','꼬마 세탁기',999,lambda l:l.art(MINIW,81,31,0,{**XT,'t':'#4cb4a8','T':'#34887f','w':'#fbfdff','W':'#c4d0d8','y':'#ffc85c','k':'#4b4660','x':'#9cdcf0','r':'#f494b0'}),(76,28,9,7)),
+ ('toy','globe','지구본',90,lambda l:l.art(GLOBE,81,31,0,{**XT,'a':'#6cbce4','g':'#8cc868','n':'#c98a50','o':'#a86c3c'}),(76,28,9,7)),
+ ('toy','pencup','색연필 컵',999,lambda l:l.art(CUPP,81,31,0,{**XT,'y':'#f0b840','r':'#e8605c','b':'#5cb0d8','g':'#8cc868','o':'#b498e4','P':'#f8a8bc','p':'#cc7890','w':'#fffaf0'}),(76,28,9,7)),
+ ('toy','puppy','강아지 인형',999,lambda l:l.art(PUPPY,81,31,0,{**XT,'t':'#b87848','u':'#f0c890','w':'#fffaf0','k':'#4b3440','r':'#e8605c','y':'#ffd050'}),(76,28,9,7)),
  ('toy','trophy','황금 밀대 트로피',999,lambda l:l.art(TROPHY,81,31,0,{**XT,'y':'#ffd84c','Y':'#d89a30','w':'#fffbe0','z':'#e8b840','n':'#8a5a44','N':'#6a4232'}),(76,28,9,7)),
 ]
 # 판을 닦을수록 조금씩 들어오는 물건(20의 배수는 장소 완주 선물과 겹치니 피한다)
 # 별 40개 선물: 값은 쓰지 않는다
-STAR={'toy_star':0,'toy_gacha':1,'deco_neon':2,'toy_cake':3,'deco_noren':4,'deco_pixel':5,'toy_tulip':6,'toy_minwash':7,'toy_trophy':8}
+STAR={'toy_star':0,'toy_gacha':1,'deco_neon':2,'toy_cake':3,'deco_noren':4,'deco_pixel':5,'toy_tulip':6,'toy_minwash':7,'toy_pencup':8,'toy_puppy':9,'toy_trophy':99}
 NEED={'rug_heart':17,'deco_guitar':26,'side_vend':30,'desk_kota':38,'toy_mush':41,'bed_sea':50,'side_aqua':61,'desk_piano':74,'rug_paw':86,'bed_rainbow':98,'bed_straw':8,'side_wash':14,'bed_cat':19,'desk_tea':23,'side_robe':29,'bed_bear':35,'desk_vanity':39,'bed_cloud':46,'desk_bear':57,'side_fire':69,'bed_heart':81,'pic_sea':5,'toy_cactus':7,'deco_cork':11,'pic_fish':13,'toy_heart':16,'deco_mirror':21,'deco_beads':24,'toy_bowl':27,'pic_mount':33,'deco_hang':36,'deco_lights':44,'deco_rainbow':53,'deco_wreath':64,'deco_cuckoo':75,'rug_pink':3,'toy_gift':6,'wall_mint':9,'deco_shelf':12,'win_sea':15,'floor_berry':18,'bed_berry':22,'side_tv':25,'pic_bear':28,'wall_brick':31,'win_sunset':34,'floor_mint':37,'desk_mint':42,'side_tower':45,'toy_bear':48,'wall_sky':51,'win_snow':55,'bed_sky':58,'rug_sky':63,'floor_grass':67,'desk_game':72,'win_night':77,'rug_star':83,'pic_neon':88,'wall_star':94,'bed_star':103}
 def build():
     done=[]; W2=512

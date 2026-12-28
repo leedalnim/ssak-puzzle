@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""도트 버전의 새 장소(편의점·카페·빵집·목욕탕·PC방·꽃집·세탁소)와 코스튬. gen_pixel.py 까지 함께 다시 만든다.
+"""도트 버전의 새 장소(편의점·카페·빵집·목욕탕·PC방·꽃집·세탁소·문구점·동물병원)와 코스튬. gen_pixel.py 까지 함께 다시 만든다.
 
-    python3 tools/gen_pixel_places.py          # → pixel/assets/*, pixel/stages.json(140판)
+    python3 tools/gen_pixel_places.py          # → pixel/assets/*, pixel/stages.json(180판)
     python3 tools/gen_pixel_places.py --art    # 그림만
 새 장소를 더하려면 SCENES·OBST·PLACE_THINGS·PALET·PLAN 에 한 묶음씩 넣고 pixel/data.js 의 PLACE 에 이름을 적는다.
 """
@@ -289,9 +289,116 @@ def laundry(p, title=False):
     p.put(spr(["....aaaa....ccccc.....bbbb....","..aaaaaaaa.ccccccc..bbbbbbbb..",".aaaaaAaaaaccccCcccbbbbbBbbbb.","aaaaaaAaaaacccCccccbbbbBbbbbbb"], pal={'a':'#8c9ce4','A':'#5c6cb8','c':'#ffffff','C':'#d0d8dc','b':'#f48c80','B':'#c85c58'}), 59, 125); p.r(56, 130, 38, 3, OL); p.r(57, 130, 36, 1, '#f0cc94')
     # 비눗방울
     for x, y, q in ((122, 50, 9), (109, 56, 6), (60, 54, 7), (20, 57, 5), (152, 48, 5), (174, 96, 6), (118, 92, 7)): p.e(x, y, q, q, '#8cd0e4'); p.e(x+1, y+1, q-2, q-2, '#dff6fa'); p.r(x+2, y+2, 2 if q > 6 else 1, 1, 'w'); p.r(x+q-3, y+q-3, 1, 1, '#f8c8e0')
-SCENES = {'store': store, 'cafe': cafe, 'bakery': bakery, 'bath': bath, 'pc': pcbang, 'flower': flower, 'laundry': laundry}
-RUG = {'store': ('#5fae7c','#fff4d8','#7cc49c'), 'cafe': ('#a4503f','#f3dcb4','#c06a52'), 'bakery': ('#e8899a','#fff1e4','#f4aab4'), 'bath': ('#5f9fc4','#f4fbfc','#9accdf'), 'pc': ('#5c4e8a','#f4c4dc','#8c7cc0'), 'flower': ('#d8688c','#fff4e4','#8cc07c'), 'laundry': ('#3fa79b','#fff8e0','#f8d070')}
-FRAME = {'store': ('#5c9f82','#8fcaae','#3d7560','#2f5f4e'), 'cafe': ('#7a4a30','#a86f48','#54301f','#432619'), 'bakery': ('#d98a70','#f2b498','#a85c48','#8a4638'), 'bath': ('#5f9fc4','#9accdf','#3f7ba4','#2f6088'), 'pc': ('#7464a4','#a898d0','#544880','#40366a'), 'flower': ('#d8688c','#f4a0b8','#a84468','#843454'), 'laundry': ('#3fa79b','#84d4c8','#2c7c74','#205f59')}
+def paw(p, x, y, c): p.r(x+1, y+3, 5, 3, c); p.r(x+2, y+2, 3, 1, c); p.r(x, y+1, 1, 2, c); p.r(x+2, y, 1, 1, c); p.r(x+4, y, 1, 1, c); p.r(x+6, y+1, 1, 2, c)
+def gacha(p, x, y, c, hi, lo, n=0):          # 뽑기 기계 25×62
+    p.b(x+2, y, 21, 5, c, hi, lo); p.b(x, y+4, 25, 25, '#d4eef6', '#ffffff', '#a0ccdc')
+    cs = ['#f07c9c', '#ffd050', '#6cc0dc', '#8cc868', '#b498e4', '#f49454']
+    for j in range(3):
+        for i in range(4 - j % 2):
+            X, Y = x+1+i*6+(j % 2)*3, y+10+j*6; k = cs[(i*2+j*3+n) % 6]
+            p.r(X+1, Y, 3, 5, k); p.r(X, Y+1, 5, 3, k); p.r(X, Y+3, 5, 1, '#fffaf0'); p.r(X+1, Y+4, 3, 1, '#fffaf0'); p.r(X+1, Y+1, 1, 1, 'w')
+    p.r(x+3, y+7, 1, 6, 'w'); p.r(x+5, y+7, 1, 3, 'w')
+    p.b(x-1, y+28, 27, 30, c, hi, lo); p.b(x+3, y+32, 19, 9, '#fff6e4', 'w'); p.e(x+9, y+32, 8, 8, OL); p.e(x+10, y+33, 6, 6, '#c4d0d8'); p.r(x+12, y+33, 2, 6, '#7c8898')
+    p.b(x+6, y+44, 13, 10, '#4b4660', '#6a6484'); p.r(x+9, y+49, 6, 3, cs[n % 6]); p.r(x+10, y+48, 4, 1, 'w'); p.r(x+1, y+57, 4, 3, OL); p.r(x+20, y+57, 4, 3, OL)
+def pens(p, x, y, c, hi, lo, n=0):            # 연필꽂이 13×20
+    for i, k in enumerate(('#f4c040', '#f07c9c', '#5cb0d8', '#8cc868')):
+        h = (4, 1, 3, 0)[(i+n) % 4]; X = x+1+i*3; p.r(X-1, y+h, 4, 11, OL); p.r(X, y+h+1, 2, 11, k); p.r(X, y+h, 2, 2, '#f8dcb4'); p.r(X, y+h, 1, 1, OL)
+    p.b(x-1, y+9, 15, 11, c, hi, lo); p.r(x+1, y+13, 11, 2, 'w')
+def stationery(p, title=False):
+    p.r(0, 118, W, 272, '#f8e0c8')
+    for y in range(118, 390, 20): p.r(0, y, W, 1, '#fff0e0'); p.r(0, y+19, W, 1, '#e4bc9c')
+    for x in range(0, W, 20): p.r(x+19, 118, 1, 272, '#e4bc9c')
+    for y in range(137, 400, 20):
+        for x in range(-1, W+1, 20): [p.r(x-3+abs(j), y+j, 7-2*abs(j), 1, '#e88870' if j < 1 else '#d47460') for j in range(-3, 4)]
+    p.r(0, -TOP, W, 228, '#fffcf2'); [p.r(x, -TOP, 1, 228, '#d6e6f4') for x in range(3, W, 8)]; [p.r(0, y, W, 1, '#d6e6f4') for y in range(-TOP+2, 84, 8)]
+    p.r(0, 86, W, 32, '#ffe8a8'); [(p.r(x, 87, 1, 27, '#ecc870'), p.r(x+1, 87, 1, 27, '#fff4cc')) for x in range(6, W, 12)]; p.r(0, 82, W, 5, '#f0b040'); p.r(0, 82, W, 1, '#ffdc88'); p.r(0, 86, W, 1, '#b87c24'); p.r(0, 113, W, 5, '#d8a850'); p.shade(0, 118, W, 3)
+    # 깃발 줄
+    for x in range(W): p.r(x, 14+round(4*math.sin(x/W*math.pi)), 1, 1, '#8a6a5a')
+    for i, x in enumerate(range(5, 174, 14)):
+        y = 15+round(4*math.sin((x+4)/W*math.pi)); c = ('#f07c9c', '#ffd050', '#6cc0dc', '#8cc868', '#b498e4')[i % 5]
+        for j in range(8): q = j//2; p.r(x+q-1, y+j, 11-q*2, 1, OL); p.r(x+q, y+j, 9-q*2, 1, c)
+        p.r(x+3, y+8, 3, 1, OL); p.r(x+3, y+2, 2, 2, 'w')
+    # 큰 진열장
+    drop(p, 0, 136, 122); p.b(0, 34, 119, 103, '#c98f5c', '#eab277', '#9a6440')
+    for y in (37, 62, 87, 112): p.b(3, y, 113, 23, '#8f6242', '#7c5236', '#a87650')
+    cs = ['#f07c9c', '#5cb0d8', '#ffd050', '#8cc868', '#b498e4', '#f49454', '#fff6e4', '#4c9c94']
+    for i in range(9): h = 14+(i*5) % 5; c = cs[i*3 % 8]; p.b(6+i*5, 59-h, 6, h, c, 'w'); p.r(8+i*5, 59-h+4, 2, 3, '#fffaf0')
+    p.b(54, 52, 17, 7, '#5cb0d8', '#a4dcf4'); p.b(56, 46, 14, 7, '#f07c9c', '#ffc4d4'); p.r(60, 48, 6, 2, 'w')                # 눕힌 공책
+    p.e(76, 40, 15, 15, OL); p.e(77, 41, 13, 13, '#7cc4e8'); p.r(80, 43, 5, 4, '#8cc868'); p.r(84, 47, 4, 4, '#8cc868'); p.r(79, 49, 3, 2, '#8cc868'); p.r(79, 43, 2, 1, 'w'); p.r(82, 54, 3, 3, OL); p.r(79, 57, 9, 2, '#f0b040')
+    for i in range(4): h = 17-(i % 2)*3; p.b(94+i*5, 59-h, 6, h, cs[(i*2+1) % 8], 'w')
+    for i, (c, a, b) in enumerate((('#f4a8bc', '#ffd8e2', '#cc7890'), ('#8cc8e0', '#c8ecf8', '#5c98b4'), ('#a8d490', '#d4f0c0', '#78a464'))): pens(p, 7+i*18, 65, c, a, b, i)
+    for i, c in enumerate(('#f07c9c', '#6cc0dc', '#ffd050')): p.e(62+i*10, 73, 11, 11, OL); p.e(63+i*10, 74, 9, 9, c); p.e(65+i*10, 76, 5, 5, '#fff6e4'); p.r(66+i*10, 78, 3, 2, OL)
+    p.b(95, 72, 19, 12, '#fff6e4', 'w', '#d8c4a4'); [p.r(97+i*4, 74, 3, 7, c) for i, c in enumerate(('#e8605c', '#ffd050', '#8cc868', '#5cb0d8'))]
+    p.put(spr([".tt.....tt.","tuut...tuut","tutttttttut",".ttttttttt.",".ttkttkttt.",".ttuukuutt.","..tuuuuut..",".rrrrrrrrr.","tttrrrrrttt","tttuuuuuttt",".ttuuuuutt.",".ttt...ttt."], pal={'t':'#c98a58','u':'#f4d4a4','k':OL,'r':'#e8605c'}), 6, 94)
+    p.put(spr([".ww....ww.",".wpw..wpw.",".wpw..wpw.",".wwwwwwww.","wwwwwwwwww","wwkwwwwkww","wpwwppwwpw",".wwwwwwww.","..bbbbbb..",".wwwwwwww.",".wwwwwwww.",".www..www."], pal={'w':'#fffaf4','p':'#f8b0c4','k':OL,'b':'#6cc0dc'}), 22, 94)
+    p.put(spr(["...aaaa...",".aaaaaaaa.","aakaaaakaa","aaaayyaaaa","aaaaaaaaaa","waaaaaaaaw",".aaaaaaaa.","..yy..yy.."], pal={'a':'#ffd85c','y':'#f0903c','k':OL,'w':'#ffe89c'}), 37, 98)
+    p.b(54, 93, 25, 16, '#fff6e4', 'w', '#d8c4a4'); [p.e(56+(i % 4)*5, 95+(i//4)*6, 5, 5, c) for i, c in enumerate(('#e8605c', '#f49454', '#ffd050', '#8cc868', '#5cb0d8', '#7c80d8', '#b498e4', '#6b4a3c'))]
+    for i, c in enumerate(('#f07c9c', '#ffd050', '#6cc0dc')): p.b(83+i*10, 95, 11, 14, c, 'w'); p.r(85+i*10, 98, 7, 4, '#fffaf0')
+    for i in range(6): [p.b(6+i*18, 130-j*4, 17, 5, cs[(i*3+j*2) % 8], 'w') for j in range(3+(i % 2))]
+    # 시계와 포스터
+    p.e(124, 30, 21, 21, OL); p.e(125, 31, 19, 19, '#e8605c'); p.e(127, 33, 15, 15, '#fffaf0'); p.r(134, 35, 1, 6, OL); p.r(134, 40, 5, 1, OL); [p.r(x, y, 1, 1, '#b89c8c') for x, y in ((134,34),(140,40),(134,46),(128,40))]
+    p.b(150, 28, 25, 31, '#fff6e4', 'w', '#d8c4a4'); p.b(153, 31, 19, 14, '#6cc0dc', '#a8e0f0'); p.put(spr(["..y..",".yyy.","yyyyy",".yyy.","y...y"], pal={'y':'#ffd850'}, outline=False), 159, 34); p.r(155, 48, 15, 2, '#f07c9c'); p.r(155, 52, 11, 1, '#c8a888'); p.r(160, 26, 5, 4, '#f07c9c')
+    p.b(124, 56, 21, 21, '#fff0a0', '#fffad0', '#e0c050'); p.r(127, 61, 14, 1, '#d0a840'); p.r(127, 65, 14, 1, '#d0a840'); p.r(127, 69, 9, 1, '#d0a840'); p.r(132, 54, 5, 4, '#e8605c')
+    # 뽑기 기계 둘
+    drop(p, 122, 137, 57); gacha(p, 125, 79, '#e8605c', '#ff9c90', '#b03c44', 0); gacha(p, 154, 79, '#4c9cd4', '#94d0f4', '#30689c', 3)
+    # 앞 계산대: 사탕 병, 바람개비, 연필
+    drop(p, 0, 167, 122); p.b(-2, 143, 124, 7, '#f0b84c', '#ffe09c', '#b88428'); p.b(0, 149, 120, 18, '#e8a03c', '#f8c468', '#b07420'); [p.b(x, 152, 26, 12, '#f4b858', '#ffd890', '#c48830') for x in (4, 33, 62, 91)]
+    for i, (c, d) in enumerate((('#f07c9c', '#ffd050'), ('#8cc868', '#6cc0dc'), ('#b498e4', '#f49454'))):
+        x = 4+i*19; p.b(x, 126, 16, 18, '#dcf2f8', 'w', '#a8ccd8'); p.b(x+1, 122, 14, 5, '#e8605c', '#ff9c90')
+        for j in range(3):
+            for q in range(4): p.r(x+2+q*3, 131+j*4, 2, 3, (c, d, '#fffaf0')[(q+j) % 3])
+        p.r(x+2, 128, 1, 5, 'w')
+    p.r(72, 128, 2, 16, OL); p.r(73, 128, 1, 15, '#fff6e4'); p.put(spr(["aa...bb","aaa.bbb",".aaabb.","...o...",".ddccc.","ddd.ccc","dd...cc"], pal={'a':'#f07c9c','b':'#ffd050','c':'#6cc0dc','d':'#8cc868','o':OL}), 68, 120)
+    p.b(82, 135, 17, 9, '#fff6e4', 'w', '#d8c4a4'); [p.b(83+i*5, 133, 5, 6, c, 'w') for i, c in enumerate(('#f8a8c0', '#8cd0e8', '#a8d890'))]; pens(p, 103, 124, '#b498e4', '#dcd0fc', '#8468b4', 2)
+PUP = ["..tt.......tt..",".tttuuuuuuuttt.","tttuuuuuuuuuttt","tttuuuuuuuttttt","tttukkuuukktttt",".ttukwuuukwtt..","..uuuuuuuuuuu..","..pwwwkkkwwwp..","..wwwwwkwwwww..","...wwwwwwwww...","..rrrrryrrrrr..","..uuuwwwwwuuu..",".uuuuwwwwwuuuu.",".uuuuwwwwwuuuu."]
+KIT = ["..t.......t....",".tpt.....tpt...",".tttTtTtTttt...","ttttTtTtTtttt..","ttykttttyktttt.","ttykttttykttt..","TtttttpttttTt..",".ttwwwwwwwtt...","..twwwwwwwt....","..bbbbybbbb....",".ttttwwwtttt...",".tTttwwwttTt.t.",".tTttwwwttTttt."]
+BUN = ["..www...www....","..wpw...wpw....","..wpw...wpw....","..wpw...wpw....","..wwwwwwwww....",".wwwwwwwwwww...",".wkkwwwwwkkw...",".wkkwwpwwkkw...",".pwwwwwwwwwp...","..wwwwwwwww....",".wwwwwwwwwww...",".wwwwwwwwwwww..",".wwwwwwwwwwww.."]
+HAM = [".uu......uu..",".upuuuuuupu..","..uuwuuwuuu..",".uukwuuwkuuu.",".uuwwppwwuuu.",".pwwwwwwwwpu.",".uwwwwwwwwuu.",".uuwwwwwwuuu.","..uuuwwuuuu.."]
+APAL = {'t':'#c08050','T':'#8c5434','u':'#f0c890','w':'#fffaf0','k':OL,'p':'#f8a8b8','r':'#e8605c','y':'#ffd050','b':'#5cb0d8'}
+def vet(p, title=False):
+    for j, y in enumerate(range(118, 390, 18)):
+        for i, x in enumerate(range(0, W, 18)):
+            c = (i+j) % 2; p.r(x, y, 18, 18, '#fbf6ea' if c else '#fbd8b0'); p.r(x, y, 18, 1, '#ffffff' if c else '#ffe8cc'); p.r(x+17, y, 1, 18, '#e4d8c0' if c else '#e8b888'); p.r(x, y+17, 18, 1, '#e4d8c0' if c else '#e8b888')
+            if not c and (i*3+j*5) % 4 == 0: paw(p, x+5, y+6, '#f4c090')
+    p.r(0, -TOP, W, 228, '#d4eaf8'); [paw(p, x+(j % 2)*14, y, '#e8f6fe') for j, y in enumerate(range(-TOP+3, 80, 15)) for x in range(2, W, 28)]
+    p.r(0, 86, W, 32, '#fbfeff')
+    for y in range(86, 116, 10): [(p.r(x, y, 11, 9, '#ffffff'), p.r(x+11, y, 1, 10, '#d4e2ec')) for x in range(0, W, 12)]; p.r(0, y+9, W, 1, '#d4e2ec')
+    p.r(0, 82, W, 5, '#f08c74'); p.r(0, 82, W, 1, '#ffc0a8'); p.r(0, 86, W, 1, '#b85c4c'); p.r(0, 113, W, 5, '#b8ccd8'); p.shade(0, 118, W, 3)
+    # 벽: 고양이 그림표, 발바닥 시력표, 십자 간판
+    p.b(5, 22, 28, 34, '#fffaf0', 'w', '#d4c8b4'); p.r(5, 21, 28, 3, OL); p.r(6, 22, 26, 1, '#f08c74'); p.put(spr(["b...b....","bbbbb...b","bkbkb...b","bbbbbbbbb",".bbbbbbb.",".b.b.b.b.",".b.b.b.b."], outline=False, pal={'b':'#5c94d0','k':'#fffaf0'}), 14, 29); [p.r(9+i*7, 42, 5, 2, c) for i, c in enumerate(('#f08c74', '#ffd050', '#8cc868'))]; p.r(9, 47, 19, 1, '#c8b8a4'); p.r(9, 50, 14, 1, '#c8b8a4')
+    p.b(38, 24, 21, 30, '#fffaf0', 'w', '#d4c8b4'); paw(p, 45, 27, OL); [paw_s(p, x, 36, '#6b4a5c') for x in (43, 50)]; [paw_s(p, x, 43, '#6b4a5c') for x in (41, 46, 51)]; p.r(42, 49, 13, 1, '#8cc868')
+    p.e(65, 24, 29, 29, OL); p.e(66, 25, 27, 27, '#58b48c'); p.e(68, 27, 23, 23, '#fffaf0'); p.r(76, 30, 7, 17, '#58b48c'); p.r(71, 35, 17, 7, '#58b48c'); p.r(77, 31, 5, 1, '#94dcb8'); paw(p, 76, 35, '#fffaf0')
+    p.b(98, 28, 19, 23, '#c98f5c', '#eab277', '#9a6440'); p.r(101, 31, 13, 17, '#ffe8b8'); p.put(spr(["u..u","uuuu","kuku","wwww"], outline=False, pal=APAL), 105, 36); p.r(103, 44, 9, 4, '#8cc868')
+    # 쉬는 칸 여덟
+    drop(p, 0, 137, 121); p.b(0, 57, 119, 81, '#f6fafc', '#ffffff', '#b4c8d4')
+    cc = [('#ffd8a0', '#f0b060'), ('#f8c0d0', '#e088a4'), ('#c4e4b4', '#8cc078'), ('#c4d4f8', '#8ca4dc')]
+    for k in range(2):
+        for i in range(4):
+            x, y = 2+i*29, 60+k*39; a, b = cc[(i+k*2) % 4]; p.b(x, y, 28, 37, a, '#fff8ec', b); p.r(x+2, y+2, 24, 4, b); p.r(x+2, y+29, 24, 6, b); p.r(x+2, y+29, 24, 1, 'w'); p.b(x+8, y+31, 12, 5, '#fffaf0', 'w'); p.r(x+11, y+33, 6, 1, '#b89c8c')
+            who = ((PUP, 0), (KIT, 1), (BUN, 0), (HAM, 0), (KIT, 0), (HAM, 1), (PUP, 1), (BUN, 1))[k*4+i]; pal = dict(APAL)
+            if who[1]: pal.update({id(PUP): {'t':'#4b4458','T':'#2f2a3a','u':'#fffaf0'}, id(KIT): {'t':'#8c90a8','T':'#646880','b':'#e8605c'}, id(BUN): {'w':'#d8a878','p':'#fbd8c0'}, id(HAM): {'u':'#d8d4e4'}}[id(who[0])])
+            if who[0] is KIT and not who[1]: pal.update({'t':'#f0a050','T':'#c87830'})
+            p.put(spr(who[0], pal=pal), x+5, y+28-len(who[0]))
+    # 약 선반
+    p.b(124, 50, 56, 5, '#c98f5c', '#eab277', '#9a6440'); p.b(124, 74, 56, 5, '#c98f5c', '#eab277', '#9a6440')
+    for i, (c, d, h) in enumerate((('#f08c74', '#b85c4c', 13), ('#8cc868', '#5c9848', 10), ('#b498e4', '#8468b4', 15), ('#5cb0d8', '#3880a8', 11))): x = 127+i*13; p.b(x, 50-h, 11, h, c, 'w', d); p.b(x+2, 47-h, 7, 4, '#fffaf0', 'w'); p.r(x+2, 50-h+4, 7, 4, '#fffaf0'); p.r(x+5, 50-h+4, 1, 4, c); p.r(x+3, 50-h+5, 5, 1, c)
+    p.b(126, 61, 19, 13, '#fffaf0', 'w', '#d8ccc0'); p.r(134, 63, 3, 9, '#e8605c'); p.r(131, 66, 9, 3, '#e8605c'); p.r(132, 59, 7, 3, OL)
+    for i, c in enumerate(('#f8b4c4', '#fffaf0', '#a8dcec')): p.e(148+i*10, 63, 11, 11, OL); p.e(149+i*10, 64, 9, 9, c); p.e(152+i*10, 67, 3, 3, OL)
+    # 진찰대: 청진기와 저울
+    drop(p, 126, 139, 50); [p.b(x, 110, 5, 29, '#c4d0dc', '#f0f6fa', '#8c9cac') for x in (129, 171)]; p.b(131, 125, 42, 4, '#c4d0dc', '#f0f6fa', '#8c9cac'); p.b(124, 103, 58, 8, '#58b48c', '#a0e4c4', '#388460'); p.r(126, 105, 54, 1, '#c8f4dc')
+    p.b(153, 97, 24, 7, '#e4ecf2', 'w', '#a4b4c4'); p.e(159, 87, 12, 12, OL); p.e(160, 88, 10, 10, '#fffaf0'); p.r(165, 90, 1, 4, '#e8605c'); p.r(162, 93, 1, 1, OL); p.r(168, 93, 1, 1, OL)
+    p.put(spr(["b.....b......","b.....b..sss.","b.....b.sqqs.","bb...bb.sqqs.",".bbbbb...sss.","...b......b..","...b......b..","...bbbbbbbb.."], pal={'b':'#5c94d0','s':'#a4b4c4','q':'#f4fafc'}), 130, 93)
+    # 앞 접수대: 종, 간식 병, 깔때기 쓴 강아지, 이동 가방
+    drop(p, 0, 167, 122); p.b(-2, 143, 124, 7, '#fffaf0', '#ffffff', '#d4c8b4'); p.b(0, 149, 120, 18, '#f4a088', '#ffc8b4', '#c06c58'); [p.b(x, 152, 26, 12, '#f8b49c', '#ffd8c8', '#d08470') for x in (4, 33, 62, 91)]; [paw(p, x, 155, '#fffaf0') for x in (13, 42, 71, 100)]
+    p.b(4, 126, 15, 18, '#dcf2f8', 'w', '#a8ccd8'); p.b(5, 122, 13, 5, '#f0b040', '#ffdc88'); [p.put(spr(["b.b","bbb","b.b"], outline=False, pal={'b':'#c98a58'}), 5+a, 128+b) for a, b in ((1,1),(6,3),(2,6),(7,8),(1,10))]
+    p.b(24, 137, 13, 3, '#ffd050', '#fff0a0'); p.e(25, 130, 11, 11, OL); p.e(26, 131, 9, 9, '#ffd050'); p.r(28, 132, 2, 2, 'w'); p.r(29, 128, 3, 3, OL); p.b(22, 139, 17, 5, '#8c6048', '#b08060')
+    p.b(80, 121, 36, 23, '#8cb8e8', '#c4e0fc', '#5c84bc'); p.b(91, 116, 14, 6, '#5c84bc', '#8cb8e8'); p.b(86, 126, 24, 15, '#4b4660', '#38344c'); [p.r(x, 133, 2, 3, '#ffd84c') for x in (92, 101)]; p.r(93, 134, 1, 2, OL); p.r(102, 134, 1, 2, OL); [p.r(x, 127, 1, 13, '#dce8f4') for x in (89, 98, 107)]
+    for j in range(20): a = j*7//20; p.r(43+a, 113+j, 31-a*2, 1, OL); p.r(44+a, 113+j, 29-a*2, 1, '#e8f6fc'); p.r(44+a, 113+j, 2, 1, '#ffffff'); p.r(71-a, 113+j, 2, 1, '#b4d4e4')
+    p.r(44, 112, 29, 1, OL); p.r(44, 113, 29, 1, '#ffffff'); p.put(spr(PUP[:10], outline=False, pal=APAL), 50, 117); p.put(spr(PUP[10:], pal=APAL), 50, 132); p.r(49, 131, 19, 2, OL); p.r(50, 131, 17, 1, '#e8605c'); p.r(57, 131, 3, 2, '#ffd050')
+def paw_s(p, x, y, c): p.r(x, y+1, 4, 2, c); p.r(x, y-1, 1, 1, c); p.r(x+2, y-1, 1, 1, c)
+SCENES = {'store': store, 'cafe': cafe, 'bakery': bakery, 'bath': bath, 'pc': pcbang, 'flower': flower, 'laundry': laundry, 'stationery': stationery, 'vet': vet}
+RUG = {'store': ('#5fae7c','#fff4d8','#7cc49c'), 'cafe': ('#a4503f','#f3dcb4','#c06a52'), 'bakery': ('#e8899a','#fff1e4','#f4aab4'), 'bath': ('#5f9fc4','#f4fbfc','#9accdf'), 'pc': ('#5c4e8a','#f4c4dc','#8c7cc0'), 'flower': ('#d8688c','#fff4e4','#8cc07c'), 'laundry': ('#3fa79b','#fff8e0','#f8d070'), 'stationery': ('#e8605c','#fff6e0','#7cc0e4'), 'vet': ('#f08c74','#fffaf0','#a4d4b4')}
+FRAME = {'store': ('#5c9f82','#8fcaae','#3d7560','#2f5f4e'), 'cafe': ('#7a4a30','#a86f48','#54301f','#432619'), 'bakery': ('#d98a70','#f2b498','#a85c48','#8a4638'), 'bath': ('#5f9fc4','#9accdf','#3f7ba4','#2f6088'), 'pc': ('#7464a4','#a898d0','#544880','#40366a'), 'flower': ('#d8688c','#f4a0b8','#a84468','#843454'), 'laundry': ('#3fa79b','#84d4c8','#2c7c74','#205f59'), 'stationery': ('#f0b040','#ffdc88','#b87c24','#8c5a18'), 'vet': ('#f08c74','#ffc0a8','#b85c4c','#8c4038')}
 def board(p, k):
     c, hi, lo, edge = FRAME[k]; n = T*5; x, y = 17, 176; p.shade(x-5, y+4, n+12, n+9)
     p.b(x-6, y-6, n+12, n+12, c, hi, lo); p.r(x-6, y+n+5, n+12, 4, OL); p.r(x-5, y+n+5, n+10, 3, edge); p.r(x-1, y-1, n+2, n+2, edge)
@@ -306,7 +413,9 @@ PALET = {'store': {'#f6dcae':'#efeadc','#fff2d0':'#fffdf4','#dcb080':'#cfc6b2','
          'bath': {'#f6dcae':'#e2f1f4','#fff2d0':'#fafeff','#dcb080':'#a9cbd6','#e6c090':'#c4dfe6','#7a4632':'#3f7088','#fff3d4':'#ffffff','#e3be8c':'#c0dce4','#b98c62':'#94aeb4','#cda27a':'#b0c8cc','#8f6446':'#6c8a94','#a57850':'#809ca4'},
          'pc': {'#f6dcae':'#e4daf4','#fff2d0':'#f8f2ff','#dcb080':'#b0a0d0','#e6c090':'#c8bae0','#7a4632':'#544880','#fff3d4':'#ffffff','#e3be8c':'#c4b4de','#b98c62':'#a08cac','#cda27a':'#b8a4c0','#8f6446':'#7c6690','#a57850':'#8e789c'},
          'flower': {'#f6dcae':'#f0f5e0','#fff2d0':'#fcfff2','#dcb080':'#bccca0','#e6c090':'#d2dfba','#7a4632':'#a84468','#fff3d4':'#ffffff','#e3be8c':'#ccdab2','#b98c62':'#b08c68','#cda27a':'#c6a680','#8f6446':'#86624a','#a57850':'#9c765a'},
-         'laundry': {'#f6dcae':'#fbf6de','#fff2d0':'#fffef4','#dcb080':'#b4d0c8','#e6c090':'#d0e4dc','#7a4632':'#2c7c74','#fff3d4':'#ffffff','#e3be8c':'#c8ded6','#b98c62':'#9caaa4','#cda27a':'#b6c4bc','#8f6446':'#70827e','#a57850':'#86968f'}}
+         'laundry': {'#f6dcae':'#fbf6de','#fff2d0':'#fffef4','#dcb080':'#b4d0c8','#e6c090':'#d0e4dc','#7a4632':'#2c7c74','#fff3d4':'#ffffff','#e3be8c':'#c8ded6','#b98c62':'#9caaa4','#cda27a':'#b6c4bc','#8f6446':'#70827e','#a57850':'#86968f'},
+         'stationery': {'#f6dcae':'#f6f8fc','#fff2d0':'#ffffff','#dcb080':'#c0cee4','#e6c090':'#d4deee','#7a4632':'#b87c24','#fff3d4':'#ffffff','#e3be8c':'#ccd8ea','#b98c62':'#989cb4','#cda27a':'#b4b8cc','#8f6446':'#6c7090','#a57850':'#8488a4'},
+         'vet': {'#f6dcae':'#eef6fa','#fff2d0':'#fcffff','#dcb080':'#b4ccd8','#e6c090':'#f4d4bc','#7a4632':'#b85c4c','#fff3d4':'#ffffff','#e3be8c':'#f0ccb0','#b98c62':'#b08c74','#cda27a':'#c8a88c','#8f6446':'#86624a','#a57850':'#9c765a'}}
 for k, m in PALET.items():
     t = Image.open(OUT + 'tiles.png').convert('RGBA'); q = {hx(a): hx(b) for a, b in m.items()}; px = t.load(); [px.__setitem__((x, y), q.get(px[x, y], px[x, y])) for x in range(t.width) for y in range(t.height)]; t.save(OUT + f'tiles_{k}.png')
 
@@ -390,10 +499,33 @@ def rackdry():
     p.b(4, 3, 11, 24, '#ffffff', '#ffffff', '#c8d4d8'); [p.r(5, y, 9, 2, '#7cd0c4') for y in (8, 13, 18, 23)]; p.b(14, 3, 11, 19, '#f8b0c4', '#ffd8e2', '#d07c98'); [p.r(x, y, 2, 2, '#fff6e4') for x, y in ((16,7),(21,10),(17,13),(21,16))]
     for x in (6, 11, 16, 21): p.r(x, 0, 3, 6, OL); p.r(x+1, 1, 1, 4, '#ffc85c')
     return p.im
-OBST = {'store': [crate, pallet, sign], 'cafe': [chair, lambda: sack('#a87a50','#cfa274','#7a5434','bean'), g.obplant], 'bakery': [lambda: sack('#e9dcc4','#fffaf0','#bfa988','wheat'), rack, cakestand], 'bath': [basins, towels, tub], 'pc': [gchair, tower, ramen], 'flower': [tulips, planter, topiary], 'laundry': [washer, basket, rackdry]}
+def pencup():
+    p = ob(38)
+    for x, y, c, d, hi in ((3, 4, '#f0b840', '#c88c28', '#ffe08c'), (9, 0, '#e8605c', '#b43c44', '#ff9c94'), (15, 3, '#5cb0d8', '#3880a8', '#a4dcf4'), (21, 1, '#8cc868', '#5c9848', '#c0ec9c')):
+        p.r(x-1, y+4, 7, 26, OL); p.r(x, y+6, 5, 24, c); p.r(x, y+6, 1, 24, hi); p.r(x+4, y+6, 1, 24, d)
+        for j, w in enumerate((1, 1, 3, 3, 5, 5)): p.r(x+2-w//2-1, y+j, w+2, 1, OL); p.r(x+2-w//2, y+j, w, 1, c if j < 2 else '#f8dcb4')
+        p.r(x+2, y-1 if y else 0, 1, 1, OL)
+    p.b(0, 17, 29, 21, '#f8a8bc', '#ffd8e2', '#cc7890'); p.r(1, 21, 27, 2, '#fffaf0'); p.r(1, 33, 27, 2, '#fffaf0'); p.r(24, 18, 3, 19, '#e48ca4'); p.r(3, 19, 2, 16, '#ffe8ee'); p.put(spr(["..y..",".yyy.","yyyyy",".yyy.",".y.y."], pal={'y':'#ffd850'}), 11, 24); return p.im
+def booktower():
+    p = ob(36)
+    for y, x, w, h, c, hi, lo in ((26, 0, 29, 10, '#5c94d0', '#a4ccf4', '#3c6ca4'), (17, 2, 26, 10, '#f0b040', '#ffdc88', '#b87c24'), (9, 0, 27, 9, '#e8605c', '#ff9c94', '#b03c44'), (1, 3, 24, 9, '#8cc868', '#c4eca4', '#5c9848')):
+        p.b(x, y, w, h, c, hi, lo); p.r(x+w-7, y+2, 6, h-4, '#fffaf0'); p.r(x+w-7, y+h//2, 6, 1, '#d8c8b4'); p.r(x+w-8, y+1, 1, h-2, lo); p.r(x+4, y+3, 8, 2, '#fffaf0')
+    return p.im
+def capsule():
+    p = ob(38); q = Pen(29, 64, 0); gacha(q, 2, 0, '#e8605c', '#ff9c90', '#b03c44', 1)
+    p.im.alpha_composite(q.im.crop((0, 0, 29, 27)), (0, 0)); p.b(1, 25, 27, 12, '#e8605c', '#ff9c90', '#b03c44'); p.b(4, 27, 10, 8, '#fff6e4', 'w'); p.r(6, 30, 6, 2, '#8c9cac'); p.r(8, 28, 2, 6, '#8c9cac'); p.b(16, 27, 10, 8, '#4b4660', '#6a6484'); p.r(18, 31, 6, 3, '#ffd050'); p.r(19, 30, 4, 1, 'w'); p.r(3, 36, 4, 2, OL); p.r(22, 36, 4, 2, OL); return p.im
+def carrier():
+    p = ob(34); p.r(8, 0, 13, 6, OL); p.r(9, 1, 11, 2, '#5c84bc'); p.im.paste((0, 0, 0, 0), (11, 3, 18, 5)); p.b(0, 5, 29, 29, '#8cb8e8', '#c4e0fc', '#5c84bc'); p.r(1, 14, 27, 1, '#5c84bc'); p.r(1, 15, 27, 1, '#c4e0fc'); p.b(4, 10, 21, 20, '#4b4660', '#38344c')
+    p.put(spr(["t.......t","tt.....tt","ttttttttt","tyktttykt","tyktttykt","tttwpwttt","ttwwwwwtt",".twwwwwt."], pal={'t':'#f0a050','y':'#ffe870','k':OL,'w':'#fffaf0','p':'#f8a8b8'}), 9, 18)
+    [p.r(x, 11, 1, 18, '#dce8f4') for x in (8, 14, 20)]; p.r(5, 20, 19, 1, '#dce8f4'); return p.im
+def scratcher():
+    p = ob(38); p.b(1, 31, 27, 7, '#f8c0d0', '#ffe4ec', '#cc88a0'); p.b(9, 7, 11, 25, '#e8c890', '#fce8bc', '#b89058'); [p.r(10, y, 9, 1, '#b89058') for y in range(11, 31, 3)]; p.b(2, 2, 25, 7, '#f8c0d0', '#ffe4ec', '#cc88a0'); p.r(24, 9, 1, 7, OL); p.e(21, 15, 7, 7, OL); p.e(22, 16, 5, 5, '#6cc0dc'); p.r(23, 17, 2, 1, 'w'); p.put(spr(["m...m","mm.mm",".mmm."], pal={'m':'#cc88a0'}, outline=False), 5, 33); return p.im
+def feedbag():
+    p = ob(36); p.b(2, 4, 25, 32, '#f0b04c', '#ffdc94', '#b87c28'); p.r(2, 1, 25, 5, OL); [p.r(3+i*4, 2, 3, 3, '#ffdc94') for i in range(6)]; p.r(23, 6, 3, 29, '#d89438'); p.r(4, 6, 2, 28, '#ffdc94'); p.e(6, 10, 17, 17, OL); p.e(7, 11, 15, 15, '#fffaf0'); paw(p, 11, 15, '#e88050'); p.b(7, 28, 15, 6, '#e8605c', '#ff9c94'); p.r(10, 30, 9, 1, '#fffaf0'); return p.im
+OBST = {'store': [crate, pallet, sign], 'cafe': [chair, lambda: sack('#a87a50','#cfa274','#7a5434','bean'), g.obplant], 'bakery': [lambda: sack('#e9dcc4','#fffaf0','#bfa988','wheat'), rack, cakestand], 'bath': [basins, towels, tub], 'pc': [gchair, tower, ramen], 'flower': [tulips, planter, topiary], 'laundry': [washer, basket, rackdry], 'stationery': [pencup, booktower, capsule], 'vet': [carrier, scratcher, feedbag]}
 for k, fs in OBST.items(): g.strip([f() for f in fs], 29, 38, f'obs_{k}.png')
 
-# ═══════════════════════ 줍는 물건 56개 ═══════════════════════
+# ═══════════════════════ 줍는 물건 72개 ═══════════════════════
 PLACE_THINGS = [
  ["....ww....","....ww....","...wwww...","...wwwW...","..wwrwwW..","..wwwwwW..",".wwkkkkwW.",".wwkkkkwW.","wwwkkkkwwW","wwwkkkkwwW"],
  ["...gggg...","...GGGG...","..yyyyyy..",".yywyyyyo.",".yywyyyyo.","..yyyyyo..",".yywyyyyo.",".yyggggyo.",".yyyyyyyo.","..yyyyoo.."],
@@ -455,6 +587,24 @@ PLACE_THINGS = [
  ["...ww.44..","..www4444.",".1111w4444","1111wwww44","uuuuuuuuuu","utuTutuTut","tuTutuTutu",".tutuTutu.",".utuTutuT.","..tttttt.."],
  [".uuuuuu..W",".tttttt..W","..1331..W.","..1122..W.","..1331.W..","..1122.W..","..1331W1..",".uuuuuu1..",".tttttt.1.",".......1.."],
  ["....yy....","...y..y...","..yyyyyy..",".44444444.","4444yy4445","44w4yy4445","4w44444445","4444444455",".44444455.","..555555.."],
+ # 문구점: 연필, 지우개, 색종이, 스티커, 딱풀, 가위, 크레파스, 일기장
+ [".......33.","......3112",".....qq12.","....yyqq..","...yyooq..","..yyoot...",".xyoot....",".xxot.....","KKx.......","K........."],
+ ["..........","...3333...","..333332..",".33333222.","3333322244","3w33224445",".wwww4445.","..www445..","...ww45...","....w5...."],
+ ["1111111...","1wwwww1...","1wjjjjjjj.","1wjwwwwwj.","1wjw444444","1wjw4wwww4","11jw4wyyw4","..jw4wyyw4","..jj4wwww4","....444444"],
+ ["wwwwwwwwww","w11w11wyyw","w1111wyyyy","ww11wwwyyw","wwwwwwwwww","wjjww44www","wjjjw444ww","wwjjww44ww","wwwwwwwwxx","wwwwwwwxx."],
+ ["...wwww...","..wwwwww..","..WWWWWW..",".yyyyyyyo.",".ywwwwwyo.",".yw11wwyo.",".yw11wwyo.",".ywwwwwyo.",".yyyyyyyo.",".oooooooo."],
+ ["q........q","qq......qq",".qq....qq.","..qq..qq..","...qqqq...","....KK....","..11..11..",".1..11..1.",".1..11..1.","..11..11.."],
+ ["r..4..j..y","r..4..j..y","rr.44jj.yy","rr.44jj.yy","6666666666","6wwwwwwww6","6wr4jy1ww6","6wwwwwwww6","6666666666","6666666666"],
+ [".11111111.","1111111112","x1w1w11112","1111yy1112","x11yyyy112","1111yy1yy2","x111111yy2","1111111112","x111111112",".22222222."],
+ # 동물병원: 뼈다귀, 털 뭉치, 밥그릇, 털빗, 청진기, 반창고, 참치 캔, 넥카라
+ [".......ww.","......wwww",".......www","......wwWw",".....wwW..","....wwW...","wwwwwW....","wwwwW.....","Wwww......",".WwW......"],
+ ["..uu.uuu..",".uuuuuuut.","uuutuuuutu","uutuuutuuu","uuuuttuuut","utuuuuuutt","uuutuutuut",".uuuttuut.","..tuuutt..","....tt...."],
+ ["..........","..t.tt.t..",".tTttTttt.","tttTttTttt","4444444444","4444444445",".44w4w445.",".444w4445.","4444444445","5555555555"],
+ ["......yy..",".....yyyo.",".....yyo..","....yyo...","6666666666","6666666666","q.q.q.q.q.","q.q.q.q.q.","q.q.q.q.q.",".........."],
+ ["4......4..","4......4..","4......4..","44....44..",".444444...","...44.....","...44.qqq.","...44qwwqq","....4qwwqq",".....qqqq."],
+ ["......uu..",".....uuuu.","....uuuuuu","...uwwuuu.","..uwwwwu..",".uuwwwwu..","uuuuwwu...",".uuuuu....","..uuu.....","...u......"],
+ ["....qqq...","...q...q..",".qqqqqqqq.","qqWWWWWWqq",".qqqqqqqq.","4444444445","44w44w4445","4wwwww4k45","44w44w4445",".55555555."],
+ ["wqqqqqqqqW",".wqqqqqqW.",".wqqqqqqW.",".wqqqqqqW.","..wqqqqW..","..wqqqqW..","..wqqqqW..","..444444..","..44yy44..","....yy...."],
 ]
 ALL = g.TH + [spr(r, pal={**IP, 'K':'#8a8494', '1':'#f07c9c', '2':'#c4547c', '3':'#ffb8cc', '4':'#5cb8d0', '5':'#3a88a4', '6':'#8c7cc0'}) for r in PLACE_THINGS]
 g.strip([g.halo(s) for s in ALL], 16, 16, 'items.png'); g.strip([g.gray(s) for s in ALL], 16, 16, 'items_off.png')
@@ -464,7 +614,7 @@ ramp = g.ramp
 BEAR = ramp('#c98f5c','#b67a48','#96602f','#6b4226'); BUNNY = ramp('#fff6f4','#f6dfe2','#e2b8c0','#a87884'); FROG = ramp('#9ad468','#7dbd50','#5c9a3e','#3d6e30'); DINO = ramp('#7fd0b8','#5fb8a0','#43947f','#2c6a5c'); TUX = ramp('#5c5666','#4a4452','#3a3542','#262230')
 WHT = ramp('#ffffff','#f1ece4','#d5cdc6','#94887f'); RED = ramp('#e8695a','#d2524a','#a83c3c','#74282e'); BRW = ramp('#a8704a','#8f5a3a','#734630','#4e2e22'); PUR = ramp('#ab8edb','#8a6ac0','#6f52a6','#4c3878'); SIL = ramp('#f4f7fa','#dde4ea','#b4bfca','#77838f'); INK = g.COAL
 TANG = ramp('#ffd09c','#f4ae6c','#dc8a4c','#a45c34'); CYAN = ramp('#a4ecf4','#5cc4d8','#3c98b0','#286c84')
-LEAF = ramp('#b4dc94','#84bc6c','#5f9a54','#3c6c40'); TEAL = ramp('#a4e8dc','#5cbcb0','#3c948c','#245f5a'); GOLD = ramp('#fff0a0','#ffd450','#e0a030','#94641c'); PINK = ramp('#ffd8e4','#f8a0bc','#d8688c','#98405f')
+MINT = ramp('#d8f8e8','#a0dcc0','#68b494','#3c7c64'); TAN = ramp('#f0cc98','#cc9c68','#9c7044','#64442c'); LEAF = ramp('#b4dc94','#84bc6c','#5f9a54','#3c6c40'); TEAL = ramp('#a4e8dc','#5cbcb0','#3c948c','#245f5a'); GOLD = ramp('#fff0a0','#ffd450','#e0a030','#94641c'); PINK = ramp('#ffd8e4','#f8a0bc','#d8688c','#98405f')
 CHK = ramp('#fff0a0','#ffdc62','#ecb43c','#b07c28')
 NIGHT = ramp('#a4a0e0','#7c78c8','#5c58a4','#38366c'); ROSE = ramp('#ffdce4','#ffb3c4','#ee7f9a','#a84c68'); SKYB = ramp('#c4ecfa','#8cd0f0','#5ca4d0','#34688c')
 SUITS = {  # 별 60개 선물 옷
@@ -474,9 +624,15 @@ SUITS = {  # 별 60개 선물 옷
  'baker': ((WHT,WHT,g.DENIM,g.WHITE,'scarf'), None, 'hat'), 'barista': ((g.CREAM,BRW,INK,BRW,'apron'), None, 'hat'), 'fire': ((RED,RED,INK,INK,'uniform'), None, 'hat'), 'astro': ((SIL,SIL,SIL,SIL,'panel'), None, 'hat'), 'wizard': ((PUR,PUR,PUR,INK,'star'), None, 'hat'),
  'chick': ((CHK,)*4 + ('',), '#fff8dc', 'hood'), 'police': ((g.NAVY,g.NAVY,INK,INK,'uniform'), None, 'hat'), 'farmer': ((RED,g.DENIM,g.DENIM,BRW,'bib'), None, 'hat'),
  'jjim': ((TANG,TANG,TANG,g.CREAM,''), None, 'hat'), 'gamer': ((CYAN,INK,INK,CYAN,'star'), None, 'hat'),
- 'florist': ((PINK,LEAF,g.DENIM,BRW,'apron'), None, 'hat'), 'washer': ((WHT,TEAL,g.DENIM,g.WHITE,'apron'), None, 'hat'), 'post': ((SKYB,g.NAVY,g.NAVY,INK,'uniform'), None, 'hat'), 'tulip': ((LEAF,LEAF,LEAF,BRW,''), None, 'hat'), 'bubble': ((WHT,SKYB,WHT,g.WHITE,'star'), None, 'hat'), 'king': ((RED,RED,WHT,GOLD,'star'), None, 'hat')}
+ 'florist': ((PINK,LEAF,g.DENIM,BRW,'apron'), None, 'hat'), 'washer': ((WHT,TEAL,g.DENIM,g.WHITE,'apron'), None, 'hat'), 'post': ((SKYB,g.NAVY,g.NAVY,INK,'uniform'), None, 'hat'), 'tulip': ((LEAF,LEAF,LEAF,BRW,''), None, 'hat'), 'bubble': ((WHT,SKYB,WHT,g.WHITE,'star'), None, 'hat'), 'king': ((RED,RED,WHT,GOLD,'star'), None, 'hat'), 'artist': ((RED,WHT,g.DENIM,BRW,'apron'), None, 'hat'), 'doctor': ((WHT,MINT,MINT,g.WHITE,'panel'), None, 'hat'), 'sleuth': ((TAN,TAN,BRW,INK,'scarf'), None, 'hat'), 'pencil': ((GOLD,GOLD,GOLD,PINK,''), None, 'hat'), 'panda': ((INK,WHT,INK,INK,''), None, 'hat'), 'comet': ((g.NAVY,g.NAVY,g.NAVY,GOLD,'star'), None, 'hat')}
 TAILS = {'chick': ["uu.","uuu",".uu"], 'bear': ["uu","uu"], 'bunny': [".www.","wwwww","wwwww",".www."], 'dino': ["uu...","uuuu.",".uuuu","..uuu"], 'tux': ["..u","..u",".uu","uu."]}
 HATS = {
+ 'artist': ([".........kk.......","......rrrkrrr.....","....rrrrrrrrrrr...","..rrvvrrrrrrrrrrr.",".rrvrrrrrrrrrrrrrR",".rrrrrrrrrrrrrrrRR",".rrrrrrrrrrrrrRRRR","..RrrrrrrrrrRRRRR.","....RRRRRRRRRRR..."], 0),
+ 'doctor': (["......uuuuuu......","....uuuuuuuuuu....","...uuvuuuuuuuuuU..","..uuvuuwuwuuuuuU..","..uuuuwuuuwuuuuuU.",".uuuuuuwwwuuuuuUU.",".uuuuuwwwwwuuuuUU.",".uuuuuuwuwuuuuuUU.",".UUUUUUUUUUUUUUUU."], 0),
+ 'sleuth': ([".....uuuUUuuu.....","....uvuuuUUuuuu...","....uvuuuuuuuuU...","...uuvuuuuuuuuUU..","...uuuuuuuuuuuUU..","...nnnnnnnnnnnnn..","...nnnnnnnnnnnnn..","uuuuuuuuuuuuuuuuuU",".UUUUUUUUUUUUUUUU."], 0),
+ 'pencil': (["........kk........",".......kkkk.......","......sskkss......",".....sssssssS.....","....ssssssssSS....","...sssssssssSSS...","..ysyysyyysyySyY..","..yyvyyyYyyyyYYY..","..yyvyyyYyyyyYYY..","..yyvyyyYyyyyYYY.."], 0),
+ 'panda': ([".kkk..........kkk.","kkkkk........kkkkk","kkKkkwwwwwwwwkkKkk","kkkwwwwwwwwwwwwkkk",".kwwvwwwwwwwwwwwk.","..wvwwwwwwwwwwwW..",".wwwwwwwwwwwwwwWW.",".wwwwwwwwwwwwwwWW.",".wwwwwwwwwwwwwwWW.",".WWWWWWWWWWWWWWWW."], 0),
+ 'comet': (["........yy........",".......yyyy....c..",".......yvyy..cc...",".yyyyyyvyyyyyyyy..","..yyyyvyyyyyyyY.c.","....yyykyykyYYcc..",".....yyyyyyyYc....","....yyyyyyyyYY....","...uuuuuuuuuuuuu..",".UuUuUuUuUuUuUuUu."], 0),
  'florist': (["......wwwwww......","....wwwwwwwwWW....","...wwwwwwwwwwWW...","...wwwwwwwwwwWW...","...gpggggggygGG...","..gpyppggpgyoyGG..",".wwwpwwwpypwywwWW.","wwwwwwwwwpwwwwwwWW",".WWWWWWWWWWWWWWWW."], 0),
  'washer': ([".............yy...","......uuuuuu.oy...","....uuuuuuuuuyy...","...uuwuuuuwuuyo...","..uuuuuuuuuuuyy...","..uuuuwuuuuwuuuU..",".uuwuuuuuuuuuuuUU.",".wwwwwwwwwwwwwwww.",".UUUUUUUUUUUUUUUU."], 0),
  'post': (["....uuuuuuuuuu....","..uuvuuuuuuuuuuu..",".uuvuuwwwwwwuuuuu.",".uuuuuwrwwrwuuuuU.",".uuuuuwwrrwwuuuuU.","..uuuuwwwwwwuuuU..","..UUUUUUUUUUUUUU..","..kkkkkkkkkkkkkk..",".kkkkkkkkkkkkkkkk."], 0),
@@ -497,7 +653,7 @@ HATS = {
  'barista': (["........uu......","....uuuuuuuuu...","..uuvuuuuuuuuuu.",".uuvuuuuuuuuuuuU",".uuuuuuuuuuuuUUU","..UUUUUUUUUUUU.."], 3),
  'fire': (["......rrrrrr......","....rrvrrrrrrr....","...rrvrryyrrrrr...","..rrvrryyyyrrrrr..","..rrrrryyyyrrrrr..","..rrrrrryyrrrrrr..","rrrrrrrrrrrrrrrrrr","RRRRRRRRRRRRRRRRRR"], 2),
  'wizard': (["..........vvv...","........vvvvVV..",".......vlvv..V..","......vlvvv.....","......vlvvvv....",".....vlvvgvv....",".....vlvgsgv....","....vlvvvgvvV...","....vlvvvvvvV...","...GggggggggGG..",".vlvvvvvvvvvvvV.","VVVVVVVVVVVVVVVV"], -4)}
-HP = {'florist': {'w':'#fff0cc','W':'#e4c890','g':'#7cb868','G':'#558c4c','p':'#ff8cac','y':'#ffd84c','o':'#e08a30'}, 'washer': {'u':'#4cb4a8','U':'#34887f','w':'#fffdf6','y':'#ffc85c','o':'#c88a30'}, 'post': {'u':'#e0565e','v':'#ff9c98','U':'#b03a48','w':'#fffdf6','r':'#e0565e','k':'#3b3344'}, 'tulip': {'p':'#f884a4','v':'#ffc0d0','P':'#d0587c','g':'#7cb868','G':'#4f8a50'}, 'bubble': {'b':'#b4e6f6','w':'#ffffff','B':'#74bcdc'}, 'king': {'y':'#ffd84c','v':'#fffac8','Y':'#d89a30','r':'#e0565e','b':'#5cb0f0','w':'#fffdf6','k':'#4b4758'}, 'dream': {'u': '#6a68b8', 'U': '#4c4a90', 'y': '#ffe07a', 'w': '#fffaf0', 'W': '#ddd3e6'}, 'onigiri': {'w': '#fffdf6', 'W': '#dcd6d4', 'k': '#3c4a48'}, 'parfait': {'G': '#5c9a4a', 'r': '#e0465a', 'v': '#ff9ca4', 'w': '#fffdf6', 'W': '#ecdcd8', 'p': '#ffb3c4', 'P': '#ee7f9a'}, 'cake': {'g': '#6fae5a', 'r': '#e0465a', 'y': '#fbdc94', 'w': '#fffdf6', 'W': '#d8c8c8'}, 'duckie': {'y': '#ffdc62', 'v': '#fff6c0', 'Y': '#ecb43c', 'o': '#f79a3c', 'O': '#d0702c', 'k': '#3b2430'}, 'hero': {'r': '#e0565e', 'R': '#a83444', 's': '#c4d0e0', 'v': '#ffffff', 'S': '#8c9cb8', 'y': '#ffd04a', 'b': '#5cb0f0'}, 'police': {'u':'#4c649c','v':'#8098d0','U':'#c8d0e0','k':'#2b2840','y':'#ffd23e'}, 'farmer': {'y':'#f8dc8c','Y':'#d8a850','r':'#e8695a','R':'#b23c3c'}, 'jjim': {'w':'#fffdf6','W':'#dccfc4'}, 'gamer': {'k':'#4b4758','d':'#8c86a4','c':'#ff8cc0'}, 'baker': {'w':'#fffdf6','W':'#d8cfc4'}, 'barista': {'u':'#8f5a3a','v':'#b8805a','U':'#5f3a28'}, 'fire': {'r':'#d2524a','v':'#f09080','R':'#8a2f34','y':'#ffd23e'}, 'wizard': {'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','s':'#fff6cc'}}
+HP = {'artist': {'r':'#c84858','v':'#f08c90','R':'#943448','k':'#4b3440'}, 'doctor': {'u':'#8cd4b4','v':'#d0f4e0','U':'#5ca488','w':'#fffdf6'}, 'sleuth': {'u':'#d4a874','v':'#f0cc9c','U':'#a47848','n':'#7c3c34'}, 'pencil': {'k':'#4b4660','s':'#f8dcb4','S':'#dcb484','y':'#ffd050','v':'#fff0a8','Y':'#d89a30'}, 'panda': {'w':'#fffdf6','v':'#ffffff','W':'#d8d0d8','k':'#4b4660','K':'#8c88a8'}, 'comet': {'y':'#ffd84c','v':'#fffac8','Y':'#e0a030','c':'#8cd8f4','k':'#4b3440','u':'#5c78c8','U':'#40549c'}, 'florist': {'w':'#fff0cc','W':'#e4c890','g':'#7cb868','G':'#558c4c','p':'#ff8cac','y':'#ffd84c','o':'#e08a30'}, 'washer': {'u':'#4cb4a8','U':'#34887f','w':'#fffdf6','y':'#ffc85c','o':'#c88a30'}, 'post': {'u':'#e0565e','v':'#ff9c98','U':'#b03a48','w':'#fffdf6','r':'#e0565e','k':'#3b3344'}, 'tulip': {'p':'#f884a4','v':'#ffc0d0','P':'#d0587c','g':'#7cb868','G':'#4f8a50'}, 'bubble': {'b':'#b4e6f6','w':'#ffffff','B':'#74bcdc'}, 'king': {'y':'#ffd84c','v':'#fffac8','Y':'#d89a30','r':'#e0565e','b':'#5cb0f0','w':'#fffdf6','k':'#4b4758'}, 'dream': {'u': '#6a68b8', 'U': '#4c4a90', 'y': '#ffe07a', 'w': '#fffaf0', 'W': '#ddd3e6'}, 'onigiri': {'w': '#fffdf6', 'W': '#dcd6d4', 'k': '#3c4a48'}, 'parfait': {'G': '#5c9a4a', 'r': '#e0465a', 'v': '#ff9ca4', 'w': '#fffdf6', 'W': '#ecdcd8', 'p': '#ffb3c4', 'P': '#ee7f9a'}, 'cake': {'g': '#6fae5a', 'r': '#e0465a', 'y': '#fbdc94', 'w': '#fffdf6', 'W': '#d8c8c8'}, 'duckie': {'y': '#ffdc62', 'v': '#fff6c0', 'Y': '#ecb43c', 'o': '#f79a3c', 'O': '#d0702c', 'k': '#3b2430'}, 'hero': {'r': '#e0565e', 'R': '#a83444', 's': '#c4d0e0', 'v': '#ffffff', 'S': '#8c9cb8', 'y': '#ffd04a', 'b': '#5cb0f0'}, 'police': {'u':'#4c649c','v':'#8098d0','U':'#c8d0e0','k':'#2b2840','y':'#ffd23e'}, 'farmer': {'y':'#f8dc8c','Y':'#d8a850','r':'#e8695a','R':'#b23c3c'}, 'jjim': {'w':'#fffdf6','W':'#dccfc4'}, 'gamer': {'k':'#4b4758','d':'#8c86a4','c':'#ff8cc0'}, 'baker': {'w':'#fffdf6','W':'#d8cfc4'}, 'barista': {'u':'#8f5a3a','v':'#b8805a','U':'#5f3a28'}, 'fire': {'r':'#d2524a','v':'#f09080','R':'#8a2f34','y':'#ffd23e'}, 'wizard': {'v':'#8a6ac0','V':'#614a94','l':'#ab8edb','g':'#ffd866','G':'#d9953a','s':'#fff6cc'}}
 import gen_pixel_hero as hero
 hero.build(SUITS, TAILS, HATS, HP)
 import gen_pixel_acc; gen_pixel_acc.build()                      # 악세서리
@@ -507,11 +663,12 @@ import gen_pixel_town; gen_pixel_town.build()                    # 동네 지도
 
 g.save(spr([".....xx.....",".x..xxxx..x.","xxxxxxxxxxxx",".xxxx..xxxx.",".xxx....xxx.","xxx......xxx","xxx......xxx",".xxx....xxx.",".xxxx..xxxx.","xxxxxxxxxxxx",".x..xxxx..x.",".....xx....."], outline=False, pal={**IP, 'x':'#6a3f30'}), 'ic_set.png')   # 설정 톱니
 
-# ═══════════════════════ 스테이지 140판 ═══════════════════════
+# ═══════════════════════ 스테이지 180판 ═══════════════════════
 # (판 범위) → 가장 진한 얼룩, 장애물 수, 제한 시간, 걸음 수 상한
 PLAN = {'store': [(4,2,2,0,36),(9,3,2,0,42),(14,4,3,170,46),(20,5,3,160,52)], 'cafe': [(4,3,3,160,42),(9,4,3,150,46),(14,4,4,140,48),(20,5,4,135,54)], 'bakery': [(4,3,4,140,44),(9,4,4,130,48),(14,5,4,120,52),(20,5,5,120,56)],
         'bath': [(4,4,3,140,46),(9,4,4,125,50),(14,5,5,120,54),(20,5,5,115,58)], 'pc': [(4,4,4,130,48),(9,5,4,120,52),(14,5,5,115,56),(20,6,5,115,58)],
-        'flower': [(4,4,4,125,48),(9,5,5,115,52),(14,6,5,115,56),(20,6,5,110,58)], 'laundry': [(4,5,4,120,50),(9,5,5,115,54),(14,6,5,110,56),(20,6,6,110,58)]}
+        'flower': [(4,4,4,125,48),(9,5,5,115,52),(14,6,5,115,56),(20,6,5,110,58)], 'laundry': [(4,5,4,120,50),(9,5,5,115,54),(14,6,5,110,56),(20,6,6,110,58)],
+        'stationery': [(4,5,5,115,52),(9,6,5,110,54),(14,6,5,105,56),(20,6,6,105,58)], 'vet': [(4,5,5,115,52),(9,6,5,110,56),(14,6,6,105,56),(20,6,6,100,58)]}
 def make_stages():
     sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'classic', 'tools'))   # 판 만들기는 이전 버전 것을 같이 쓴다
     from gen_studio20 import build, replay_ok, item_spots

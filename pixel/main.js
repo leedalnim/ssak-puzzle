@@ -1,12 +1,12 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=56';
-import * as Sfx from './sfx.js?v=56';
-import { ROOM, RW, RH } from './room.js?v=56';
-import { solve } from './solve.js?v=56';
-import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=56';
+import { initInput, DIRS } from './input.js?v=57';
+import * as Sfx from './sfx.js?v=57';
+import { ROOM, RW, RH } from './room.js?v=57';
+import { solve } from './solve.js?v=57';
+import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=57';
 
-const V = '?v=56', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=57', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -389,7 +389,7 @@ function placeRow(area, sub, done, go, hot = () => false) {
 }
 let slide = null, goBack = null, town = null;          // 옆으로 밀 때 할 일, 뒤로 단추가 갈 곳, 지금 열린 지도
 /** 동네 지도의 자리(자취방이 있는 아래 180×600 기준): 누르는 칸 [x, y, 폭, 높이], 이름표 가운데·위, 주인공이 서는 곳, 불 꺼진 그림. 위로 늘어난 TY 칸은 음수 */
-const TY = 382, TOWN = [
+const TY = 574, TOWN = [
   { hit: [14, 484, 62, 82], sign: [32, 553], at: [99, 568] },
   { hit: [104, 400, 72, 78], sign: [151, 462], at: [94, 470], off: [100, 400, 78, 63] },
   { hit: [12, 308, 64, 78], sign: [35, 371], at: [92, 392], off: [10, 308, 70, 63] },
@@ -398,10 +398,12 @@ const TY = 382, TOWN = [
   { hit: [102, 0, 70, 84], sign: [150, 68], at: [101, 97], cat: 24, off: [100, -6, 74, 72] },
   { hit: [12, -89, 70, 82], sign: [40, -16], at: [92, 0], off: [6, -104, 84, 82] },
   { hit: [102, -194, 70, 86], sign: [150, -124], at: [92, -98], cat: 24, off: [98, -204, 78, 78] },
-  { hit: [14, -279, 66, 78], sign: [32, -218] },          // 아직 공사 중인 다음 장소
+  { hit: [12, -290, 70, 90], sign: [40, -208], at: [92, -192], off: [6, -296, 86, 82] },
+  { hit: [102, -392, 70, 92], sign: [150, -316], at: [92, -290], cat: 24, off: [98, -398, 78, 80] },
+  { hit: [14, -471, 66, 78], sign: [32, -410] },          // 아직 공사 중인 다음 장소
 ];
 function townPage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
-  const b = page('우리 동네'), c = el('canvas'), m = el('div', 'town', c); $('page').classList.add('over'); c.width = W; c.height = 600 + TY; skin('#a6cb79');
+  const b = page('우리 동네'), c = el('canvas'), m = el('div', 'town', c); $('page').classList.add('over'); c.width = W; c.height = 600 + TY; m.style.height = `calc(${600 + TY} * var(--px))`; skin('#a6cb79');
   TOWN.forEach(({ hit: [x, y, w, h], sign: [sx, sy] }, i) => {
     const q = PLACE[i], n = Math.max(0, Math.min(20, save.cleared - i * 20)), shut = save.cleared < i * 20, a = el('button', 'spot'), u = (e, k, v) => { e.style[k] = `calc(${v} * var(--px))`; };
     const t = !q ? el('span', 'sign gray', '준비 중') : el('span', `sign ${shut ? 'gray' : n < 20 ? 'gold' : ''}`, q.name, shut ? pic('lock', 10, 10, .7) : n < 20 ? el('small', '', `${n}/20`) : pic('star_m', 9, 7));
@@ -420,7 +422,7 @@ function drawTown() {
   for (const [x, y, on] of [[62, 482, true], [116, 197, save.cleared >= 60], [65, 55, save.cleared >= 80]]) if (on) for (let i = 0; i < 3; i++) {     // 굴뚝 연기
     const f = (clock * .32 + i / 3) % 1, r = Math.round(1 + f * 3); g.globalAlpha = f > .75 ? .45 : .85; const cx = x + Math.sin(f * 5 + i) * 1.5 + f * 3, cy = y - f * 15; dot(cx - r, cy - r + 1, r * 2, r * 2 - 2, '#fffdf4'); dot(cx - r + 1, cy - r, r * 2 - 2, r * 2, '#fffdf4'); g.globalAlpha = 1;
   }
-  [[46, 468, '#fff9ea'], [150, 322, '#ffe08a'], [66, 592, '#d9c8f4'], [112, 224, '#fff9ea'], [150, 104, '#fabcc8'], [130, -40, '#ffe08a'], [40, -100, '#fabcc8'], [140, -230, '#fff9ea']].forEach(([x, y, c], i) => {   // 나비
+  [[46, 468, '#fff9ea'], [150, 322, '#ffe08a'], [66, 592, '#d9c8f4'], [112, 224, '#fff9ea'], [150, 104, '#fabcc8'], [130, -40, '#ffe08a'], [40, -100, '#fabcc8'], [140, -230, '#fff9ea'], [40, -300, '#ffe08a'], [132, -412, '#d9c8f4']].forEach(([x, y, c], i) => {   // 나비
     const bx = Math.round(x + Math.sin(clock * .5 + i * 2) * 11), by = Math.round(y + Math.sin(clock * 1.3 + i) * 5), up = (k + i) % 4 < 2; dot(bx, by, 1, 3, '#46303a'); for (const d of [-1, 1]) { dot(d < 0 ? bx - (up ? 1 : 2) : bx + 1, by - (up ? 1 : 0), up ? 1 : 2, 2, c); if (!up) dot(bx + d, by + 2, 1, 1, c); }
   });
   const star = (x, y, r) => { dot(x - r, y, r * 2 + 1, 1, '#fffdf0'); dot(x, y - r, 1, r * 2 + 1, '#fffdf0'); };          // 다 치운 곳은 반짝반짝
