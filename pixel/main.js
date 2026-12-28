@@ -1,12 +1,12 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=57';
-import * as Sfx from './sfx.js?v=57';
-import { ROOM, RW, RH } from './room.js?v=57';
-import { solve } from './solve.js?v=57';
-import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=57';
+import { initInput, DIRS } from './input.js?v=58';
+import * as Sfx from './sfx.js?v=58';
+import { ROOM, RW, RH } from './room.js?v=58';
+import { solve } from './solve.js?v=58';
+import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=58';
 
-const V = '?v=57', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=58', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -15,7 +15,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls = '', ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
-const MARK = ['play', 'next', 'redo', 'fork', 'home', 'shop', 'note', 'snd', 'help', 'down', 'up', 'copy', 'paste', 'close', 'ok', 'grid', 'skip', 'time', 'back'];
+const MARK = ['play', 'next', 'redo', 'fork', 'home', 'shop', 'note', 'snd', 'help', 'down', 'up', 'copy', 'paste', 'close', 'ok', 'grid', 'skip', 'time', 'back', 'pin', 'share', 'save'];
 const mark = (n, k = 1) => n === 'coin' ? pic('coin', 12, 11, k) : cut('ui', MARK.indexOf(n), 11, 11, MARK.length, k);
 const btn = (text, fn, cls = '', icon = '') => { const b = el('button', `btn ${cls}`, ...(icon ? [mark(icon, cls.includes('gold') ? 1 : .7)] : []), text);   // 작은 단추의 아이콘은 글자 크기에 맞춘다
   b.type = 'button'; b.onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; return b; };
@@ -345,6 +345,32 @@ function load1(text) {
   const r = unpack(text); if (!r) return saveBox('쓱싹퍼즐 기록이 아니에요.\n파일이나 코드를 다시 확인해 주세요.');
   popup('이 기록으로 바꿀까요?', [el('div', 'cell slot now', el('b', '', '지금 기록'), summary(save)), el('div', 'cell gold now', el('b', '', '불러올 기록'), summary(r)), el('div', '', '지금 기록은 사라져요.')],
     [btn('그만두기', () => saveBox(), '', 'close'), btn('바꾸기', () => { restore(r); gifts(); starGifts(); const more = backPay(); store(); sound(); goTitle(); popup('불러왔어요!', [catSay('어서 오라냥!\n기다리고 있었다냥.', 'love'), ...(more ? [el('div', 'line bonus', el('b', '', '두 배 코인'), el('span', '', pic('coin', 12, 11), `+${more}`))] : [])], [btn('좋아요', () => {}, 'gold', 'ok')]); }, 'gold', 'ok')]);
+}
+// ═════════════════════════════ 홈 화면에 추가 ═════════════════════════════
+const UA = navigator.userAgent, IOS = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), PHONE = IOS || /Android/.test(UA);
+const INAPP = /KAKAOTALK/i.test(UA) ? '카카오톡' : /NAVER\(/.test(UA) ? '네이버 앱' : /Instagram/.test(UA) ? '인스타그램' : /FBAN|FBAV/.test(UA) ? '페이스북' : /\bLine\//.test(UA) ? '라인' : '';
+/** 브라우저가 추가 창을 띄워 주면 바로 띄우고, 아니면 그 기기에서 하는 방법을 알려준다. 아이폰 앱은 저장 공간이 따로라 기록 코드도 챙겨 준다 */
+async function pin(note = '') {
+  const ask = window.pinAsk, move = save.cleared > 0 && (IOS || INAPP), url = location.href.split(/[?#]/)[0];
+  if (ask) { window.pinAsk = null; await ask.prompt(); return; }
+  const steps = (...a) => el('div', 'steps', ...a.map(([t, i], n) => el('div', '', el('b', '', String(n + 1)), el('span', '', t), ...(i ? [mark(i)] : [])))), said = note || (move ? '새 화면에서는 기록이 비어 있어요.\n코드를 복사해 두면 이어서 해요.' : '');
+  const copy = async (text, ok) => { try { await navigator.clipboard.writeText(text); pin(ok); } catch { const t = codeArea(text); t.readOnly = true; popup('길게 눌러 복사하기', [t], [btn('돌아가기', () => pin(), 'gold', 'back')]); t.select(); } };
+  const row = [...(move ? [btn('기록 코드 복사', () => copy(pack(), '코드를 복사했어요!\n새 화면에서 붙여넣어 주세요.'), '', 'copy')] : [])], foot = said ? [el('div', '', said)] : [];
+  if (INAPP) {
+    const go = /KAKAOTALK/i.test(UA) ? `kakaotalk://web/openExternal?url=${encodeURIComponent(url + (move ? '#r=' + encodeURIComponent(pack()) : ''))}` : IOS ? '' : `intent://${url.replace(/^https?:\/\//, '')}#Intent;scheme=https;end`;
+    return popup('밖에서 열어 주세요', [el('div', '', `${INAPP} 안에서는\n홈 화면에 추가할 수 없어요.`), ...(!note && move && /KAKAO/i.test(UA) ? [el('div', '', '밖에서 열면 하던 기록도\n함께 가져가요.')] : foot)], [...row, btn('닫기', () => {}, '', 'close'), go ? btn('밖에서 열기', () => { location.href = go; }, 'gold', 'next') : btn('주소 복사', () => copy(url, '주소를 복사했어요!\n사파리에 붙여넣어 주세요.'), 'gold', 'copy')]);
+  }
+  popup(PHONE ? '홈 화면에 추가' : '북마크에 추가', [IOS ? steps(['공유 단추 누르기', 'share'], ["'홈 화면에 추가' 고르기", 'pin'], ["'추가' 누르기", 'ok']) : PHONE ? steps(['브라우저 메뉴 열기', 'grid'], ["'홈 화면에 추가' 고르기", 'pin'], ["'추가' 누르기", 'ok']) : steps([`${/Mac/.test(UA) ? 'Cmd' : 'Ctrl'} + D 누르기`], ["'완료' 누르기", 'ok']), ...foot], [...row, btn('알겠어요', () => {}, 'gold', 'ok')]);
+}
+/** 주소에 실려 온 기록(#r=코드). 지금 기록과 견주어 보여주고 바꿀지 묻는다 */
+function carried() {
+  const m = location.hash.match(/^#r=(.+)$/); if (!m) return false; history.replaceState(null, '', location.pathname + location.search); let c = ''; try { c = decodeURIComponent(m[1]); } catch { return false; }
+  const r = unpack(c); if (!r || (r.cleared === save.cleared && r.coins === save.coins)) return false; load1(c); return true;
+}
+/** 아이폰 홈 화면 앱을 처음 켰을 때: 사파리에서 하던 기록을 이어 할지 한 번만 묻는다 */
+function moved() {
+  if (!(APP && IOS) || save.cleared || localStorage.ssak_pixel_moved) return; localStorage.ssak_pixel_moved = 1;
+  popup('하던 기록이 있나요?', [catSay('복사한 코드를 넣으면\n이어서 할 수 있다냥!', 'love')], [btn('처음부터', () => {}, '', 'play'), btn('코드 넣기', fromCode, 'gold', 'paste')]);
 }
 /** 브라우저에 기록을 지우지 말아 달라 부탁하고, 게임 파일도 기기에 받아 둔다 */
 function keepOnDevice() {
@@ -718,8 +744,8 @@ async function boot() {
   stages = [...s, ...more]; sols = q; stages.forEach(s => { const [spots, way] = goods[s.id]; let { x, y } = s.start; s.spots = spots; s.solution = [[x, y], ...[...way].map(c => [x += (c === 'R') - (c === 'L'), y += (c === 'D') - (c === 'U')])]; }); ITEMS.forEach(i => { i.need = n[i.name] || i.need; }); backup(); if (gifts().length + starGifts().length) store();
   dragList(); initInput(cv, { onMove: (d) => { Sfx.unlock(); if (scene === 'play') move(d); }, onTap: tap });
   const on = (id, fn) => { $(id).onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; };
-  on('tStart', () => (save.cleared < stages.length ? play(save.cleared) : townPage())); $('tStages').prepend(mark('grid', .7)); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tRoom', () => roomPage()); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
-  sound(); goTitle(); const more2 = backPay(), owed = itemGifts(), thanks = () => { if (more2) popup('코인을 더 드려요!', [catSay('이제 코인을 두 배로 준다냥!\n전에 깬 판 몫도 받아라냥.', 'love'), el('div', 'line bonus', el('span', '', pic('coin', 12, 11), `+${more2}`))], [btn('고마워!', () => later(daily, 250), 'gold', 'ok')]); else later(daily, 250); }; store(); coins(); if (more2 && !owed) thanks(); if (owed) { store(); coins(); popup('선물이 밀렸어요!', [catSay('그동안 물건을 완성한\n선물이다냥!', 'love'), bonusLine(owed)], [btn('고마워!', () => later(thanks, 250), 'gold', 'ok')]); } requestAnimationFrame(loop); keepOnDevice();
+  on('tStart', () => (save.cleared < stages.length ? play(save.cleared) : townPage())); $('tStages').prepend(mark('grid', .7)); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tRoom', () => roomPage()); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); $('tPin').prepend(mark('pin', .7)); $('tPin').classList.toggle('hidden', APP); on('tPin', () => pin()); $('tSave').append(mark('save')); on('tSave', () => saveBox()); addEventListener('appinstalled', () => { $('tPin').classList.add('hidden'); popup('추가했어요!', [catSay('이제 홈 화면에서\n바로 만나자냥!', 'love')], [btn('좋아요', () => {}, 'gold', 'ok')]); }); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
+  sound(); goTitle(); const more2 = backPay(), owed = itemGifts(), thanks = () => { if (more2) popup('코인을 더 드려요!', [catSay('이제 코인을 두 배로 준다냥!\n전에 깬 판 몫도 받아라냥.', 'love'), el('div', 'line bonus', el('span', '', pic('coin', 12, 11), `+${more2}`))], [btn('고마워!', () => later(daily, 250), 'gold', 'ok')]); else later(daily, 250); }; store(); coins(); if (more2 && !owed) thanks(); if (owed) { store(); coins(); popup('선물이 밀렸어요!', [catSay('그동안 물건을 완성한\n선물이다냥!', 'love'), bonusLine(owed)], [btn('고마워!', () => later(thanks, 250), 'gold', 'ok')]); } requestAnimationFrame(loop); keepOnDevice(); if (!carried()) moved();
   window.__pixel = { layers: () => layers(save.hair, save.wear, save.acc), repack: () => unpack(pack()), mood: () => mood(state === 'end' && !left), idle: (t) => { hero.idle = t; }, move: (d) => { hero.t = 1; move(d); }, late: (n) => { elapsed = n; }, info: () => ({ state, left, miss, timeLeft, elapsed, limit: st?.time, stars: shown, offline, id: st?.id, got: items.map(i => i.got), gone: items.map(i => i.gone), items: items.map(i => [i.x, i.y, i.n]), save }), route: () => route(), back, load, fork, solve, trail: () => ({ undo, trail, wrong, dur, hero: [hero.x, hero.y] }), path: () => st.solution || sols[st.id], pack, stages };   // 자동 시험용
 }
 boot().catch(e => { console.error(e); popup('불러오지 못했어요', [], [btn('새로고침', () => location.reload(), 'gold')]); });

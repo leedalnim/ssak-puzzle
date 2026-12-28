@@ -498,7 +498,10 @@ UI = {
  'grid': ["xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx","...........","xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx","xxxxx.xxxxx"],
  'skip': ["...........","xx...xx..xx","xxx..xxx.xx","xxxx.xxxxxx","xxxxxxxxxxx","xxxxxxxxxxx","xxxxxxxxxxx","xxxx.xxxxxx","xxx..xxx.xx","xx...xx..xx","..........."],
  'time': ["...xxxxx...","..xxxxxxx..",".xx..x..xx.","xx...x...xx","xx...x...xx","xx...xxx.xx","xx.......xx","xx.......xx",".xx.....xx.","..xxxxxxx..","...xxxxx..."],
- 'back': ["...........","....xx.....","...xxx.....","..xxxx.....",".xxxxxxxxxx","xxxxxxxxxxx",".xxxxxxxxxx","..xxxx.....","...xxx.....","....xx.....","..........."]}
+ 'back': ["...........","....xx.....","...xxx.....","..xxxx.....",".xxxxxxxxxx","xxxxxxxxxxx",".xxxxxxxxxx","..xxxx.....","...xxx.....","....xx.....","..........."],
+ 'pin': [".....x.....","....xxx....","...xxxxx...","..xxxxxxx..",".xxxx.xxxx.","xxxxx.xxxxx",".xx.....xx.",".xxxx.xxxx.",".xxxx.xxxx.",".xxxxxxxxx.",".xxxxxxxxx."],
+ 'share': [".....x.....","....xxx....","...x.x.x...",".....x.....","xxxx.x.xxxx","x....x....x","x....x....x","x.........x","x.........x","x.........x","xxxxxxxxxxx"],
+ 'save': ["xxxxxxxxxx.","xx.....xxxx","xx.....x.xx","xx.....x.xx","xx.....xxxx","xxxxxxxxxxx","xxxxxxxxxxx","xx.......xx","xx.xxxxx.xx","xx.......xx","xxxxxxxxxxx"]}
 _u = Image.new('RGBA', (11*len(UI), 11))
 for i, (n, rows) in enumerate(UI.items()):
     assert len(rows) == 11 and all(len(r) == 11 for r in rows), n
