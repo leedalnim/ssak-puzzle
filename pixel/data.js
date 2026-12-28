@@ -1,7 +1,7 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=55';
+import { ROOM } from './room.js?v=56';
 const KEY = 'ssak_pixel_v1';
-const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], day: '', days: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], day: '', days: 0, twice: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
 /** 이름이 바뀐 물건: 포니테일은 빡빡이가 되었다 */
 const renew = (o) => { if (o) { if (o.hair === 'pony') o.hair = 'bald'; if (Array.isArray(o.own)) o.own = o.own.map(k => (k === 'pony' ? 'bald' : k)); } return o; };
@@ -30,7 +30,7 @@ export function unpack(text) {
     for (const k of ['coins', 'seen', 'fast', 'run', 'best', 'last', 'roomSeen']) r[k] = int(o[k]);
     r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR, ...ACC, ...ROOM].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))]; r.saw = o.saw ? nums(o.saw, k => /^(r_)?[a-z]{2,6}$/.test(k), 999) : sawNow(r);
     r.shine = r.own.filter(k => Array.isArray(o.shine) && o.shine.includes(k)); r.news = [...new Set((Array.isArray(o.news) ? o.news : []).filter(k => ITEMS.some(i => i.name === k)))];
-    r.paid = [...new Set((Array.isArray(o.paid) ? o.paid : []).filter(k => ITEMS.some(i => i.name === k) || PLACE.some(p => p.name === k)))]; r.tip = o.tip ? 1 : 0; r.day = /^\d{4}-\d\d-\d\d$/.test(o.day) ? o.day : ''; r.days = int(o.days); for (const [k, v] of Object.entries(o.miss || {})) if (stage(k) && +k <= r.cleared && Array.isArray(v)) { const a = [...new Set(v)].filter(n => ITEMS.some(i => i.name === n)).slice(0, 3); if (a.length) r.miss[k] = a; }
+    r.paid = [...new Set((Array.isArray(o.paid) ? o.paid : []).filter(k => ITEMS.some(i => i.name === k) || PLACE.some(p => p.name === k)))]; r.tip = o.tip ? 1 : 0; r.day = /^\d{4}-\d\d-\d\d$/.test(o.day) ? o.day : ''; r.days = int(o.days); r.twice = o.twice ? 1 : 0; for (const [k, v] of Object.entries(o.miss || {})) if (stage(k) && +k <= r.cleared && Array.isArray(v)) { const a = [...new Set(v)].filter(n => ITEMS.some(i => i.name === n)).slice(0, 3); if (a.length) r.miss[k] = a; }
     if (r.own.includes(o.hair) && HAIR.some(q => q.k === o.hair)) r.hair = o.hair; for (const k of ['wear', 'plain']) if (r.own.includes(o[k]) && WEAR.some(q => q.k === o[k])) r[k] = o[k];
     for (const a of ACC) if (r.own.includes(a.k) && o.acc?.[a.at] === a.k) r.acc[a.at] = a.k;
     for (const a of ROOM) if (r.own.includes(a.k) && o.room?.[a.at] === a.k) r.room[a.at] = a.k;
@@ -51,7 +51,13 @@ export const PLACE = [
   { name: '목욕탕', x: '_bath', wall: '#e4f1f2', frame: ['#5f9fc4', '#9accdf', '#3f7ba4'], song: 'bath', gift: 'jjim', who: '목욕탕 사장님', theme: '김이 모락모락', intro: '빵집 사장님이 다니는\n동네 목욕탕이에요.\n묵은 물때까지 싹 밀어 볼까요?',
     say: ['바나나우유 하나 마시고 가요!', '타일에서 뽀득뽀득 소리가 나네!', '묵은 때가 쏙 빠졌어요.', '뜨끈한 물에 발 좀 담가요.', '삶은 달걀 하나 까 줄게요.', '물때 하나 없네, 대단해요!', '어깨가 한결 가벼워 보여요.'] },
   { name: 'PC방', x: '_pc', wall: '#e2d8f2', frame: ['#7464a4', '#a898d0', '#544880'], song: 'pc', gift: 'gamer', who: 'PC방 사장님', theme: '한 판만 더!', intro: '밤새 불이 켜진 PC방이에요.\n과자 부스러기와 라면 국물이\n기다리고 있어요!',
-    say: ['오늘 청소 1등은 우리 알바님!', '키보드 밑까지 깨끗하네요.', '라면 하나 끓여 줄까요?', '손님들이 자리가 좋대요.', '청소 실력이 만렙이에요!', '한 시간 서비스로 드릴게요.', '이제 뭐든 이길 것 같죠?'] }];
+    say: ['오늘 청소 1등은 우리 알바님!', '키보드 밑까지 깨끗하네요.', '라면 하나 끓여 줄까요?', '손님들이 자리가 좋대요.', '청소 실력이 만렙이에요!', '한 시간 서비스로 드릴게요.', '이제 뭐든 이길 것 같죠?'] },
+  { name: '꽃집', x: '_flower', wall: '#e6f2dc', frame: ['#d8688c', '#f4a0b8', '#a84468'], song: 'flower', gift: 'florist', who: '꽃집 사장님', theme: '봄이 온 골목', intro: 'PC방을 나서니 아침이에요.\n골목 끝에서 꽃향기가 나요.\n떨어진 흙과 꽃잎을 쓸어 볼까요?',
+    say: ['오늘 꽃은 당신을 닮았네요.', '흙 한 톨 없이 말끔해요!', '꽃들도 기분이 좋은가 봐요.', '튤립 한 송이 가져가요.', '향기가 더 진해진 것 같아요.', '손님들이 꽃길 같대요!', '처음보다 활짝 폈네요, 당신.'] },
+  { name: '세탁소', x: '_laundry', wall: '#fdf0c0', frame: ['#3fa79b', '#84d4c8', '#2c7c74'], song: 'laundry', gift: 'washer', who: '세탁소 사장님', theme: '보송보송한 오후', intro: '꽃집 앞치마를 맡기러 왔다가\n일손이 모자란 걸 봤어요.\n넘친 거품부터 닦아 볼까요?',
+    say: ['보송보송, 새것 같아요!', '바닥까지 다림질한 줄 알았네!', '양말 한 짝도 찾아 줬군요!', '햇볕 냄새가 나는 것 같아요.', '얼룩은 우리의 적이죠!', '빨래처럼 마음도 개운하죠?', '이 동네가 다 반짝여요.'] }];
+/** 별 선물이 나오는 곳의 이름. 마지막 다음 번호는 '온 동네' — 모든 장소의 별을 합쳐서 센다 */
+export const ALL = PLACE.length, starFrom = (o) => (o.star === ALL ? '온 동네' : PLACE[o.star].name);
 export const areaOf = (id) => Math.min(PLACE.length - 1, Math.floor((id - 1) / 20));
 export const placeOf = (id) => `${PLACE[areaOf(id)].name} ${(id - 1) % 20 + 1}판`;
 
@@ -66,9 +72,9 @@ export const WEAR = [
   // 머리까지 한 벌인 옷. set: doll 인형옷 / job 직업옷. gift 는 사는 게 아니라 그 장소를 끝내면 받는다
   { k: 'bear', name: '곰 인형옷', set: 'doll', gift: 0 }, { k: 'bunny', name: '토끼 인형옷', set: 'doll', price: 150 }, { k: 'frog', name: '개구리 인형옷', set: 'doll', price: 150 }, { k: 'dino', name: '공룡 인형옷', set: 'doll', price: 180 }, { k: 'chick', name: '병아리 인형옷', set: 'doll', price: 170 }, { k: 'tux', name: '턱시도 고양이', set: 'doll', gift: 1 },
   { k: 'barista', name: '바리스타', set: 'job', gift: 2 }, { k: 'baker', name: '제빵사', set: 'job', gift: 3 }, { k: 'fire', name: '소방관', set: 'job', price: 160 }, { k: 'farmer', name: '농부', set: 'job', price: 150 }, { k: 'police', name: '경찰관', set: 'job', price: 190 }, { k: 'wizard', name: '마법사', set: 'job', price: 200 }, { k: 'astro', name: '우주비행사', set: 'job', price: 240 },
-  { k: 'jjim', name: '양머리 찜질복', set: 'job', gift: 4 }, { k: 'gamer', name: '프로게이머', set: 'job', gift: 5 },
+  { k: 'jjim', name: '양머리 찜질복', set: 'job', gift: 4 }, { k: 'gamer', name: '프로게이머', set: 'job', gift: 5 }, { k: 'post', name: '집배원', set: 'job', price: 170 }, { k: 'florist', name: '플로리스트', set: 'job', gift: 6 }, { k: 'washer', name: '세탁 달인', set: 'job', gift: 7 },
   // star: 그 장소의 별 60개를 모두 모으면 고양이 모자와 함께 받는다
-  { k: 'dream', name: '별빛 잠옷', set: 'star', star: 0 }, { k: 'onigiri', name: '삼각김밥', set: 'star', star: 1 }, { k: 'parfait', name: '체리 파르페', set: 'star', star: 2 }, { k: 'cake', name: '딸기 케이크', set: 'star', star: 3 }, { k: 'duckie', name: '고무 오리', set: 'star', star: 4 }, { k: 'hero', name: '픽셀 용사', set: 'star', star: 5 }];
+  { k: 'dream', name: '별빛 잠옷', set: 'star', star: 0 }, { k: 'onigiri', name: '삼각김밥', set: 'star', star: 1 }, { k: 'parfait', name: '체리 파르페', set: 'star', star: 2 }, { k: 'cake', name: '딸기 케이크', set: 'star', star: 3 }, { k: 'duckie', name: '고무 오리', set: 'star', star: 4 }, { k: 'hero', name: '픽셀 용사', set: 'star', star: 5 }, { k: 'tulip', name: '튤립 요정', set: 'star', star: 6 }, { k: 'bubble', name: '비누 방울', set: 'star', star: 7 }, { k: 'king', name: '청소왕', set: 'star', star: 8 }];
 /** 악세서리. at 은 착용하는 자리 — 자리마다 하나씩 */
 export const ACC = [
   // 손에 든 청소 도구. 처음은 분홍 밀대(값 0, 저장에는 비워 둔다)
@@ -84,7 +90,7 @@ export const ACC = [
   { k: 'csprout', at: 'cathat', name: '새싹 핀', price: 30 }, { k: 'cribbon', at: 'cathat', name: '분홍 리본', price: 40 }, { k: 'cparty', at: 'cathat', name: '고깔모자', price: 60 }, { k: 'cflower', at: 'cathat', name: '꽃 화관', price: 70 },
   { k: 'cstraw', at: 'cathat', name: '밀짚모자', price: 80 }, { k: 'csanta', at: 'cathat', name: '산타 모자', price: 100 }, { k: 'ccrown', at: 'cathat', name: '왕관', price: 200 },
   { k: 'calba', at: 'cathat', name: '알바 모자', price: 90, open: 1 }, { k: 'cberet', at: 'cathat', name: '화가 베레모', price: 100, open: 2 }, { k: 'cbread', at: 'cathat', name: '식빵 모자', price: 110, open: 3 }, { k: 'cjjim', at: 'cathat', name: '양머리 수건', price: 120, open: 4 }, { k: 'chead', at: 'cathat', name: '게임 헤드셋', price: 130, open: 5 },
-  { k: 'cnight', at: 'cathat', name: '별빛 잠모자', star: 0 }, { k: 'conigiri', at: 'cathat', name: '삼각김밥 모자', star: 1 }, { k: 'cparfait', at: 'cathat', name: '파르페 모자', star: 2 }, { k: 'ccake', at: 'cathat', name: '케이크 모자', star: 3 }, { k: 'cduck', at: 'cathat', name: '오리 모자', star: 4 }, { k: 'chero', at: 'cathat', name: '용사 투구', star: 5 },
+  { k: 'cnight', at: 'cathat', name: '별빛 잠모자', star: 0 }, { k: 'conigiri', at: 'cathat', name: '삼각김밥 모자', star: 1 }, { k: 'cparfait', at: 'cathat', name: '파르페 모자', star: 2 }, { k: 'ccake', at: 'cathat', name: '케이크 모자', star: 3 }, { k: 'cduck', at: 'cathat', name: '오리 모자', star: 4 }, { k: 'chero', at: 'cathat', name: '용사 투구', star: 5 }, { k: 'ctulip', at: 'cathat', name: '튤립 모자', star: 6 }, { k: 'cbubble', at: 'cathat', name: '거품 모자', star: 7 }, { k: 'cking', at: 'cathat', name: '왕별 모자', star: 8 },
   { k: 'cglass', at: 'catface', name: '빨강 안경', price: 60 }, { k: 'cshade', at: 'catface', name: '선글라스', price: 80 }, { k: 'cheart', at: 'catface', name: '하트 안경', price: 100 }];
 export const isCat = (at) => at.startsWith('cat');
 /** 아직 잠긴 물건이면 어느 장소를 끝내야 하는지(번호), 아니면 -1 */
@@ -111,14 +117,19 @@ export const ITEMS = [
   ['때수건', '까끌까끌한 초록 장갑이다냥.\n내 등은 살살 밀라냥!', 2], ['고무 오리', '물에 둥둥 뜬다냥.\n오리는 물이 안 무섭나냥?', 2], ['바가지', '물을 퍼서 촤악!\n나한테는 뿌리지 말라냥.', 3], ['삶은 달걀', '이마로 톡 깨서 먹는다냥.\n네 이마로 깨라냥.', 3],
   ['식혜', '살얼음이 동동 떠 있다냥.\n땀 뺀 뒤에 최고다냥.', 4], ['양머리 수건', '돌돌 말면 양이 된다냥.\n나도 하나 만들어 달라냥.', 4], ['목욕 의자', '앉으면 딱 맞는 높이다냥.\n나한테는 침대다냥.', 5], ['샴푸', '꽃향기가 폴폴 난다냥.\n고양이는 혼자 씻는다냥!', 5],
   ['게임 패드', '버튼이 말랑말랑하다냥.\n2인용이면 나도 시켜 달라냥.', 2], ['콜라', '톡톡 쏘는 맛이다냥.\n코가 간질간질하다냥.', 2], ['핫도그', '설탕은 꼭 묻혀야\n한다냥.', 3], ['감자튀김', '하나만 먹으려 했는데\n벌써 다 없어졌다냥.', 3],
-  ['무선 마우스', '쥐라고 해서 왔는데\n먹는 게 아니다냥.', 4], ['키보드', '따뜻해서 올라앉기\n딱 좋다냥. ㅁㄴㅇㄹ', 4], ['회원 카드', '첫 단골 카드다냥.\n이름이 멋지게 적혀 있다냥.', 5], ['우승 컵', '동네 대회에서 1등이다냥!\n방에만 있던 네가 말이다냥.', 5]
+  ['무선 마우스', '쥐라고 해서 왔는데\n먹는 게 아니다냥.', 4], ['키보드', '따뜻해서 올라앉기\n딱 좋다냥. ㅁㄴㅇㄹ', 4], ['회원 카드', '첫 단골 카드다냥.\n이름이 멋지게 적혀 있다냥.', 5], ['우승 컵', '동네 대회에서 1등이다냥!\n방에만 있던 네가 말이다냥.', 5],
+  ['튤립', '봄이 왔다는 증거다냥.\n먹으면 안 된다냥!', 2], ['씨앗 봉투', '심으면 뭐가 나올까냥?\n기다리는 것도 재밌다냥.', 2], ['해바라기', '해만 따라다닌다냥.\n나는 햇볕만 따라다닌다냥.', 3], ['꼬마 선인장', '뾰족하지만 꽃도 핀다냥.\n발로 만지면 안 된다냥!', 3],
+  ['모종삽', '땅 파기는 나도 잘한다냥.\n화장실에서 매일 한다냥.', 4], ['분홍 리본', '묶으면 다 선물이 된다냥.\n나한테도 묶어 달라냥.', 4], ['꽃다발', '누구 줄 거냥?\n너한테 주는 거면 좋겠다냥.', 5], ['꿀단지', '벌들이 맡기고 갔다냥.\n한 숟갈만 먹자냥!', 5],
+  ['짝 잃은 양말', '한 짝은 늘 사라진다냥.\n…나는 모르는 일이다냥.', 2], ['빨래집게', '꼬리는 집지 말라냥!\n빨래만 집는 거다냥.', 2], ['세제', '한 컵만 넣는 거다냥.\n많이 넣으면 거품 바다다냥.', 3], ['옷걸이', '새 옷이 자꾸 생기니\n이게 모자란다냥.', 3],
+  ['다리미', '구겨진 하루도 쫙 펴진다냥.\n뜨거우니 조심하라냥.', 4], ['빨래 바구니', '갓 말린 빨래 위가\n세상에서 제일 따뜻하다냥.', 4], ['실과 바늘', '터진 곳은 꿰매면 된다냥.\n마음도 그렇다냥.', 5], ['동전 지갑', '주머니마다 나온 동전이다냥.\n주인을 찾아 주자냥!', 5]
 ].map(([name, desc, need = 1], i) => ({ name, desc, i, need, area: i < 11 ? 0 : 1 + Math.floor((i - 11) / 8) }));
 export const GOAL = [
   ['첫걸음', '1판 깨기', 1, 'c'], ['반짝 청소', '5판 깨기', 5, 'c'], ['깔끔한 하루', '10판 깨기', 10, 'c'], ['청소 달인', '자취방 20판 모두 깨기', 20, 'c'],
   ['완벽한 방', '별 3개로 10판 깨기', 10, 's'], ['멋쟁이', '헤어·옷 5개 모으기', 5, 'o'], ['수집가', '물건 11개 완성', 11, 'i'],
   ['번개 청소', '10초 안에 한 판 깨기', 1, 'f'], ['거침없이', '막히지 않고 5판 연속 깨기', 5, 'r'], ['우수 알바생', '편의점 20판 모두 깨기', 40, 'c'], ['커피 향기', '카페 20판 모두 깨기', 60, 'c'],
   ['아침형 인간', '빵집 20판 모두 깨기', 80, 'c'], ['변신의 귀재', '인형옷·직업옷 5벌 모으기', 5, 'd'], ['별 부자', '별 3개로 40판 깨기', 40, 's'], ['물건 박사', '물건 35개 완성', 35, 'i'],
-  ['뽀득뽀득', '목욕탕 20판 모두 깨기', 100, 'c'], ['만렙 청소부', 'PC방 20판 모두 깨기', 120, 'c'], ['우리 동네 박물관', '물건 51개 모두 완성', 51, 'i']].map(([name, how, goal, t], i) => ({ name, how, goal, t, i, prize: 20 }));
+  ['뽀득뽀득', '목욕탕 20판 모두 깨기', 100, 'c'], ['만렙 청소부', 'PC방 20판 모두 깨기', 120, 'c'], ['우리 동네 박물관', '물건 51개 완성', 51, 'i'],
+  ['꽃길만 걷자', '꽃집 20판 모두 깨기', 140, 'c'], ['보송보송', '세탁소 20판 모두 깨기', 160, 'c'], ['온 동네 보물창고', '물건 67개 모두 완성', 67, 'i']].map(([name, how, goal, t], i) => ({ name, how, goal, t, i, prize: 20 }));
 
 export const have = (it) => Math.min(it.need, save.pieces[it.name] || 0);
 export const full = (it) => have(it) >= it.need;
@@ -154,7 +165,11 @@ export function newTrophies() {
 /** 끝낸 장소의 선물 옷. 새로 받은 것만 돌려준다 */
 export function gifts() { const got = WEAR.filter(w => w.gift >= 0 && save.cleared >= (w.gift + 1) * 20 && !save.own.includes(w.k)); got.forEach(w => save.own.push(w.k)); return got; }
 /** 그 장소에서 모은 별(모두 60개). 40개면 한정 가구, 60개면 한정 옷과 고양이 모자 */
-export const starsIn = (area) => { let n = 0; for (let i = area * 20 + 1; i <= area * 20 + 20; i++) n += save.stars[i] || 0; return n; };
-export const starNeed = (o) => (o.r ? 40 : 60);
+export const starsIn = (area) => { let n = 0; const all = area === ALL; for (let i = all ? 1 : area * 20 + 1; i <= (all ? ALL : area + 1) * 20; i++) n += save.stars[i] || 0; return n; };
+export const starNeed = (o) => (o.star === ALL ? (o.r ? ALL * 30 : ALL * 60) : o.r ? 40 : 60);
+/** 처음 깰 때와 별이 늘 때 받는 코인 */
+export const coinsFor = (s) => 20 + s * 10, STARCOIN = 10;
+/** 코인을 두 배로 올리기 전에 깬 판의 차액. 한 번만 준다(save.twice). 건너뛴 판은 받은 적이 없으니 뺀다 */
+export function backPay() { if (save.twice) return 0; const n = Object.values(save.stars).reduce((a, s) => a + (s ? 10 + s * 5 : 0), 0); save.twice = 1; save.coins += n; return n; }
 /** 별을 채운 선물. 새로 받은 것만 돌려준다. shine 은 아직 안 본 것(빨간 점) */
 export function starGifts() { const got = [...ROOM, ...WEAR, ...ACC].filter(o => o.star >= 0 && !save.own.includes(o.k) && starsIn(o.star) >= starNeed(o)); got.forEach(o => { save.own.push(o.k); save.shine.push(o.k); }); return got; }

@@ -5,7 +5,7 @@
 from PIL import Image
 OUT = 'pixel/assets/'; N4 = ((1,0), (-1,0), (0,1), (0,-1))
 P = {'k':'#3b2430','r':'#e0565e','R':'#b23a4c','p':'#ffb3c4','P':'#ee7f9a','w':'#fffaf0','W':'#ddd3d6','y':'#ffd04a','Y':'#d9942c','b':'#6fa3dc','B':'#4a74b4','g':'#8cc866','G':'#5c9a4a',
-     's':'#f6d98e','S':'#dcae5c','n':'#b9764a','N':'#84492c','v':'#a98be0','V':'#7a5cb8','c':'#7fe0e8','C':'#3fa8c0','d':'#4b4660','D':'#75708c','o':'#f4a860','t':'#3f9470','T':'#2f7056'}
+     's':'#f6d98e','S':'#dcae5c','n':'#b9764a','N':'#84492c','v':'#a98be0','V':'#7a5cb8','c':'#7fe0e8','C':'#3fa8c0','d':'#4b4660','D':'#75708c','o':'#f4a860','t':'#3f9470','T':'#2f7056','x':'#b4e6f6','X':'#74bcdc'}
 hx = lambda c: tuple(int(c[i:i+2], 16) for i in (1, 3, 5)) + (255,)
 # 이름: [(그림, 왼쪽 위 x, y, 테두리)]. 점은 빈칸
 HATS = {
@@ -16,6 +16,9 @@ HATS = {
  'ccake': [(["....gg....","...rrrr...","....rr....","wwwwwwwwww","ssrssrssrs","wwwwwwwwww"], 7, 6, 1)],
  'cduck': [(["....yy....","..yyyyyy..",".yyyyyyyy.","yykyyyykyy","yyyyooyyyy","YYYooooYYY"], 7, 6, 1)],
  'chero': [(["....rrr...","..rrRrrR..","..WWWWWW..",".WwwWWWWW.","WWwWWWWWWW","yyyybbyyyy"], 7, 6, 1)],
+ 'ctulip': [(["p...pp...p","pp.pppp.pp","pwpPwpPppp","pwppwppPpP","ppppppppPP",".GggGGggG."], 7, 6, 1)],
+ 'cbubble': [(["......xx..",".xx..xwxX.","xwxX.xxxX.","xxxXxxXXxx","xwwxxxxwxX","xwxxXxxxxX",".XXXXXXXX."], 7, 5, 1)],
+ 'cking': [(["....yy....","...ywyy...","yyyywyyyyY",".yywyyyyY.","..yyyyyY..",".yyyYYyyY.",".yY....YY."], 7, 5, 1)],
  'csprout': [([".gg...gg.","gggg.gggg",".ggGgGgg.","...gGg...","....G....","....G...."], 7, 4, 1)],
  'cribbon': [(["ppp....ppp","pPPp..pPPp","pPPPrrPPPp","pPPPrrPPPp","pPPp..pPPp",".pp....pp."], 7, 5, 1)],
  'cflower': [(["..w....p....y..",".www..ppp..yyy.",".wyw..pyp..yoy.","gwwwggpppggyyyg",".GgGggGgGggGgG."], 4, 7, 1)],
