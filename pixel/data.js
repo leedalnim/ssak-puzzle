@@ -1,7 +1,7 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=53';
+import { ROOM } from './room.js?v=54';
 const KEY = 'ssak_pixel_v1';
-const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], day: '', days: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
 /** 이름이 바뀐 물건: 포니테일은 빡빡이가 되었다 */
 const renew = (o) => { if (o) { if (o.hair === 'pony') o.hair = 'bald'; if (Array.isArray(o.own)) o.own = o.own.map(k => (k === 'pony' ? 'bald' : k)); } return o; };
@@ -30,7 +30,7 @@ export function unpack(text) {
     for (const k of ['coins', 'seen', 'fast', 'run', 'best', 'last', 'roomSeen']) r[k] = int(o[k]);
     r.own = [...new Set([...r.own, ...(o.own || []).filter(k => [...HAIR, ...WEAR, ...ACC, ...ROOM].some(q => q.k === k))])]; r.trophies = [...new Set((o.trophies || []).filter(i => GOAL[i]))]; r.saw = o.saw ? nums(o.saw, k => /^(r_)?[a-z]{2,6}$/.test(k), 999) : sawNow(r);
     r.shine = r.own.filter(k => Array.isArray(o.shine) && o.shine.includes(k)); r.news = [...new Set((Array.isArray(o.news) ? o.news : []).filter(k => ITEMS.some(i => i.name === k)))];
-    r.paid = [...new Set((Array.isArray(o.paid) ? o.paid : []).filter(k => ITEMS.some(i => i.name === k) || PLACE.some(p => p.name === k)))]; r.tip = o.tip ? 1 : 0; for (const [k, v] of Object.entries(o.miss || {})) if (stage(k) && +k <= r.cleared && Array.isArray(v)) { const a = [...new Set(v)].filter(n => ITEMS.some(i => i.name === n)).slice(0, 3); if (a.length) r.miss[k] = a; }
+    r.paid = [...new Set((Array.isArray(o.paid) ? o.paid : []).filter(k => ITEMS.some(i => i.name === k) || PLACE.some(p => p.name === k)))]; r.tip = o.tip ? 1 : 0; r.day = /^\d{4}-\d\d-\d\d$/.test(o.day) ? o.day : ''; r.days = int(o.days); for (const [k, v] of Object.entries(o.miss || {})) if (stage(k) && +k <= r.cleared && Array.isArray(v)) { const a = [...new Set(v)].filter(n => ITEMS.some(i => i.name === n)).slice(0, 3); if (a.length) r.miss[k] = a; }
     if (r.own.includes(o.hair) && HAIR.some(q => q.k === o.hair)) r.hair = o.hair; for (const k of ['wear', 'plain']) if (r.own.includes(o[k]) && WEAR.some(q => q.k === o[k])) r[k] = o[k];
     for (const a of ACC) if (r.own.includes(a.k) && o.acc?.[a.at] === a.k) r.acc[a.at] = a.k;
     for (const a of ROOM) if (r.own.includes(a.k) && o.room?.[a.at] === a.k) r.room[a.at] = a.k;
@@ -133,6 +133,12 @@ export const progress = (g) => Math.min(g.goal, { c: () => save.cleared, s: () =
 export function give(name) { save.pieces[name] = (save.pieces[name] || 0) + 1; if (!save.news.includes(name)) save.news.push(name); }
 /** 그 장소에서 완성에 가장 가까운 물건부터 n개 */
 export const nextPieces = (n, area) => ITEMS.filter(it => it.area === area && lack(it)).sort((a, b) => lack(a) - lack(b)).slice(0, n);
+/** 출석: 하루 한 번(폰의 날짜로). 7일마다 새 도장판이고, 빠진 날이 있어도 이어서 찍는다 */
+export const DAILY = [30, 40, 50, 60, 70, 80, 150];
+const dayOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** 오늘 아직 안 찍었나. 폰 날짜를 되돌려 또 받을 수는 없지만, 날짜가 잘못돼 먼 앞날로 적힌 기록은 풀어 준다 */
+export const dueDay = () => { const d = new Date(), t = dayOf(d); return t > save.day || save.day > dayOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2)); };
+export function checkIn() { if (!dueDay()) return 0; const n = DAILY[save.days % 7]; save.day = dayOf(new Date()); save.days++; save.coins += n; store(); return n; }
 /** 완성 선물: 물건 하나마다 힌트·시간을 번갈아, 한 장소를 다 모으면 건너뛰기와 100코인. paid 는 이미 선물을 준 물건과 장소. 받은 것이 없으면 null */
 export function itemGifts() {
   const got = { hint: 0, time: 0, skip: 0, coin: 0 }, due = (k) => !save.paid.includes(k) && save.paid.push(k);

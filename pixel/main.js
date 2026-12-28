@@ -1,12 +1,12 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=53';
-import * as Sfx from './sfx.js?v=53';
-import { ROOM, RW, RH } from './room.js?v=53';
-import { solve } from './solve.js?v=53';
-import { settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=53';
+import { initInput, DIRS } from './input.js?v=54';
+import * as Sfx from './sfx.js?v=54';
+import { ROOM, RW, RH } from './room.js?v=54';
+import { solve } from './solve.js?v=54';
+import { DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=54';
 
-const V = '?v=53', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=54', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -360,7 +360,16 @@ let visit = {}; const dotMark = () => el('em', 'dot');
 const GOODS = { hair: HAIR, wear: WEAR, acc: ACC.filter(a => !isCat(a.at)), cat: ACC.filter(a => isCat(a.at)) };
 const goodsOf = (k) => GOODS[k] || (k.startsWith('r_') ? ROOM.filter(o => RTAB.find(r => 'r_' + r[0] === k)[2].includes(o.at)) : []), newIn = (k) => goodsOf(k).some(o => isNew(o, k));
 let lit = []; const sawTab = (k) => { const s = goodsOf(k).filter(o => save.shine.includes(o.k)).map(o => o.k); lit.push(...s); save.shine = save.shine.filter(q => !s.includes(q)); visit[k] ??= sawOf(k); save.saw[k] = save.cleared; store(); return visit[k]; };
+/** 출석 도장판. 메인에 가만히 있을 때만 뜬다(한 판이라도 깬 다음부터) */
+function daily() {
+  if (scene !== 'title' || town || !save.cleared || !dueDay() || !$('popup').classList.contains('hidden') || $('title').classList.contains('hidden')) return;
+  const n = save.days % 7;
+  popup('오늘의 출석', [catSay(n === 6 ? '일주일 다 채웠다냥!\n오늘은 많이 준다냥.' : '오늘도 와줬구냥!\n코인 받아가라냥.', 'love'),
+    el('div', 'week', ...DAILY.map((c, i) => el('div', i < n ? 'past' : i === n ? 'today' : '', el('i', '', i < n ? pic('catch', 11, 9) : pic('coin', 12, 11)), el('b', '', String(c)))))],
+    [btn(`${DAILY[n]}코인 받기`, () => { if (checkIn()) { coins(); later(Sfx.coin, 60); } }, 'gold', 'coin')]);
+}
 function goTitle() {
+  later(daily, 350);
   town = slide = null;  Sfx.music('title'); if (scene === 'play' && state === 'pause' && undo.length) { save.run = 0; store(); } scene = state = 'title'; $('labels').classList.add('hidden'); P = PLACE[areaOf(Math.min(stages.length, save.cleared + 1))];
   $('page').classList.add('hidden'); $('title').classList.remove('hidden'); const h = new Date().getHours(); skin(h >= 19 || h < 6 ? mix(P.wall, (c, i) => c * [143, 143, 196][i] / 255) : P.wall); coins();
   $('tStart').replaceChildren(mark('play'), ...(!save.cleared ? ['시작하기'] : save.cleared < stages.length ? ['이어하기 ', el('small', '', placeOf(save.cleared + 1))] : ['다시 하기']));
@@ -698,7 +707,7 @@ async function grab(k, n = 0) {
   } catch (e) { if (n > 1) throw e; await new Promise(ok => later(ok, 400)); return grab(k, n + 1); }
 }
 async function boot() {
-  $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!town && !$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); });
+  $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!town && !$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); else later(daily, 350); });
   const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'ic_shop', 'ic_room', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'room', 'cat', 'digits', 'catch', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.filter(a => a.price !== 0).map(a => `acc_${a.k}`), 'accb_wings'];
   const json = (u) => fetch(u).then(r => r.json());
   const [, , s, q, n, more, goods] = await Promise.all([Promise.all(['12px Galmuri11', '700 10px Galmuri9H'].map(f => document.fonts?.load(f))), Promise.all([...new Set(names)].map(grab)), json('room/stages.json'), json('room/solutions.json'), json('room/items.json'), json(`stages.json${V}`), json(`goods.json${V}`)]);
@@ -706,7 +715,7 @@ async function boot() {
   dragList(); initInput(cv, { onMove: (d) => { Sfx.unlock(); if (scene === 'play') move(d); }, onTap: tap });
   const on = (id, fn) => { $(id).onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; };
   on('tStart', () => (save.cleared < stages.length ? play(save.cleared) : townPage())); $('tStages').prepend(mark('grid', .7)); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tRoom', () => roomPage()); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
-  sound(); goTitle(); const owed = itemGifts(); if (owed) { store(); coins(); popup('선물이 밀렸어요!', [catSay('그동안 물건을 완성한\n선물이다냥!', 'love'), bonusLine(owed)], [btn('고마워!', () => {}, 'gold', 'ok')]); } requestAnimationFrame(loop); keepOnDevice();
+  sound(); goTitle(); const owed = itemGifts(); if (owed) { store(); coins(); popup('선물이 밀렸어요!', [catSay('그동안 물건을 완성한\n선물이다냥!', 'love'), bonusLine(owed)], [btn('고마워!', () => later(daily, 250), 'gold', 'ok')]); } requestAnimationFrame(loop); keepOnDevice();
   window.__pixel = { layers: () => layers(save.hair, save.wear, save.acc), repack: () => unpack(pack()), mood: () => mood(state === 'end' && !left), idle: (t) => { hero.idle = t; }, move: (d) => { hero.t = 1; move(d); }, late: (n) => { elapsed = n; }, info: () => ({ state, left, miss, timeLeft, elapsed, limit: st?.time, stars: shown, offline, id: st?.id, got: items.map(i => i.got), gone: items.map(i => i.gone), items: items.map(i => [i.x, i.y, i.n]), save }), route: () => route(), back, load, fork, solve, trail: () => ({ undo, trail, wrong, dur, hero: [hero.x, hero.y] }), path: () => st.solution || sols[st.id], pack, stages };   // 자동 시험용
 }
 boot().catch(e => { console.error(e); popup('불러오지 못했어요', [], [btn('새로고침', () => location.reload(), 'gold')]); });
