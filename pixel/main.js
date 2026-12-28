@@ -1,12 +1,12 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=54';
-import * as Sfx from './sfx.js?v=54';
-import { ROOM, RW, RH } from './room.js?v=54';
-import { solve } from './solve.js?v=54';
-import { DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=54';
+import { initInput, DIRS } from './input.js?v=55';
+import * as Sfx from './sfx.js?v=55';
+import { ROOM, RW, RH } from './room.js?v=55';
+import { solve } from './solve.js?v=55';
+import { DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved } from './data.js?v=55';
 
-const V = '?v=54', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=55', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -287,7 +287,7 @@ const joyGirl = () => joy(36, 45, (g, f) => girlDraw(g, POSE.joy + f, -8, -2));
 /** 한 장소를 다 끝냈을 때: 고양이 쓰다듬기 */
 const petPic = () => el('div', 'pair cheer', confetti(), joy(56, 45, (g, f) => { catDraw(g, 'love', f, 28, 15); girlDraw(g, POSE.pet, -5, -3); }, 'sit pet'));
 const joyCat = () => joy(30, 28, (g, f) => catDraw(g, f ? 'love' : 'happy', f), 'sit');
-const catSay = (t, mood) => el('div', 'pair', catPic(1.6, mood), el('div', 'say', t));
+const catSay = (t, mood) => el('div', 'pair talk', catPic(1.6, mood), el('div', 'say', t));
 
 function popup(title, body, row) {
   $('popTitle').textContent = title; $('popBody').replaceChildren(...body); $('popBody').classList.toggle('hidden', !body.length);
