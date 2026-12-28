@@ -406,10 +406,10 @@ TROPHY=["......y......",".....yyy.....","...yywyyyY...","....yyyyY....","....yY.
 CUPP=["...y...r.....",".b.y...r.g...",".b.y.o.r.g...",".b.y.o.r.g...",".bPyPoPrPgP..","PPPPPPPPPPPp.","wwwwwwwwwwww.","PPPPPyPPPPPp.","PPPPyyyPPPPp.","PPPPPyPPPPPp.","wwwwwwwwwwww.","PPPPPPPPPPPp.",".pppppppppp.."]
 PUPPY=["..tt.....tt..",".ttuuuuuuutt.","tttuuuuuuuttt","ttukkuuukkutt","t.ukwuuukwu.t","..uuuuuuuuu..","..wwwkkkwww..","...wwwkwww...","..rrrryrrrr..","..uuwwwwwuu..",".uuuwwwwwuuu.",".uuuwwwwwuuu.",".ww.wwwww.ww."]
 GLOBE=["....aaaaa....","..aggaaaagn..",".agggaaaaaan.",".aggggaaggan.","aaggaaaggggan","aaagaaaggggan","aaaggaaagggan",".aaggaaaggnn.",".aaagaaaaan..","..aaaaaaan.n.","....aaaaa.n..",".....nnnnn...","......n......","...ooooooo..."]
-def neon(art,pal): w=max(map(len,art))+4; b=['n'*w]; return lambda l:l.art(['m'*w]+b+['n'*2+r.replace('.','n').ljust(w-2,'n') for r in art]+b+['m'*w],66,2,40,{'n':'#3a3254','m':'#5c5280',**pal})
-CUPN=["..p..p..p..","...p..p..p.","..p..p..p..","...........","yyyyyyyyy..","y.......yyy","y..www..y.y","y.......yyy",".y.....y...","..yyyyy....","ccccccccc.."]
-INVAD=["..g.....g..","...g...g...","..ggggggg..",".gg.ggg.gg.","ggggggggggg","g.ggggggg.g","g.g.....g.g","...gg.gg...","...........",".r.r.r.r.r."]
-NOREN=["TTTTTTTTTTTTTTTTTTTTT",".bbbbbbbbbbbbbbbbbbb.",".bbbbbbwbbwbbwbbbbbb.",".bbbbbbbwbbwbbwbbbbb.",".bbbbbbwbbwbbwbbbbbb.",".bbbbwbbbbbbbbbwbbbb.",".bbbbwbbbbbbbbbwbbbb.",".bbbbbwwbbbbbwwbbbbb.",".bbbbbbbwwwwwbbbbbbb.",".bbbbbb.bbbbb.bbbbbb.",".bbbbbb.bbbbb.bbbbbb.",".BBBBBB.BBBBB.BBBBBB."]
+def neon(art,pal): w=max(map(len,art))+4; b=['n'*w]; return rows(65-w//2,37,['m'*w]+b+['n'*2+r.replace('.','n').ljust(w-2,'n') for r in art]+b+['m'*w],{'n':'#3a3254','m':'#5c5280',**pal})
+CUPN=["...pp....pp.......", "...pp....pp.......", ".....pp....pp.....", ".....pp....pp.....", "..................", "yyyyyyyyyyyyyy....", "yyyyyyyyyyyyyyyyy.", "yywwwwwwwwwwyy.yyy", "yywwwwwwwwwwyy..yy", "yy..........yy.yyy", "yyy........yyyyyy.", ".yyyyyyyyyyyy.....", "..yyyyyyyyyy......", "..................", "cccccccccccccc...."]
+INVAD=[''.join(c*2 for c in q) for q in ["..g.....g..","...g...g...","..ggggggg..",".gg.ggg.gg.","ggggggggggg","g.ggggggg.g","g.g.....g.g","...gg.gg..."] for _ in (0,1)]
+NOREN=["TTTTTTTTTTTTTTTTTTTTTTTTTTTT", ".bbbbbbbbbbbbbbbbbbbbbbbbbb.", ".bbbbbbbbwwbbwwbbwwbbbbbbbb.", ".bbbbbbbbwwbbwwbbwwbbbbbbbb.", ".bbbbbbbbwwbbwwbbwwbbbbbbbb.", ".bbbbbbbbbbbbbbbbbbbbbbbbbb.", ".bbbbbwwbbbbbbbbbbbbwwbbbbb.", ".bbbbwwbbbbbbbbbbbbbbwwbbbb.", ".bbbbwwwbbbbbbbbbbbbwwwbbbb.", ".bbbbbwwwwbbbbbbbbwwwwbbbbb.", ".bbbbbbbwwwwwwwwwwwwbbbbbbb.", ".bbbbbbbbbbbbbbbbbbbbbbbbbb.", ".bbbbbbbb.bbbbbbbb.bbbbbbbb.", ".bbbbbbbb.bbbbbbbb.bbbbbbbb.", ".bbbbbbbb.bbbbbbbb.bbbbbbbb.", ".bbbbbbbb.bbbbbbbb.bbbbbbbb.", ".BBBBBBBB.BBBBBBBB.BBBBBBBB."]
 ROBOT=["....r....","....k....",".aaaaaaa.",".awwawwa.",".awkawka.",".aaaaaaa.",".aakkkaa.","..WWWWW..","wWWyWrWWw","wWWWWWWWw","wWWWWWWWw","..kk.kk..",".WWW.WWW."]
 MUSH=["...rrrrr...",".rrwwrrrrr.","rrrwwrrwwrr","rrrrrrrwwrr","rwwrrrrrrrr","rrrrrrrrwrr",".UUUUUUUUU.","...cccccc..","...ckcckc..","...cccccc..","...cppppc..","....cccc..."]
 # (자리, 열쇠, 이름, 값, 그림들, 그림자)
@@ -460,7 +460,7 @@ ITEMS=[
  ('deco','wreath','빨간 리본 리스',80,paint(56,40,18,18,wreath)),
  ('deco','cuckoo','뻐꾸기 시계',120,lambda l:l.art(CUCKOO,66,2,37,XP)),
  ('deco','neon','커피 네온',999,neon(CUPN,{'p':'#ff9cc0','y':'#ffe07a','w':'#ffb070','c':'#7fe0e8'})),
- ('deco','noren','온천 포렴',999,lambda l:l.art(NOREN,66,2,42,{'T':'#8a5430','b':'#5c88c8','B':'#44689c','w':'#fffaf0'})),
+ ('deco','noren','온천 포렴',999,rows(51,39,NOREN,{'T':'#8a5430','b':'#5c88c8','B':'#44689c','w':'#fffaf0'})),
  ('deco','pixel','게임 네온',999,neon(INVAD,{'g':'#8cf0a8','r':'#ff7f9c'})),
  ('rug','green','풀색 러그',40,rug(40,44,46,44,'#7fa86c','#f6ecd0','#a9c592')),
  ('rug','pink','분홍 러그',50,rug(40,44,46,44,'#ef8fa8','#fff6f6','#fbc4d0',polka('#fff0f3'))),
