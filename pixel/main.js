@@ -1,12 +1,12 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=61';
-import * as Sfx from './sfx.js?v=61';
-import { ROOM, RW, RH } from './room.js?v=61';
-import { solve } from './solve.js?v=61';
-import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=61';
+import { initInput, DIRS } from './input.js?v=62';
+import * as Sfx from './sfx.js?v=62';
+import { ROOM, RW, RH } from './room.js?v=62';
+import { solve } from './solve.js?v=62';
+import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=62';
 
-const V = '?v=61', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=62', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -520,20 +520,20 @@ function roomPic(o, k = 1) {
   g.drawImage(IMG.room, sx + (big ? o.at === 'wall' ? 100 : (w - cw) >> 1 : 0), sy + (big ? o.at === 'wall' ? 8 : 32 : 0), cw, ch, 0, 0, cw, ch); if (big) { g.strokeStyle = '#3b2430'; g.strokeRect(.5, .5, cw - 1, ch - 1); }
   return sz(c, cw, ch, k * (cw <= 30 && ch <= 30 ? 1.5 : Math.min(1, 46 / cw, 42 / ch)));
 }
-function roomPage(tab = 'wall', keep = 0, hi = false) {
+function roomPage(tab = 'wall', keep = 0, hi = false, pick = '') {
   const from = sawTab('r_' + tab);
   const b = page('내 방'), say = el('div', 'cell say slim'), foot = (...x) => { say.replaceChildren(el('span', 'what', x[0]), ...x.slice(1)); $('pFoot').replaceChildren(say); }, g = el('div', 'g3'), c = document.createElement('canvas'), x = c.getContext('2d'), box = el('div', 'fit room', c); Sfx.music('title');
-  tabs(RTAB.map(r => r.slice(0, 2)), tab, (k) => roomPage(k), 'r_'); b.append(g); $('page').insertBefore(el('div', 'hold', box), b); c.width = RW; c.height = H > 350 ? RH : RH - 24; x.translate(0, H > 350 ? 0 : -4);   // 짧은 화면에서는 천장과 앞바닥을 조금 잘라 낸다
+  tabs(RTAB.map(r => r.slice(0, 2)), tab, (k) => roomPage(k), 'r_'); b.append(g); $('page').insertBefore(el('div', 'hold', box), b); c.width = RW; c.height = H > 350 ? RH : RH - 24;   // 짧은 화면에서는 천장과 앞바닥을 조금 잘라 낸다
   b.className = 'myroom'; c.style.aspectRatio = `${RW} / ${c.height}`;
-  let view = save.room, t = 0, love = hi ? 8 : 0; const draw = () => roomDraw(x, view, t, love > 0 ? 'love' : ''); draw(); const beat = setInterval(() => { if (!c.isConnected) return clearInterval(beat); t++; love--; draw(); }, 280);
+  let view = save.room, t = 0, love = hi ? 8 : 0; const draw = () => { x.setTransform(1, 0, 0, 1, 0, H > 350 ? 0 : pick === 'rug' ? -22 : -4); roomDraw(x, view, t, love > 0 ? 'love' : ''); }; draw(); const beat = setInterval(() => { if (!c.isConnected) return clearInterval(beat); t++; love--; draw(); }, 280);
   c.onclick = () => { love = 8; Sfx.unlock(); Sfx.tap(); draw(); }; // 고양이 말풍선 대신, 물건을 골랐을 때만 얇은 줄이 뜬다
-  const put = (o, k, joy = true) => { lit = lit.filter(q => q !== o.k); if (k && o.price) save.room[o.at] = k; else delete save.room[o.at]; store(); roomPage(tab, b.scrollTop, joy); };
+  const put = (o, k, joy = true) => { lit = lit.filter(q => q !== o.k); if (k && o.price) save.room[o.at] = k; else delete save.room[o.at]; store(); roomPage(tab, b.scrollTop, joy, o.at); };
   RTAB.find(r => r[0] === tab)[2].forEach((at, n, all) => {
     if (all.length > 1) g.append(el('h3', '', SPOT[at]));
     ROOM.filter(o => o.at === at).forEach(o => {
       const own = !o.price || save.own.includes(o.k), wait = waitOf(o), shine = lockOf(o) >= 0, on = inRoom(save.room, at) === o, e = el('button', `cell ${on ? 'green' : own ? '' : wait || shine ? 'gray locked' : 'slot'}`, roomPic(o), el('span', '', o.name), on ? el('span', 'pr', '쓰는 중') : own ? el('span', 'pr', '있음') : wait ? waitTag(o) : shine ? starTag(o) : el('span', 'pr', pic('coin', 12, 11, .8), String(o.price))); e.type = 'button'; if (isNew(o, '', from) || lit.includes(o.k)) e.append(dotMark()); g.append(e);
       e.onclick = () => {
-        g.querySelectorAll('.sel').forEach(q => q.classList.remove('sel')); e.classList.add('sel'); Sfx.wear(); view = { ...save.room, [at]: o.k }; love = 0; draw();
+        g.querySelectorAll('.sel').forEach(q => q.classList.remove('sel')); e.classList.add('sel'); Sfx.wear(); view = { ...save.room, [at]: o.k }; love = 0; pick = at; draw(); fold();
         if (shine) foot(`${o.name}\n${starFrom(o)} 별 ${starNeed(o)}개 선물`, starBar(o));
         else if (wait) foot(`${o.name}\n${o.need}판까지 닦으면 열려요`, waitTo(o)[1]);
         else if (on) ROOM0[at] ? foot(`${o.name}\n지금 쓰는 중`) : foot(o.name, btn('치우기', () => put(o, '', false), '', 'close'));
@@ -542,9 +542,9 @@ function roomPage(tab = 'wall', keep = 0, hi = false) {
       };
     });
   });
-  // 방은 목록 밖에 고정해 두고, 목록을 내린 만큼 높이만 줄인다(천장과 앞바닥을 가린다). 맨 위로 올리면 다시 늘어난다
-  const full = c.height, low = H > 350 ? 112 : 104, up = H > 350 ? 8 : 10; b.style.setProperty('--room', full); b.style.setProperty('--low', low);
-  const fold = () => { const n = Math.max(0, Math.min(full - low, Math.floor(b.scrollTop * W / b.clientWidth))); box.style.height = `calc(${full - n} * var(--px))`; c.style.marginTop = `calc(${-Math.round(n * up / (full - low))} * var(--px))`; };
+  // 방은 목록 밖에 고정해 두고, 목록을 내린 만큼 높이만 줄인다(천장과 앞바닥을 가린다. 러그를 고를 때는 천장 쪽만). 맨 위로 올리면 다시 늘어난다
+  const full = c.height, low = H > 350 ? 112 : 104; b.style.setProperty('--room', full); b.style.setProperty('--low', low);
+  const fold = () => { const up = pick === 'rug' ? full - low - 2 : H > 350 ? 8 : 10, n = Math.max(0, Math.min(full - low, Math.floor(b.scrollTop * W / b.clientWidth))); box.style.height = `calc(${full - n} * var(--px))`; c.style.marginTop = `calc(${-Math.round(n * up / (full - low))} * var(--px))`; };
   b.onscroll = fold; b.scrollTop = keep; fold();
 }
 /** 고정된 미리보기나 아래 고양이를 잡고 끌어도 목록이 따라 움직인다. 손을 떼면 살짝 미끄러진다 */

@@ -412,6 +412,105 @@ INVAD=[''.join(c*2 for c in q) for q in ["..g.....g..","...g...g...","..ggggggg.
 NOREN=["TTTTTTTTTTTTTTTTTTTTTTTTTTTT", ".bbbbbbbbbbbbbbbbbbbbbbbbbb.", ".bbbbbbbbwwbbwwbbwwbbbbbbbb.", ".bbbbbbbbwwbbwwbbwwbbbbbbbb.", ".bbbbbbbbwwbbwwbbwwbbbbbbbb.", ".bbbbbbbbbbbbbbbbbbbbbbbbbb.", ".bbbbbwwbbbbbbbbbbbbwwbbbbb.", ".bbbbwwbbbbbbbbbbbbbbwwbbbb.", ".bbbbwwwbbbbbbbbbbbbwwwbbbb.", ".bbbbbwwwwbbbbbbbbwwwwbbbbb.", ".bbbbbbbwwwwwwwwwwwwbbbbbbb.", ".bbbbbbbbbbbbbbbbbbbbbbbbbb.", ".bbbbbbbb.bbbbbbbb.bbbbbbbb.", ".bbbbbbbb.bbbbbbbb.bbbbbbbb.", ".bbbbbbbb.bbbbbbbb.bbbbbbbb.", ".bbbbbbbb.bbbbbbbb.bbbbbbbb.", ".BBBBBBBB.BBBBBBBB.BBBBBBBB."]
 ROBOT=["....r....","....k....",".aaaaaaa.",".awwawwa.",".awkawka.",".aaaaaaa.",".aakkkaa.","..WWWWW..","wWWyWrWWw","wWWWWWWWw","wWWWWWWWw","..kk.kk..",".WWW.WWW."]
 MUSH=["...rrrrr...",".rrwwrrrrr.","rrrwwrrwwrr","rrrrrrrwwrr","rwwrrrrrrrr","rrrrrrrrwrr",".UUUUUUUUU.","...cccccc..","...ckcckc..","...cccccc..","...cppppc..","....cccc..."]
+# ── 벽지·바닥·러그·소품 늘리기(6개씩)
+def hsh(i,j): n=(i*374761393+j*668265263)&0xffffffff; n=((n^(n>>13))*1274126177)&0xffffffff; return ((n^(n>>16))&1023)/1023
+def noise(x,y):
+    i,j=math.floor(x),math.floor(y); a,b=x-i,y-j; a,b=a*a*(3-2*a),b*b*(3-2*b)
+    return (hsh(i,j)*(1-a)+hsh(i+1,j)*a)*(1-b)+(hsh(i,j+1)*(1-a)+hsh(i+1,j+1)*a)*b
+def marble(a,cloud,vein,fine,grout,k=26,hi=None):   # 대리석: 큰 결 하나, 잔결 하나, 옅은 얼룩. 장마다 무늬가 다르다
+    def f(u,v):
+        i,j=int(u)//k,int(v)//k; x,y=u%k,v%k
+        if x<1 or y<1: return grout
+        if hi and (x<2 or y<2): return hi
+        x,y=(x,y) if (i+j)%2 else (y,x); x+=i*61+j*17; y+=j*47+i*29
+        n=noise(x/15,y/15); t=(x*.8+y*.35)/27+n*.95+noise(x/6,y/6)*.1; d=abs(t%1-.5); m=noise(x/19+7,y/19+3); e=abs(((y*.85-x*.3)/31+m*.9)%1-.5)
+        return vein if d<.026 else fine if e<.018 and m>.3 else cloud if .026<=t%1-.5<.17 or e<.05 and m>.5 else a
+    return f
+def motif(bg,arts,pal,kw,kh):                    # 작은 그림을 엇갈려 찍은 벽지. 위아래는 z 가 위라 뒤집는다
+    def f(u,v):
+        j=int(v)//kh; q=int(u)+(kw//2 if j%2 else 0); art=arts[(q//kw+j)%len(arts)]; x,y=q%kw,len(art)-1-int(v)%kh
+        c=art[y][x] if 0<=y<len(art) and x<len(art[y]) else '.'; return pal.get(c) or bg
+    return f
+def gingham(a,b,c,k=5): return lambda u,v: c if int(u)//k%2 and int(v)//k%2 else b if int(u)//k%2 or int(v)//k%2 else a
+def bands(cs,k=9): return lambda u,v: mul(cs[int(v)//k%len(cs)],1.035) if int(v)%k==k-1 else cs[int(v)//k%len(cs)]
+def wains(top,a,hi,lo,h=34):                     # 아래쪽은 나무 판, 위쪽은 벽지
+    def f(u,v):
+        if v>=h: return top(u,v)
+        if v>=h-2: return hi
+        if v>=h-3: return lo
+        x=int(u)%16; y=int(v); return lo if x==0 else hi if x==1 else lo if (x in(4,13) and 9<=y<=27) or (y==27 and 4<=x<=13) else hi if y==9 and 4<=x<=13 else a
+    return f
+SBERRY=["..g.g..",".ggggg.",".rrrrr.","rrwrrwr","rrrrrrr",".rwrrr.","..rrr..","...r..."]
+SFLOW=["..w..",".www.","wwyww",".www.","..w.."]
+PAWS=[".p...p.","pp.p.pp","...p...",".ppppp.","ppppppp","ppppppp",".pp.pp."]
+TULW=["r.r.r","rrrrr","rrrrr",".rrr.","..g..","g.g.g","gggg.","..g.."]; DAIW=[".w.w.","wwyww",".www.",".w.w.","..g..",".gg..","..g..","..g.."]
+def herring(cs,line,w=5,n=3):
+    def f(u,v):
+        i,j=int(u)//w,int(v)//w; k=(i-j)%(2*n); x,y=int(u)%w,int(v)%w; flat=k<n; i0,j0=(i-k,j) if flat else (i,j-(2*n-1-k))
+        if flat and (y==w-1 or k==n-1 and x==w-1) or not flat and (x==w-1 or k==n and y==w-1): return line
+        c=cs[int(hsh(i0,j0)*len(cs)*.999)]; return mul(c,1.05) if (y==0 if flat else x==0) else c
+    return f
+HTILE=["............",".rrr..rrr...","rrrrrrrrrr..","rwrrrrrrrr..","rrrrrrrrrr..",".rrrrrrrr...","..rrrrrr....","...rrrr.....","....rr......"]
+def hearttile(a,b,c,g,k=20):
+    def f(u,v):
+        x,y=int(u)%k,int(v)%k
+        if x==0 or y==0: return g
+        X,Y=(x-y)/9.5,(k+.5-x-y)/9.5+.12; on=(X*X+Y*Y-1)**3-X*X*Y*Y*Y<0 and (int(u)//k+int(v)//k)%2==0      # 화면에서 똑바로 선 하트
+        return c if on else b if (int(u)//k+int(v)//k)%2 else a
+    return f
+def plush(a,hi,lo,line):                         # 폭신한 카펫: 털결과 마름모 누빔
+    def f(u,v):
+        p,q=int(u)%24,int(v)%24; h=hsh(int(u),int(v)*3); return line if p==0 or q==0 else hi if p==1 or q==1 or h>.9 else lo if h<.1 else a
+    return f
+E2=lambda X,Y,x,y,a,b: ((X-x)/a)**2+((Y-y)/b)**2
+def beastrug(kind):
+    fur,rim,ear,muz=dict(bear=('#d8a26c','#b87c4c','#f4cfa4','#fff0da'),cat=('#5a5468','#3f3a4c','#f2a8b0','#fff9f0'))[kind]
+    def f(X,Y):
+        if E2(X,Y,0,-3,40,18)<1:
+            ax=abs(X)
+            if kind=='bear':
+                if E2(ax,Y,15,0,3.4,2.4)<1: return '#4a3038'
+                if E2(X,Y,0,-6,4.6,2.2)<1: return '#4a3038'
+                if E2(X,Y,0,-9,13,6.4)<1: return '#8a5a44' if ax<1 and -11<Y<-7 or 1<=ax<5 and abs(Y+11.4-(ax-1)*.3)<.6 else muz
+            else:
+                if E2(ax,Y,16,-1,4.4,3.4)<1: return '#4a3038' if ax>14.5 and ax<17.5 else '#ffd457'
+                if E2(X,Y,0,-6,2.6,1.4)<1: return '#f090a0'
+                if E2(ax,Y,6,-10,8.5,5.6)<1: return muz
+                if ax>25 and (abs(Y+5-(ax-25)*.12)<.6 or abs(Y+9+(ax-25)*.12)<.6): return '#c8c0d8'
+            if E2(ax,Y,25,-7,5,2.4)<1: return '#f4a4a4' if kind=='bear' else '#f29cb0'
+            return rim if E2(X,Y,0,-3,40,18)>.88 else fur
+        x=abs(X)
+        if kind=='bear': return None if E2(x,Y,27,12,12,8)>=1 else ear if E2(x,Y,27,12,7,4.4)<1 else rim if E2(x,Y,27,12,12,8)>.72 else fur
+        if 12<x<36 and 6<Y<22-abs(x-29)*(1.7 if x>29 else .85): return ear if 18<x<33 and Y<18-abs(x-28)*(1.8 if x>28 else .9) else fur
+        return None
+    return f
+def eggrug(X,Y):
+    r=((X/42)**2+(Y/20)**2)**.5; t=math.atan2(Y*2,X); e=1+.09*math.sin(3*t+.6)+.05*math.sin(5*t+2)
+    if r>=e: return None
+    y=E2(X,Y,3,1,18,9); return '#fff3b0' if E2(X,Y,-3,5,5,1.8)<1 else '#ffc83c' if y<.8 else '#f0a830' if y<1 else '#f0e2cc' if r>e-.07 else '#fffdf6'
+def berryrug(X,Y):
+    lf=abs(X)<20 and Y>13-abs((X+100)%10-5)*1.1 and Y<21-abs(X)*.22
+    if lf or abs(X)<2.5 and 18<Y<24: return '#7cc06c' if (int(X)+40)%5 else '#5c9e54'
+    k=17-abs(X)**2.2/420; 
+    if not(-22+abs(X)**1.75/14.5<Y<k and abs(X)<34): return None
+    q=int(Y+42)//7; x,y=(X+80+q%2*8)%16,(Y+42)%7; return '#ffe28a' if abs(x-8)<1.2 and 2<y<4.6 and abs(X)<27 else '#f0626c' if -19+abs(X)**1.75/14.5<Y<k-1.6 and abs(X)<31 else '#d2444f'
+def cloudrug(X,Y):
+    bs=((-22,-3,18,10),(-7,5,17,12),(12,3,17,12),(27,-4,15,9),(2,-7,34,9)); d=min(E2(X,Y,*b) for b in bs)
+    if d>=1: return None
+    if (E2(abs(X-1),Y,9,-2,2,1.8)<1): return '#5a6a8c'
+    if E2(abs(X-1),Y,16,-6,4,1.8)<1: return '#ffb8c4'
+    if abs(X-1)<4 and abs(Y+5.5-abs(abs(X-1)-2)*.6)<.7: return '#5a6a8c'
+    return '#c8e4f6' if d>.84 else '#ffffff'
+def daisyrug(X,Y):
+    r=((X/43)**2+(Y/21.5)**2)**.5; t=math.atan2(Y*2,X); e=.74+.26*abs(math.cos(4*t))**.6
+    if r<.3: return '#ffd457' if r<.25 and (int(X)*3+int(Y)*5)%7 else '#f0b030'
+    return None if r>=e else '#f2dcc8' if r>e-.06 or abs(math.sin(4*t))>.97 and r>.36 else '#fffaf0'
+RABBIT=["..ww...ww..","..wpw.wpw..","..wpw.wpw..","..wpw.wpw..",".wwwwwwwww.",".wwwwwwwww.",".wkwwwwwkw.","wrwwwpwwwrw",".wwwwwwwww.","..bbbbbbb..",".wbbwwwbbw.","..bwwwwwb..","..wwwwwww..",".wwww.wwww."]
+PENG=["...nnnnn...","..nnnnnnn..",".nnnnnnnnn.",".nwwnnnwwn.",".nwkwwwkwn.",".nrwoyowrn.",".nwwwowwwn.",".bbbbbbbbb.","nnwwwwwbbnn","nnwwwwwbwnn",".nwwwwwwwn.",".nnwwwwwnn.","..ooo.ooo.."]
+OCTO=["....ppppp....","..ppppppppp..",".ppqpppppppp.",".pqppppppppp.",".ppppppppppp.",".ppkpppppkpp.",".prpppkpppRp.",".pppppppppp..","..ppppppppp..",".pp.pp.pp.pp.","pp..pp.pp..pp","p..pp...pp..p"]
+SNOW=["...ddddd...","..dawaaad..",".daaawaaad.","daawaggawad","daaagggggad","dwaaggwggad","daaaaguaawd",".dwwwwwwwd.","..ddddddd..",".rrrrrrrrr.",".ryrryrryr.","rrrrrrrrrrr"]
+LUCK=[".w.......w...",".ww.....ww.ww",".wpwwwwwpw.ww",".wwwwwwwww.ww",".wkwwwwwkw.ww",".wwkwpwkww.ww",".rwwwwwwwrww.",".rrrryrrrrww.",".wwwyyywwww..",".wwYyyyYwww..",".wwYykyYwww..",".wwwYYYwwww..","wwwwwwwwwww.."]
+GHOST=["....wwwww....","..wwwwwwwww..",".wwwwwwwwwww.",".wwwwwwwwwww.",".wwkwwwwwkww.",".wwkwwwwwkww.",".wrrwkwkwrrw.","wwwwwwkwwwwww","wwwwwwwwwwwww",".wwwwwwwwwww.",".wwwwwwwwwww.",".vwwvwwwvwwv.","..vv..v..vv.."]
 # (자리, 열쇠, 이름, 값, 그림들, 그림자)
 ITEMS=[
  ('wall','cream','크림 벽지',0,walls(dots('#f3dfb4','#e4c48c',14),dots('#fbeac6','#ecd0a0',14),('#efe0c4','#fff4dc','#cfa87c'),'#cda878')),
@@ -420,12 +519,24 @@ ITEMS=[
  ('wall','brick','빨간 벽돌',90,walls(bricks('#c4705c','#dca48c'),bricks('#d88470','#ecbca4'),('#e8d4c0','#fff0dc','#a4584a'),'#a85c4c')),
  ('wall','sky','구름 하늘',100,walls(clouds('#a4d4ee','#e4f4fc'),clouds('#b8e0f6','#ffffff'),('#e6f2fa','#ffffff','#8cbcd8'),'#8cc0de')),
  ('wall','star','별밤',120,walls(stars('#454a86'),stars('#565c9e'),('#8c7cc4','#b0a0e4','#6a5aa4'),'#6c70b0')),
+ ('wall','marble','하얀 대리석 벽',130,walls(marble('#e6e2e4','#dcd8dc','#b4aeb8','#d0cad2','#d8b878',34),marble('#f8f5f4','#efebec','#c4bec8','#e0dbe0','#e6c88a',34),('#d8b06c','#f0cc88','#b08a4c'),'#c8a868')),
+ ('wall','ging','레몬 체크',70,walls(gingham('#fbf0cc','#f6e09a','#eecb6c'),gingham('#fff8e0','#fdeab0','#f7d983'),('#f4ead4','#fffaf0','#d8b45c'),'#dcbc68')),
+ ('wall','berry','딸기밭 벽지',90,walls(motif('#f6e2d8',[SBERRY,SFLOW],{'r':'#e0646c','g':'#6fa860','w':'#fffaf4','y':'#f4c04c'},16,14),motif('#fff0e8',[SBERRY,SFLOW],{'r':'#f0727a','g':'#7cb86c','w':'#ffffff','y':'#ffcf5c'},16,14),('#f4e4da','#ffffff','#e0a4a0'),'#e4b8ac')),
+ ('wall','paw','발바닥 벽지',90,walls(motif('#cfc0ea',[PAWS],{'p':'#e6dcf8'},18,13),motif('#dccff4',[PAWS],{'p':'#f4eefe'},18,13),('#e8e0f6','#fffaff','#a894d0'),'#b4a0d8')),
+ ('wall','garden','꽃밭 산장',120,walls(wains(motif('#b8cfa4',[TULW,DAIW],{'r':'#e88890','g':'#6c9460','w':'#fdf8ec','y':'#f0bc48'},14,14),'#c08e60','#d4a474','#946640'),wains(motif('#cadeb6',[TULW,DAIW],{'r':'#f49aa0','g':'#7ca86e','w':'#ffffff','y':'#ffcc58'},14,14),'#d8a674','#ecc090','#aa7a4e'),('#a87850','#c08e60','#7c5434'),'#98b084')),
+ ('wall','candy','솜사탕 무지개',110,walls(bands(['#f2bccb','#f4d0b4','#f2e6b4','#bce0c4','#b4d2ec','#cfc0e8']),bands(['#ffccd8','#ffdec4','#fdf3c4','#ccefd4','#c4e2fa','#dfd0f6']),('#f6ecf0','#ffffff','#d4b4cc'),'#d8bcd0')),
  ('floor','wood','나무 마루',0,ground(planks('#e0ab70','#ecbc82','#c48a56'))),
  ('floor','white','하얀 마루',60,ground(planks('#efe4d6','#fbf4ea','#d2c2b0'))),
  ('floor','dark','진한 마루',60,ground(planks('#93664c','#a67658','#74492f'))),
  ('floor','berry','딸기우유 타일',80,ground(check('#fff6f0','#fbd0d4'))),
  ('floor','mint','민트 타일',80,ground(check('#f8fff8','#b8e4cc'))),
  ('floor','grass','풀밭',120,ground(grass)),
+ ('floor','marble','하얀 대리석',130,ground(marble('#f6f3f2','#ebe7e9','#b8b2be','#dcd6dc','#cfc8ce',26,'#ffffff'))),
+ ('floor','rose','분홍 대리석',130,ground(marble('#fbdcdc','#f6cccf','#fffafa','#fbeae8','#e4a8ac',26,'#fff0ee'))),
+ ('floor','onyx','검은 대리석',150,ground(marble('#4a4658','#54506a','#e4bc6c','#7a7088','#2f2b3c',26,'#5e5a70'))),
+ ('floor','herring','헤링본 마루',90,ground(herring(['#dba66c','#e4b47c','#d09a60','#eabf8a'],'#b07c4a'))),
+ ('floor','heart','하트 타일',100,ground(hearttile('#fff8f0','#fde4e2','#f4909c','#f0ccc8'))),
+ ('floor','plush','폭신한 카펫',110,ground(plush('#f4d6b8','#fbe6d0','#e8c4a2','#dcb490'))),
  ('win','white','언덕 창문',0,window('L',20,20,'#fff6e4','#ecd8bc')),
  ('win','pink','분홍 커튼',50,window('L',20,20,'#ffb4c6','#f08fa8')),
  ('win','sea','바다 창문',80,window('L',20,20,'#a8dcec','#7cbcd8','sea')),
@@ -468,6 +579,12 @@ ITEMS=[
  ('rug','star','별밤 러그',60,rug(40,44,46,44,'#3a3270','#b8a8ec','#6458ac',lambda u,v:'#ffe9a0' if int(u)%12<2 and (int(v)+int(u)//12%2*6)%12<2 else None)),
  ('rug','heart','하트 러그',70,shaped(heartrug)),
  ('rug','paw','발바닥 러그',90,shaped(pawrug)),
+ ('rug','bear','곰돌이 러그',90,shaped(beastrug('bear'))),
+ ('rug','cat','고양이 러그',90,shaped(beastrug('cat'))),
+ ('rug','egg','달걀 러그',80,shaped(eggrug)),
+ ('rug','berry','딸기 러그',80,shaped(berryrug)),
+ ('rug','cloud','구름 러그',80,shaped(cloudrug)),
+ ('rug','daisy','데이지 러그',70,shaped(daisyrug)),
  ('bed','wood','나무 침대',0,bed(8,1,'#c98650','#fff0d2','#b5cf94','#7da868','#7fae62'),(8,8,38,50)),
  ('bed','berry','공주 침대',160,bed(8,1,'#fff4f4','#fff8f8','#fcc4d0','#f28fa8','#f07898'),(8,8,38,50)),
  ('bed','sky','하늘 침대',160,bed(8,1,'#e8d8c0','#f4fbff','#a8d4f0','#6fb0dc','#ffe08a'),(8,8,38,50)),
@@ -510,6 +627,12 @@ ITEMS=[
  ('toy','robot','장난감 로봇',60,sprx(ROBOT,81,31),(76,28,9,7)),
  ('toy','mush','버섯 조명',60,sprx(MUSH,81,31),(76,28,9,7)),
  ('toy','bear','곰 인형',70,spr(BEAR,80,32),(76,30,9,6)),
+ ('toy','rabbit','토끼 인형',60,lambda l:l.art(RABBIT,81,31,0,{**XT,'w':'#fffaf4','p':'#f8b0bc','k':'#4b3440','r':'#ffc4c8','b':'#8cb8e4'}),(76,28,9,7)),
+ ('toy','peng','펭귄 인형',60,lambda l:l.art(PENG,81,31,0,{**XT,'n':'#4c5a84','w':'#fffcf6','k':'#33283c','r':'#ffb4bc','o':'#f49c44','y':'#ffc85c','b':'#e8646c'}),(76,28,9,7)),
+ ('toy','octo','문어 인형',70,lambda l:l.art(OCTO,81,31,0,{**XT,'p':'#f28a94','q':'#ffc4c4','k':'#4b3040','r':'#e4646e','R':'#e4646e'}),(76,28,9,7)),
+ ('toy','snow','스노우볼',90,lambda l:l.art(SNOW,81,31,0,{**XT,'d':'#e4f2fa','a':'#a4d4f0','w':'#ffffff','g':'#5ca870','u':'#8a5a3c','r':'#c85860','y':'#ffd464'}),(76,28,9,7)),
+ ('toy','luck','복고양이',110,lambda l:l.art(LUCK,81,31,0,{**XT,'w':'#fffaf0','p':'#f8a8b0','k':'#4b3440','r':'#e4545c','y':'#ffd04c','Y':'#e0a030'}),(76,28,9,7)),
+ ('toy','ghost','꼬마 유령 조명',80,lambda l:l.art(GHOST,81,31,0,{**XT,'w':'#fffdf4','v':'#d8d4f0','k':'#4a4060','r':'#ffb8c4'}),(76,28,9,7)),
  ('toy','star','반짝 별 조명',999,sprx(STARL,81,31),(76,28,9,7)),
  ('toy','gacha','캡슐 뽑기',999,lambda l:l.art(GACHA,81,31,0,{**XT,'q':'#a83c4c'}),(76,28,9,7)),
  ('toy','cake','3단 케이크',999,sprx(CAKE3,81,31),(76,28,9,7)),
@@ -523,7 +646,7 @@ ITEMS=[
 # 판을 닦을수록 조금씩 들어오는 물건(20의 배수는 장소 완주 선물과 겹치니 피한다)
 # 별 40개 선물: 값은 쓰지 않는다
 STAR={'toy_star':0,'toy_gacha':1,'deco_neon':2,'toy_cake':3,'deco_noren':4,'deco_pixel':5,'toy_tulip':6,'toy_minwash':7,'toy_pencup':8,'toy_puppy':9,'toy_trophy':99}
-NEED={'rug_heart':17,'deco_guitar':26,'side_vend':30,'desk_kota':38,'toy_mush':41,'bed_sea':50,'side_aqua':61,'desk_piano':74,'rug_paw':86,'bed_rainbow':98,'bed_straw':8,'side_wash':14,'bed_cat':19,'desk_tea':23,'side_robe':29,'bed_bear':35,'desk_vanity':39,'bed_cloud':46,'desk_bear':57,'side_fire':69,'bed_heart':81,'pic_sea':5,'toy_cactus':7,'deco_cork':11,'pic_fish':13,'toy_heart':16,'deco_mirror':21,'deco_beads':24,'toy_bowl':27,'pic_mount':33,'deco_hang':36,'deco_lights':44,'deco_rainbow':53,'deco_wreath':64,'deco_cuckoo':75,'rug_pink':3,'toy_gift':6,'wall_mint':9,'deco_shelf':12,'win_sea':15,'floor_berry':18,'bed_berry':22,'side_tv':25,'pic_bear':28,'wall_brick':31,'win_sunset':34,'floor_mint':37,'desk_mint':42,'side_tower':45,'toy_bear':48,'wall_sky':51,'win_snow':55,'bed_sky':58,'rug_sky':63,'floor_grass':67,'desk_game':72,'win_night':77,'rug_star':83,'pic_neon':88,'wall_star':94,'bed_star':103}
+NEED={'rug_heart':17,'deco_guitar':26,'side_vend':30,'desk_kota':38,'toy_mush':41,'bed_sea':50,'side_aqua':61,'desk_piano':74,'rug_paw':86,'bed_rainbow':98,'bed_straw':8,'side_wash':14,'bed_cat':19,'desk_tea':23,'side_robe':29,'bed_bear':35,'desk_vanity':39,'bed_cloud':46,'desk_bear':57,'side_fire':69,'bed_heart':81,'pic_sea':5,'toy_cactus':7,'deco_cork':11,'pic_fish':13,'toy_heart':16,'deco_mirror':21,'deco_beads':24,'toy_bowl':27,'pic_mount':33,'deco_hang':36,'deco_lights':44,'deco_rainbow':53,'deco_wreath':64,'deco_cuckoo':75,'rug_pink':3,'toy_gift':6,'wall_mint':9,'deco_shelf':12,'win_sea':15,'floor_berry':18,'bed_berry':22,'side_tv':25,'pic_bear':28,'wall_brick':31,'win_sunset':34,'floor_mint':37,'desk_mint':42,'side_tower':45,'toy_bear':48,'wall_sky':51,'win_snow':55,'bed_sky':58,'rug_sky':63,'floor_grass':67,'desk_game':72,'win_night':77,'rug_star':83,'pic_neon':88,'wall_star':94,'bed_star':103,'rug_egg':43,'toy_peng':47,'wall_ging':52,'rug_cloud':59,'toy_octo':66,'wall_paw':73,'floor_heart':79,'toy_snow':85,'wall_candy':92,'rug_bear':97,'floor_rose':106,'toy_ghost':113,'wall_garden':126,'floor_onyx':134,'toy_luck':147}
 def build():
     done=[]; W2=512
     for at,k,name,price,fn,*sh in ITEMS:
