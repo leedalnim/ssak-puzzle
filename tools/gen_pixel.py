@@ -448,7 +448,8 @@ def cell(w, h, bg, hi, lo, name):
     save(im, name)
 cell(12,12,'#fff2d0','#fffdf0','#e0a862','c_cream.png'); cell(12,12,'#a9cc86','#cfe6ae','#6f9a5c','c_green.png'); cell(12,12,'#d8c2a0','#e6d4b8','#b89c78','c_gray.png'); cell(12,12,'#ffd873','#fff0b4','#dc9a40','c_gold.png'); cell(12,12,'#f3d9a8','#fff2d0','#c9955c','c_slot.png')
 TI = ["....x....","...xxx...","..xxxxx..",".xxxxxxx."]
-for nm, k in (('btn_time', 0), ('btn_hint', 1)): pill(34, 26); im.alpha_composite(g1[k], (2, 5)); save(im, nm+'.png')
+pill(34, 26); save(im, 'btn_item.png')                   # 아이콘과 숫자는 게임이 한 묶음으로 가운데에 놓는다
+for nm, k in (('in_time', 0), ('in_hint', 1)): save(g1[k].crop(g1[k].getbbox()), nm+'.png')
 pill(46, 26); q = ic(["...x.......","..xx.......",".xxxxxxx...","xxxxxxxxx..",".xxxxxxxxx.","..xx....xx.","...x....xx.",".......xxx.","....xxxxx..","....xxxx..."]); im.alpha_composite(q, (17, 7)); save(im, 'btn_undo.png')
 # 로고 — 갈무리14(OFL) 글자꼴을 바탕으로 2배로 키우고 획을 두껍게 해 나무 글자로 칠한다
 LOGO = [['...#.....#...', '...#.....#...', '..#.#...#.#..', '.#...#.#...#.', '#.....#.....#', '.............', '#############', '.............', '.............', '.###########.', '...........#.', '...........#.', '...........#.', '...........#.'],

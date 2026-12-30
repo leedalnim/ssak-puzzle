@@ -1,13 +1,13 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=65';
-import * as Sfx from './sfx.js?v=65';
-import { ROOM, RW, RH } from './room.js?v=65';
-import { solve } from './solve.js?v=65';
-import { WAY, glide, foamWay, catWay, catStep } from './modes.js?v=65';
-import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=65';
+import { initInput, DIRS } from './input.js?v=67';
+import * as Sfx from './sfx.js?v=67';
+import { ROOM, RW, RH } from './room.js?v=67';
+import { solve } from './solve.js?v=67';
+import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=67';
+import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=67';
 
-const V = '?v=65', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=67', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -24,7 +24,7 @@ const later = (fn, ms) => setTimeout(fn, ms);
 const cv = $('game'), ctx = cv.getContext('2d'), IMG = {}, SRC = {};
 const APP = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 let lift = 0, H = 390, OY = 0, BY = 176, stages = [], sols = {}, cur = 0, st, dur, wall, hero, trail, undo, left, timeLeft, elapsed, state = 'title';
-let items = [], heist = [], fx = [], wipes = [], guide = null, wrong = null, gloom = 0, dusk = 0, P = PLACE[0], last = 0, clock = 0, scene = 'title';
+let items = [], heist = [], fx = [], wipes = [], guide = null, plan = [], wrong = null, gloom = 0, dusk = 0, P = PLACE[0], last = 0, clock = 0, scene = 'title';
 
 // 1배가 아닌 그림(1.6배 고양이 등)도 도트 한 칸을 화면 픽셀의 정수배로 맞춘다
 const SCALE = new Set(), dotName = (k) => `--d${Math.round(k * 100)}`, dotSize = (k) => `${Math.max(1, Math.round(k * unit)) / ratio}px`; let unit = 2, ratio = 1;
@@ -68,12 +68,12 @@ const at = (x, y) => `${x},${y}`;
 // 실수: 막힘, 시간 끝, 되돌리기. 이어서 하면 따라오고, 처음부터 다시 하면 별 3개로 새로 시작한다
 // 시간은 첫 걸음부터 잰다(going). 물건을 주우면 5초를 번다 — 제한 시간도, 별을 매기는 시간도
 const GAIN = 5, gained = () => items.filter(i => i.got).length * GAIN; let going = false;
-let kit = null, paw = {}, want = null, trial = null;   // 새 방식: 고양이 자리, 발자국 방향, 미리 누른 방향, 맛보기 기록
+let kit = null, paw = {}, want = null;   // 하드모드: 고양이 자리, 발자국 방향, 미리 누른 방향
 let miss = 0, slips = {}, slip = false, shown = 3, ouch = 0;
 const oops = (k) => { miss++; slips[k] = (slips[k] || 0) + 1; };
 function load(i) {
   miss = 0; slips = {}; shown = 3; ouch = 0; slip = going = false;
-  if (st && !st.trial && state !== 'end' && scene === 'play' && undo.length) save.run = 0;   // 중간에 다시 하면 연속 기록은 처음부터
+  if (st && !st.hard && state !== 'end' && scene === 'play' && undo.length) save.run = 0;   // 중간에 다시 하면 연속 기록은 처음부터
   cur = i; st = i.mode ? i : stages[i]; P = PLACE[st.zone ?? areaOf(st.id)]; want = null; paw = {}; kit = st.cat ? { x: st.cat.x, y: st.cat.y, px: st.cat.x, py: st.cat.y, fx: 0, fy: 0, t: 1, no: 0, nap: st.cat.nap } : null; dur = st.grid.map(r => r.slice()); wall = {};
   st.obstacles.forEach(o => { dur[o.y][o.x] = 0; wall[at(o.x, o.y)] = o; });
   hero = { x: st.start.x, y: st.start.y, px: st.start.x, py: st.start.y, fx: 0, fy: 0, t: 1, dir: 'down', step: 0, bump: 0, idle: 0 };
@@ -114,7 +114,7 @@ function skate(dir) {
   remember(); const [x, y] = way[way.length - 1], ms = 70 + way.length * 62; Object.assign(hero, { fx: hero.x, fy: hero.y, x, y, t: 0, ms, dir }); hero.step ^= 1; trail.push([x, y]); Sfx.slide(way.length); let k = 0;
   way.forEach(([a, b], i) => { if (!dur[b][a]) return; const wait = ms * (i + .4) / way.length / 1000, n = k++; dur[b][a] = 0; wipes.push({ x: a, y: b, from: 1, t: -wait * 1000 / WIPE_MS }); later(() => Sfx.pop(n), wait * 1000);
     for (let j = 0; j < 5; j++) fx.push({ bub: 1 + j % 3, x: BX + a * T + 6 + Math.random() * 18, y: BY + b * T + 6 + Math.random() * 16, vx: (Math.random() - .5) * 26, vy: -14 - Math.random() * 26, t: .55 + Math.random() * .4, wait }); });
-  navigator.vibrate?.(way.map(() => 8).flatMap(v => [v, 40])); guide = null; count(); if (!left) win(); else if (!Object.values(DIRS).some(v => open(x + v.x, y + v.y))) lose(true, ms);
+  navigator.vibrate?.(way.map(() => 8).flatMap(v => [v, 40])); plan = guide && plan[0] === dir ? plan.slice(1) : []; guide = plan.length ? glide(open, hero.x, hero.y, ...WAY[plan[0]]) : null; count(); if (!left) win(); else if (!Object.values(DIRS).some(v => open(x + v.x, y + v.y))) lose(true, ms);
 }
 /** 고양이 발자국·한붓 지우개: 한 칸씩 */
 function stepNew(dir) {
@@ -140,7 +140,7 @@ function step() {
 /** 아직 끝까지 풀 수 있던 마지막 걸음 수. 풀리는 자리의 앞은 모두 풀리므로 반씩 좁혀 찾는다 */
 function fork() {
   let ok = 0, no = undo.length;
-  while (no - ok > 1) { const m = ok + no >> 1, s = undo[m]; if (st.mode === 'foam' ? foamWay(s.x, s.y, bits(s.dur)) : solve(s.dur, s.x, s.y)) ok = m; else no = m; }
+  while (no - ok > 1) { const m = ok + no >> 1, s = undo[m]; if (st.mode === 'foam' ? foamWay(s.x, s.y, bits(s.dur)) : st.mode ? rubWay(s.x, s.y, bits(s.dur)) : solve(s.dur, s.x, s.y)) ok = m; else no = m; }
   return ok;
 }
 /** 갈림길까지 걸음을 되감고, 그때 잘못 고른 칸에 ✕ 를 띄운다(다음 걸음을 떼면 사라진다) */
@@ -153,7 +153,7 @@ function rewind(k) {
 function route() {
   if (st.mode === 'foam') { const w = foamWay(hero.x, hero.y, bits()); return w && glide(open, hero.x, hero.y, ...WAY[w[0]]); }
   if (kit) { const w = catWay(free, hero.y * N + hero.x, kit.y * N + kit.x, bits(), kit.nap); let { x, y } = hero; return w && w.map(k => [x += WAY[k][0], y += WAY[k][1]]); }
-  if (st.mode) return solve(dur, hero.x, hero.y);
+  if (st.mode) { const w = rubWay(hero.x, hero.y, bits()); let { x, y } = hero; return w && w.map(k => [x += WAY[k][0], y += WAY[k][1]]); }
   const s = st.solution || sols[st.id], k = trail.length;
   if (s && trail.every((p, i) => p[0] === s[i][0] && p[1] === s[i][1])) return s.slice(k);
   // 여러 길을 찾아보고, 남은 물건을 제때 가장 많이 줍는 길을 알려준다
@@ -163,13 +163,18 @@ function route() {
 }
 function useHint() {
   if (state !== 'play' || hero.t < 1 || guide) return;
-  if (!st.trial && !save.bag.hint) return need('길 힌트가 없어요', '고양이 상점에서 살 수 있다냥.');
+  if (!save.bag.hint) return need('길 힌트가 없어요', '고양이 상점에서 살 수 있다냥.');
   const p = route();
   if (!p) return need('여기선 길이 없다냥', '몇 걸음 되돌린 다음\n다시 물어보라냥. 힌트는 안 썼다냥!', '알겠어요', 'shock');
-  if (!st.trial) { save.bag.hint--; store(); } guide = p.slice(0, 4); hero.idle = 0; Sfx.item();
+  save.bag.hint--; store(); guide = p.slice(0, 4); if (st.mode === 'foam') { plan = foamWay(hero.x, hero.y, bits()).slice(0, 3); guide = p; } hero.idle = 0; Sfx.item();
 }
 function useTime() {
   if (state !== 'play') return;
+  if (st.hard) {
+    if (timeStars() === 3) return need('아직 별 3개라냥!', '별이 줄면 그때 쓰라냥.\n시계를 30초 되돌려 준다냥.', '알겠어요');
+    if (!save.bag.time) return need('시간 아이템이 없어요', '고양이 상점에서 살 수 있다냥.');
+    save.bag.time--; store(); elapsed = Math.max(0, elapsed - 30); shown = starsFor(); ouch = 0; Sfx.coin(); return;
+  }
   if (!st.time) return need('시간 제한이 없는 판', '천천히 닦아도 된다냥.\n이건 아껴 두라냥!', '알겠어요');
   if (!save.bag.time) return need('시간 아이템이 없어요', '고양이 상점에서 살 수 있다냥.');
   save.bag.time--; store(); timeLeft += 30; Sfx.coin(); fx.push({ txt: 1, x: 40, y: 40, vx: 0, vy: -14, t: .9 });
@@ -194,9 +199,9 @@ function dropStar() {
   for (let i = s; i < shown; i++) fx.push({ star: 1, x: 14 + i * 11, y: 29, vx: 14, vy: -46, t: 1.1 }); shown = s; ouch = clock + 1.1; Sfx.drop();
 }
 /** 하던 장소의 판 목록(1~20)으로 바로 간다 */
-const listBtn = () => { if (st.trial) return btn('목록', () => { goTitle(); tryPage(); }, '', 'grid'); const a = areaOf(st.id); return btn('목록', () => { goTitle(); stagePage(a); }, '', 'grid'); };
+const listBtn = () => { if (st.hard) { const a = st.zone; return btn('목록', () => { goTitle(); stagePage(a, true); }, '', 'grid'); } const a = areaOf(st.id); return btn('목록', () => { goTitle(); stagePage(a); }, '', 'grid'); };
 function win() {
-  if (st.trial) return winTry();
+  if (st.hard) return winHard();
   state = 'end'; const first = st.id > save.cleared, s = starsFor(), old = save.stars[st.id] || 0, sec = elapsed;
   const coins = first ? coinsFor(s) : s > old ? (s - old) * STARCOIN : 2, got = items.filter(i => i.got).map(i => i.name), lost = items.filter(i => !i.got).map(i => i.name), area = areaOf(st.id);
   if (sec <= 10) save.fast = 1; if (save.last !== st.id) save.best = Math.max(save.best, ++save.run); save.last = st.id;
@@ -223,7 +228,8 @@ function win() {
     if (!slim) body.push(el('div', 'got', tile(pic('coin', 12, 11), '코인', `+${total}`, 'coin'),
       ...names.map(n => { const it = ITEMS.find(q => q.name === n); return tile(middle(it), n, full(it) ? '완성!' : `${have(it)}/${it.need}`, full(it) ? 'fin' : ''); }), ...lost.map(n => tile(thing(ITEMS.find(q => q.name === n), 1, false), n, '놓침', 'lost')), ...(cups.length ? [tile(pic('ic_cup', 16, 14, .8), `도전과제: ${cups.map(c => c.name).join(', ')}`, cups.length > 1 ? `${cups.length}개` : '달성!', 'fin')] : [])));
     const lastOne = cur === stages.length - 1, leave = !lastOne && areaOf(st.id + 1) !== area;
-    popup('반짝반짝!', body, [lastOne ? btn('상점 가기', () => { goTitle(); shop('wear'); }, 'gold', 'shop') : btn(leave ? josa(PLACE[area + 1].name, '으로', '로') : '다음 판', () => start(cur + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), listBtn(), btn('메인', goTitle, '', 'home')]);
+    const news = (f) => () => { if (!(first && st.id % 20 === 0 && hardNews(f))) f(); };   // 장소를 끝냈으면 하드모드 소식부터
+    popup('반짝반짝!', body, [lastOne ? btn('상점 가기', news(() => { goTitle(); shop('wear'); }), 'gold', 'shop') : btn(leave ? josa(PLACE[area + 1].name, '으로', '로') : '다음 판', news(() => start(cur + 1)), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), listBtn(), btn('메인', goTitle, '', 'home')]);
     const card = document.querySelector('#popup .card'); for (const q of ['.boss', '.when']) if (card.scrollHeight > card.clientHeight + 1) $('popBody').querySelector(q)?.remove();   // 받은 게 많아 작은 폰에서 넘치면 인사말부터 뺀다
     for (let i = 0; i < s; i++) later(() => { im[i].src = SRC.star; im[i].classList.add('in'); Sfx.star(i); }, 900 + i * 300);
     later(Sfx.coin, 900 + s * 300 + 120);
@@ -232,11 +238,11 @@ function win() {
 /** 완성 선물 한 줄: 그림과 개수 */
 const bonusLine = (o, ...more) => el('div', 'line bonus', ...(more.length ? [] : [el('b', '', '완성 선물')]), ...['hint', 'time', 'skip'].filter(k => o[k]).map(k => el('span', '', cut('tools', TOOL.findIndex(t => t.k === k), 14, 14, 3), `+${o[k]}`)), ...(o.coin ? [el('span', '', pic('coin', 12, 11), `+${o.coin}`)] : []), ...more);
 function lose(stuck, wait = 0) {
-  state = 'end'; hero.sad = stuck ? POSE.oops : POSE.cry; if (!st.trial) { save.run = 0; store(); } oops(stuck ? '막힘' : '시간 끝');
+  state = 'end'; hero.sad = stuck ? POSE.oops : POSE.cry; if (!st.hard) { save.run = 0; store(); } oops(stuck ? '막힘' : '시간 끝');
   later(() => {
     const k = stuck ? fork() : 0, n = undo.length - k, again = (cls) => btn(stuck ? '처음부터' : '다시 하기', () => load(cur), cls, 'redo'), row = []; Sfx.fail();
     if (k) row.push(btn('갈림길로 가기', () => rewind(k), 'gold', 'fork'), again(''));
-    else if (!stuck && !st.trial && save.bag.time) row.push(btn(`30초 더 쓰기 ×${save.bag.time}`, () => { save.bag.time--; store(); timeLeft = 30; state = 'play'; hero.idle = 0; Sfx.coin(); }, 'gold', 'time'), again(''));
+    else if (!stuck && !st.hard && save.bag.time) row.push(btn(`30초 더 쓰기 ×${save.bag.time}`, () => { save.bag.time--; store(); timeLeft = 30; state = 'play'; hero.idle = 0; Sfx.coin(); }, 'gold', 'time'), again(''));
     else row.push(again('gold'));
     if (save.bag.skip && st.id > save.cleared && cur < stages.length - 1) row.push(btn(`건너뛰기 ×${save.bag.skip}`, () => { save.bag.skip--; save.cleared = st.id; save.stars[st.id] = 0; settle(st.id, items.map(i => i.name), []); const full0 = itemGifts(), wears = gifts(), next = () => start(cur + 1); store(); if (!full0 && !wears.length) return next();
       popup('선물이 있어요!', [...wears.map(w => el('div', 'line gift', girlPic(save.hair, w.k, 0, 1, [10, 7, 32, 39], false), el('div', '', el('small', '', `${P.name} 완주 선물`), el('b', '', w.name)))), ...(full0 ? [bonusLine(full0)] : [])], [btn('고마워!', next, 'gold', 'next')]); }, '', 'skip'));
@@ -262,26 +268,26 @@ function pause() {
   if (state !== 'play') return; state = 'pause';
   popup('잠깐 쉬는 중', [soundRows()], [btn('이어하기', () => { state = 'play'; }, 'gold', 'play'), btn('처음부터', () => load(cur), '', 'redo'), listBtn(), btn('메인', goTitle, '', 'home'), btn('도움말', () => help(false), '', 'help')]);
 }
-// ═════════════════════════════ 새 방식 맛보기 ═════════════════════════════
-// 주소 끝에 ?try 가 붙었을 때만 열린다. 기록은 저장하지 않는다
-const TRY = /[?&]try\b/.test(location.search);
+// ═════════════════════════════ 하드모드 ═════════════════════════════
+// 장소의 20판을 다 깨면 열리는 추가 게임. 본판과 규칙이 다르고, 기록(save.hard)도 따로다
+let hards = {};
 const MODES = {
-  foam: { name: '거품 대청소', place: 4, tip: '거품 위에서는 쭉 미끄러져요!\n벽이나 물건, 닦은 칸에 닿으면 멈춰요.', more: '지나간 칸은 다시 못 지나가요.\n남는 거품 없이 한 번에 닦아 봐요!' },
-  cat: { name: '고양이 발자국', place: 2, tip: '내가 가면 고양이는 반대로 가요!\n고양이가 밟은 칸은 다시 더러워져요.', more: '고양이가 숫자만큼 벽에 막히면\n잠들어요. 그때 마음껏 닦아요!' },
-  rub: { name: '한붓 지우개', place: 8, tip: '낙서를 한 번에 이어서 지워요!\n지운 칸은 다시 못 지나가요.', more: '막히면 되돌아가면 돼요.\n되돌리기는 마음껏 써도 돼요!' } };
+  foam: { name: '거품 대청소', tip: '거품 위에서는 쭉 미끄러져요!\n벽이나 물건, 닦은 칸에 닿으면 멈춰요.', more: '지나간 칸은 다시 못 지나가요.\n남는 거품 없이 한 번에 닦아 봐요!' },
+  cat: { name: '고양이 발자국', tip: '내가 가면 고양이는 반대로 가요!\n고양이가 밟은 칸은 다시 더러워져요.', more: '고양이가 숫자만큼 벽에 막히면\n잠들어요. 그때 마음껏 닦아요!' },
+  rub: { name: '한붓 지우개', tip: '낙서를 한 번에 이어서 지워요!\n지운 칸은 다시 못 지나가요.', more: '막히면 되돌아가면 돼요.\n되돌리기는 마음껏 써도 돼요!' } };
 /** 칸 하나: 새 방식의 바닥과 그 위의 거품·발자국·낙서 */
-function floorNew(g, mode, x, y, dirty, gx, gy, turn) {
-  g.drawImage(IMG['tiles' + PLACE[MODES[mode].place].x], 0, 0, T, T, gx, gy, T, T);
+function floorNew(g, mode, x, y, dirty, gx, gy, turn, p = P) {
+  g.drawImage(IMG['tiles' + p.x], 0, 0, T, T, gx, gy, T, T);
   if (dirty) g.drawImage(IMG.modes, (mode === 'foam' ? (x * 2 + y) % 3 : mode === 'cat' ? 3 + turn : 7 + (x * 2 + y * 3) % 5) * T, 0, T, T, gx, gy + (mode === 'foam' && Math.floor(clock * 1.5 + x + y * 2) % 4 === 0 ? 1 : 0), T, T);
 }
 /** 설명 창의 움직이는 그림: 네 칸에서 직접 보여준다 */
-function demo(mode) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 126; c.height = 58; c.className = 'demo'; g.imageSmoothingEnabled = false; const t0 = clock, id = MODES[mode].place;
+function demo(mode, p = P) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 126; c.height = 58; c.className = 'demo'; g.imageSmoothingEnabled = false; const t0 = clock;
   const show = () => { if (!c.isConnected && clock - t0 > .5) return; const t = (clock - t0) % 3.6, ox = 5, oy = 26, ease = (v) => 1 - (1 - Math.max(0, Math.min(1, v))) ** 2; let hx = 0, kx = 3, dir = 'right', step = 0; const dirt = [0, 1, 1, 1], turn = [3, 3, 3, 3];
     if (mode === 'foam') { const e = ease((t - .7) / .55); hx = e * 3; step = e > 0 && e < 1 ? 1 : 0; for (let i = 1; i < 4; i++) if (hx > i - .4) dirt[i] = 0; }
     else if (mode === 'rub') { const k = Math.min(3, Math.max(0, (t - .5) / .6)), n = Math.floor(k); hx = n + ease((k - n) / .5); if (hx > 3) hx = 3; step = k > 0 && k < 3 && (k - n) < .5 ? 1 + n % 2 : 0; for (let i = 1; i < 4; i++) if (hx > i - .4) dirt[i] = 0; }
     else { const a = ease((t - .6) / .35), b = ease((t - 1.9) / .35); hx = a - b; kx = 3 - a + b; dir = b > 0 ? 'left' : 'right'; step = (a > 0 && a < 1) || (b > 0 && b < 1) ? 1 : 0; if (a > .5) dirt[1] = 0; dirt[2] = a > .5 ? 1 : 0; turn[2] = 3; dirt[3] = 1; turn[3] = b > .5 ? 1 : 3; }
-    g.clearRect(0, 0, 126, 58); g.fillStyle = '#3b2430'; g.fillRect(ox - 1, oy - 1, 4 * T + 2, T + 2); for (let i = 0; i < 4; i++) floorNew(g, mode, i, mode === 'rub' ? 2 : 0, dirt[i], ox + i * T, oy, turn[i]);
+    g.clearRect(0, 0, 126, 58); g.fillStyle = '#3b2430'; g.fillRect(ox - 1, oy - 1, 4 * T + 2, T + 2); for (let i = 0; i < 4; i++) floorNew(g, mode, i, mode === 'rub' ? 2 : 0, dirt[i], ox + i * T, oy, turn[i], p);
     const px = Math.round(ox + hx * T + 14), py = oy + 25, acc = mode === 'rub' ? { ...save.acc, mop: 'eraser' } : save.acc; g.save(); if (dir === 'left') { g.translate(px * 2 + 1, 0); g.scale(-1, 1); } girlDraw(g, 6 + step, px - AX, py - AY, save.hair, save.wear, acc); g.restore();
     if (mode === 'cat') catDraw(g, 'basic', Math.floor(clock * 1.6) % 2, Math.round(ox + kx * T - 1), oy - 3 - Math.round(Math.sin((kx % 1) * Math.PI) * 5)); requestAnimationFrame(show); };
   show(); return sz(c, 126, 58);
@@ -289,22 +295,39 @@ function demo(mode) {
 function howTo(mode, first) {
   const m = MODES[mode]; state = 'pause'; popup(m.name, [demo(mode), el('div', '', el('b', '', m.tip)), el('div', '', m.more)], [btn(first ? '시작하기' : '알겠어요', () => { state = 'play'; }, 'gold', first ? 'play' : 'ok')]);
 }
-let trials = {}; const tried = {}, knew = {};
-const tryStage = (mode, k) => { const s = trials[mode][k]; return Object.assign(s, { id: 9000 + k, mode, k, trial: 1, zone: MODES[mode].place, time: 0, par: s.way * (mode === 'foam' ? 3.4 : mode === 'cat' ? 2.6 : 2) + 6 }); };
-function playTry(mode, k) { town = slide = null; $('title').classList.add('hidden'); $('page').classList.add('hidden'); left = 0; load(tryStage(mode, k)); if (!knew[mode]) { knew[mode] = 1; howTo(mode, true); } }
-function winTry() {
-  state = 'end'; const s = starsFor(), { mode, k } = st, key = mode + k, last = k === trials[mode].length - 1, order = Object.keys(MODES), nextMode = order[order.indexOf(mode) + 1]; tried[key] = Math.max(tried[key] || 0, s);
+const EASY = { foam: 4, cat: 4, rub: 2.6 };   // 별 시간: 생각할 틈 40초에 걸음마다 몇 초씩
+const hardMode = (a) => hards[a][0].mode;
+function playHard(a, k) {
+  town = slide = null; $('title').classList.add('hidden'); $('page').classList.add('hidden'); left = 0; const s = hards[a][k], m = s.mode;
+  load(Object.assign(s, { id: 9000 + a * 100 + k, k, hard: 1, zone: a, time: 0, par: 40 + s.way * EASY[m] })); if (!save.knew.includes(m)) { save.knew.push(m); store(); howTo(m, true); }
+}
+function winHard() {
+  state = 'end'; const me = st, s = starsFor(), { zone: a, k } = st, key = `${a}-${k + 1}`, old = save.hard[key] || 0, last = k === HARD[a] - 1, bonus = last && !old ? HARD[a] * 20 : 0, coins = (old ? s > old ? (s - old) * STARCOIN * 2 : 2 : coinsFor(s) * 2) + bonus;
+  save.hard[key] = Math.max(old, s); save.coins += coins; store();
   later(() => {
-    if (scene !== 'play' || state !== 'end') return; Sfx.clear(); const row = el('div', 'stars'), im = [0, 1, 2].map(() => { const i = pic('star_off', 14, 13, 2); row.append(i); return i; });
-    popup('반짝반짝!', [row, el('div', 'when', `${clockText(elapsed)}  ${undo.length}번 움직임`), ...(s < 3 ? [whyStars(s)] : []), el('div', 'pair cheer', confetti(), joyGirl(), joyCat())],
-      [last ? btn(nextMode ? MODES[nextMode].name : '목록으로', () => nextMode ? playTry(nextMode, 0) : (goTitle(), tryPage()), 'gold', 'next') : btn('다음 판', () => playTry(mode, k + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), listBtn(), btn('메인', goTitle, '', 'home')]);
-    for (let i = 0; i < s; i++) later(() => { im[i].src = SRC.star; im[i].classList.add('in'); Sfx.star(i); }, 500 + i * 300);
+    if (scene !== 'play' || state !== 'end' || st !== me) return; Sfx.clear(); const row = el('div', 'stars'), im = [0, 1, 2].map(() => { const i = pic('star_off', 14, 13, 2); row.append(i); return i; });
+    popup(bonus ? '하드모드 완주!' : '반짝반짝!', [row, el('div', 'when', `${clockText(elapsed)}${s === 3 ? '  빠른 청소!' : ''}`), ...(s < 3 ? [whyStars(s)] : []), last ? petPic() : el('div', 'pair cheer', confetti(), joyGirl(), joyCat()),
+      ...(bonus ? [el('div', 'boss', el('b', '', P.who), `${josa(MODES[st.mode].name, '을', '를')} 다 깼네요!\n축하 선물로 ${bonus}코인 더 드려요.`)] : []), el('div', 'got', el('div', 'coin', el('i', '', pic('coin', 12, 11)), el('b', '', `+${coins}`)))],
+      [last ? btn('목록', () => { goTitle(); stagePage(a, true); }, 'gold', 'grid') : btn('다음 판', () => playHard(a, k + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), ...(last ? [] : [listBtn()]), btn('메인', goTitle, '', 'home')]);
+    for (let i = 0; i < s; i++) later(() => { im[i].src = SRC.star; im[i].classList.add('in'); Sfx.star(i); }, 500 + i * 300); later(Sfx.coin, 620 + s * 300);
   }, 900);
 }
-function tryPage() {
-  const b = page('새 방식 맛보기'); b.append(el('div', 'cell tryhead', '세 가지를 해보고 어떤 게\n재밌는지 알려 주세요!'));
-  for (const mode in MODES) { const m = MODES[mode], row = el('div', 'tryrow', ...trials[mode].map((_, k) => { const s = tried[mode + k], c = el('button', `cell ${s ? 'gold' : ''}`, el('b', '', String(k + 1)), el('span', 'st', ...[0, 1, 2].map(i => pic(i < (s || 0) ? 'star_s' : 'star_s_off', 7, 7)))); c.type = 'button'; c.setAttribute('aria-label', `${m.name} ${k + 1}판`); c.onclick = () => { Sfx.unlock(); Sfx.tap(); playTry(mode, k); }; return c; }));
-    b.append(el('div', 'cell trybox', el('b', '', m.name), demo(mode), row)); }
+/** 화면 가득 피어오르는 거품·발자국 */
+function rise(modes) {
+  const box = el('div', 'rise'); for (let i = 0; i < 26; i++) { const m = modes[i % modes.length], k = [1, .7, .5][i % 3], e = m === 'cat' ? cut('modes', 3, T, T, 13, k) : m === 'rub' ? cut('modes', 7 + i % 5, T, T, 13, k * .8) : el('i', `bub b${i % 3}`), t = 2.4 + Math.random() * 1.8; e.style.left = `${(i * 37 % 100) * .94}%`; e.style.animationDuration = `${t}s`; e.style.animationDelay = `${i % 26 / 13}s`; box.append(e); }
+  return box;
+}
+/** 새로 열린 하드모드를 한 번만 알려 준다. then: 닫은 다음 할 일 */
+function hardNews(then = () => {}) {
+  const fresh = Object.keys(HARD).map(Number).filter(a => hardOpen(a) && !save.hardSaw.includes(a)); if (!fresh.length) return false; save.hardSaw.push(...fresh); store(); Sfx.clear(); const one = fresh.length === 1, a = fresh[0], modes = [...new Set(fresh.map(hardMode))];
+  popup('하드모드가 열렸어요!', [...(one ? [demo(hardMode(a), PLACE[a])] : []), el('div', 'hardlist', ...fresh.map(i => el('div', '', el('b', '', PLACE[i].name), el('span', '', MODES[hardMode(i)].name), el('small', '', `${HARD[i]}판`)))), el('div', '', one ? '새로운 방식의 추가 게임이에요.\n안 해도 다음 장소로 갈 수 있어요!' : '다 깬 장소마다 새로운 방식의\n추가 게임이 생겼어요!')],
+    [btn(one ? '구경하기' : '동네로 가기', () => { goTitle(); one ? stagePage(a, true) : townPage(a); }, 'gold', one ? 'grid' : 'next'), btn('나중에', then, '', 'close')]);
+  $('popup').prepend(rise(modes)); return true;
+}
+/** 하드모드 판 목록의 아래 칸: 방식과 모은 별, 하는 방법 */
+function hardFoot(a) {
+  const m = MODES[hardMode(a)], n = hardDone(a); let stars = 0; for (let i = 1; i <= HARD[a]; i++) stars += save.hard[`${a}-${i}`] || 0;
+  return el('div', 'cell hardfoot', el('div', '', el('b', '', m.name), el('span', '', pic('star_m', 9, 7), `${stars}/${HARD[a] * 3}`, ...(n < HARD[a] ? [pic('coin', 12, 11, .8), `완주 +${HARD[a] * 20}`] : []))), btn('방법', () => popup(m.name, [demo(hardMode(a), PLACE[a]), el('div', '', el('b', '', m.tip)), el('div', '', m.more)], [btn('알겠어요', () => {}, 'gold', 'ok')]), '', 'help'));
 }
 /** 받침에 맞는 조사. josa('곰', '을', '를') → '곰을' */
 const josa = (w, a, b) => { const k = (w.charCodeAt(w.length - 1) - 44032) % 28; return w + (k ? a : b); };
@@ -367,6 +390,7 @@ const joyCat = () => joy(30, 28, (g, f) => catDraw(g, f ? 'love' : 'happy', f), 
 const catSay = (t, mood) => el('div', 'pair talk', catPic(1.6, mood), el('div', 'say', t));
 
 function popup(title, body, row) {
+  $('popup').querySelector('.rise')?.remove();
   $('popTitle').textContent = title; $('popBody').replaceChildren(...body); $('popBody').classList.toggle('hidden', !body.length);
   row.forEach(b => { const f = b.onclick; b.onclick = () => { $('popup').classList.add('hidden'); f(); }; }); row.find(b => b.classList.contains('gold'))?.classList.add('main'); $('popRow').className = row.filter(b => !b.classList.contains('main')).length === 3 ? 'three' : ''; $('popRow').replaceChildren(...row); $('popup').classList.remove('hidden');
 }
@@ -471,13 +495,15 @@ function daily() {
     el('div', 'week', ...DAILY.map((c, i) => el('div', i < n ? 'past' : i === n ? 'today' : '', el('i', '', i < n ? pic('catch', 11, 9) : pic('coin', 12, 11)), el('b', '', String(c)))))],
     [btn(`${DAILY[n]}코인 받기`, () => { if (checkIn()) { coins(); later(Sfx.coin, 60); } }, 'gold', 'coin')]);
 }
+/** 메인에 가만히 있을 때: 새로 열린 하드모드부터 알리고, 그다음 출석 */
+function greet() { if (scene !== 'title' || town || !$('popup').classList.contains('hidden') || $('title').classList.contains('hidden')) return; if (!hardNews(() => later(daily, 250))) daily(); }
 /** 다른 창에서 하던 기록이 더 새것이면 맞춘다. 판을 닦는 중이면 화면은 그대로 둔다 */
 function sync() { if (!catchUp()) return; sound(); if (scene === 'title') { $('popup').classList.add('hidden'); goTitle(); } }
 function goTitle() {
-  later(daily, 350);
-  town = slide = null;  Sfx.music('title'); if (scene === 'play' && !st.trial && state === 'pause' && undo.length) { save.run = 0; store(); } scene = state = 'title'; $('labels').classList.add('hidden'); P = PLACE[areaOf(Math.min(stages.length, save.cleared + 1))];
+  later(greet, 350);
+  town = slide = null;  Sfx.music('title'); if (scene === 'play' && !st.hard && state === 'pause' && undo.length) { save.run = 0; store(); } scene = state = 'title'; $('labels').classList.add('hidden'); P = PLACE[areaOf(Math.min(stages.length, save.cleared + 1))];
   $('page').classList.add('hidden'); $('title').classList.remove('hidden'); const h = new Date().getHours(); skin(h >= 19 || h < 6 ? mix(P.wall, (c, i) => c * [143, 143, 196][i] / 255) : P.wall); coins();
-  $('tStart').replaceChildren(mark('play'), ...(TRY ? ['새 방식 맛보기'] : !save.cleared ? ['시작하기'] : save.cleared < stages.length ? ['이어하기 ', el('small', '', placeOf(save.cleared + 1))] : ['다시 하기']));
+  $('tStart').replaceChildren(mark('play'), ...(!save.cleared ? ['시작하기'] : save.cleared < stages.length ? ['이어하기 ', el('small', '', placeOf(save.cleared + 1))] : ['다시 하기']));
   visit = {}; lit = []; for (const [id, on] of [['tShop', Object.keys(GOODS).some(newIn)], ['tRoom', RTAB.some(r => newIn('r_' + r[0]))], ['tBag', save.news.length > 0], ['tCup', save.trophies.length > (save.saw.cup ?? 0)]]) document.querySelector(`#${id} .dot`).classList.toggle('hidden', !on);
 }
 function play(i) { town = slide = null; $('title').classList.add('hidden'); $('page').classList.add('hidden'); start(i); }
@@ -511,7 +537,7 @@ function townPage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
   const b = page('우리 동네'), c = el('canvas'), m = el('div', 'town', c); $('page').classList.add('over'); c.width = W; c.height = 600 + TY; m.style.height = `calc(${600 + TY} * var(--px))`; skin('#a6cb79');
   TOWN.forEach(({ hit: [x, y, w, h], sign: [sx, sy] }, i) => {
     const q = PLACE[i], n = Math.max(0, Math.min(20, save.cleared - i * 20)), shut = save.cleared < i * 20, a = el('button', 'spot'), u = (e, k, v) => { e.style[k] = `calc(${v} * var(--px))`; };
-    const t = !q ? el('span', 'sign gray', '준비 중') : el('span', `sign ${shut ? 'gray' : n < 20 ? 'gold' : ''}`, q.name, shut ? pic('lock', 10, 10, .7) : n < 20 ? el('small', '', `${n}/20`) : pic('star_m', 9, 7));
+    const t = !q ? el('span', 'sign gray', '준비 중') : el('span', `sign ${shut ? 'gray' : n < 20 ? 'gold' : ''}`, q.name, shut ? pic('lock', 10, 10, .7) : n < 20 ? el('small', '', `${n}/20`)   : pic('star_m', 9, 7), ...(hardOpen(i) ? [hardDone(i) < HARD[i] ? el('small', 'hard', `하드 ${hardDone(i)}/${HARD[i]}`) : pic('star_m', 9, 7)] : []));
     a.type = 'button'; u(a, 'left', x); u(a, 'top', y + TY); u(a, 'width', w); u(a, 'height', h); u(t, 'left', sx - x); u(t, 'top', sy - y); a.append(t);
     a.setAttribute('aria-label', !q ? '준비 중인 장소' : `${q.name}${shut ? ', 잠김' : `, 20판 중 ${n}판`}`);
     a.onclick = () => { Sfx.unlock(); Sfx.tap(); if (q) return stagePage(i); t.textContent = '곧 열려요!'; setTimeout(() => { t.textContent = '준비 중'; }, 1600); }; m.append(a);
@@ -537,10 +563,19 @@ function drawTown() {
   g.translate(0, -TY); [[20, -4], [84, -8], [146, -5], [184, 3], [112, 8], [50, 12], [4, 14], [158, 17]].forEach(([x, y], i) => g.drawImage(IMG.town_cloud, Math.round(x - 32 + Math.sin(clock * .22 + i * 1.7) * 5), y));                      // 위쪽은 구름에 가려진 아직 모르는 곳
 }
 /** 스테이지 고르기 — 뒤에는 그 장소, 앞에는 그 장소의 바닥. 깬 판은 깨끗한 타일, 남은 판은 얼룩진 타일 */
-function stagePage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
-  const b = page('스테이지'), p = PLACE[area], shut = save.cleared < area * 20, g = el('div', 'floor'), [c0, c1, c2] = p.frame;
-  placeRow(area, `${Math.max(0, Math.min(20, save.cleared - area * 20))}/20`, (i) => save.cleared >= (i + 1) * 20, stagePage); goBack = () => townPage(area); b.className = 'stage'; $('page').classList.toggle('shut', shut); skin(shut ? mix(p.wall, (c, i) => c * .58 + [52, 36, 66][i] * .42) : p.wall);
+function stagePage(area = areaOf(Math.min(stages.length, save.cleared + 1)), hard = false) {
+  const b = page('스테이지'), p = PLACE[area], shut = save.cleared < area * 20, g = el('div', 'floor'), [c0, c1, c2] = p.frame; hard = hard && hardOpen(area);
+  placeRow(area, hard ? `하드 ${hardDone(area)}/${HARD[area]}` : `${Math.max(0, Math.min(20, save.cleared - area * 20))}/20`, (i) => save.cleared >= (i + 1) * 20, stagePage); goBack = () => townPage(area); b.className = 'stage'; $('page').classList.toggle('shut', shut); skin(shut ? mix(p.wall, (c, i) => c * .58 + [52, 36, 66][i] * .42) : p.wall);
   g.style.setProperty('--f', c0); g.style.setProperty('--fh', c1); g.style.setProperty('--fl', c2);
+  // 보통 | 하드. 아직이면 자물쇠를 보여 주고, 누르면 여는 법을 알려 준다
+  const lid = el('div', 'view'), pick = (name, on, fn, ...x) => { const t = el('button', `tab ${on ? 'gold' : 'slot'}`, name, ...x); t.type = 'button'; t.onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; return t; };
+  if (HARD[area] && !shut) lid.append(el('div', 'level', pick('보통', !hard, () => stagePage(area)), pick('하드', hard, () => hardOpen(area) ? stagePage(area, true) : popup('하드모드', [demo(hardMode(area), p), el('div', '', `${p.name} 20판을 모두 깨면\n${MODES[hardMode(area)].name} ${HARD[area]}판이 열려요!`)], [btn('좋아요', () => {}, 'gold', 'ok')]), ...(hardOpen(area) ? [] : [pic('lock', 10, 10, .8)]))));
+  if (hard) {
+    const n = hardDone(area), m = hardMode(area), pics = { foam: [0, 1, 2], cat: [3, 4, 5, 6], rub: [7, 8, 9, 10, 11] }[m];
+    hards[area].forEach((_, k) => { const done = k < n, now = k === n, t = el('button', `lvl ${done ? 'done' : now ? 'now' : 'yet'}`, cut('tiles' + p.x, 0, T, T, 7), ...(done ? [] : [cut('modes', pics[(k * 7 + (k / 5 | 0)) % pics.length], T, T, 13)]), el('b', '', String(k + 1))), row = el('span', 'st');
+      if (done) for (let q = 0; q < 3; q++) row.append(pic(q < save.hard[`${area}-${k + 1}`] ? 'star_m' : 'star_m_off', 9, 7)); else if (!now) row.append(pic('lock', 10, 10, .8)); t.type = 'button'; t.append(row); t.disabled = !done && !now; t.setAttribute('aria-label', `${p.name} 하드 ${k + 1}판${done ? '' : now ? '' : ', 잠김'}`); t.onclick = () => { Sfx.unlock(); Sfx.tap(); playHard(area, k); }; g.append(t); });
+    b.append(lid, g, hardFoot(area)); return scenery(p);
+  }
   stages.slice(area * 20, area * 20 + 20).forEach((s, k) => {
     const done = s.id <= save.cleared, now = s.id === save.cleared + 1, c = cut('tiles' + p.x, done ? 0 : now ? 2 : 1 + (k * 7 + area) % 2, T, T, 7), t = el('button', `lvl ${done ? 'done' : now ? 'now' : 'yet'}`, el('b', '', String(k + 1))), row = el('span', 'st');
     if (done) for (let q = 0; q < 3; q++) row.append(pic(q < (save.stars[s.id] || 0) ? 'star_m' : 'star_m_off', 9, 7)); else if (!now) row.append(pic('lock', 10, 10, .8));
@@ -551,7 +586,7 @@ function stagePage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
   const have = starsIn(area), room = ROOM.find(o => o.star === area), star = WEAR.find(o => o.star === area), hat = ACC.find(o => o.star === area);
   const prize = (o, art, big, k, need, how, extra = '') => { const got = save.own.includes(o.k), t = el('button', `cell prize3 ${got ? 'gold' : ''}`, art, got ? el('span', '', '받았어요') : el('span', '', ...(o.star >= 0 ? [pic('star_m', 9, 7)] : ['판 ']), `${k}/${need}`)); t.type = 'button'; t.setAttribute('aria-label', `${o.name}, ${how}`); t.onclick = () => { Sfx.unlock(); Sfx.tap(); popup(o.name, [el('div', 'pair show', ...big), el('div', '', got ? `${extra}선물로 받았어요!` : `${how}\n${extra}선물로 드려요!  ${k}/${need}`)], [btn('좋아요', () => {}, 'gold', 'ok')]); }; return t; };
   const doll = (k, z) => level(girlPic(save.hair, k, 0, z, [10, 0, 32, 46], false), z, true);
-  b.append(el('div', 'view'), g, shut ? el('div', 'cell soon gray', girlPic(save.hair, w.k, 0, 1, [11, 9, 30, 25], false), el('span', '', `${josa(PLACE[area - 1].name, '을', '를')} 모두 깨면 열려요`)) : el('div', 'prizes',
+  b.append(lid, g, shut ? el('div', 'cell soon gray', girlPic(save.hair, w.k, 0, 1, [11, 9, 30, 25], false), el('span', '', `${josa(PLACE[area - 1].name, '을', '를')} 모두 깨면 열려요`)) : el('div', 'prizes',
     prize(w, doll(w.k, .8), [doll(w.k, 1.6)], n, 20, `${p.name} 20판을 모두 깨면`), prize(room, roomPic(room, .8), [roomPic(room, 1.8)], Math.min(40, have), 40, `${p.name}에서 별 40개를 모으면`), prize(star, doll(star.k, .8), [doll(star.k, 1.6), catPic(1.5, 'happy', { catfur: save.acc.catfur, cathat: hat.k })], have, 60, `${p.name}에서 별 60개를 다 모으면`, '고양이 모자까지 ')));
   scenery(p);
 }
@@ -702,7 +737,7 @@ function cupPage() {
 }
 
 // ═════════════════════════════ 그리기 ═════════════════════════════
-const BTN = [{ k: 'btn_hint', t: '힌트', x: 9, w: 34, f: useHint, n: () => save.bag.hint }, { k: 'btn_undo', t: '한 칸 뒤로', x: 48, w: 46, f: back }, { k: 'btn_redo', t: '처음부터', x: 99, w: 28, f: () => { Sfx.tap(); load(cur); } }, { k: 'btn_time', t: '시간', x: 132, w: 34, f: useTime, n: () => save.bag.time }];
+const BTN = [{ k: 'in_hint', t: '힌트', x: 9, w: 34, f: useHint, n: () => save.bag.hint }, { k: 'btn_undo', t: '한 칸 뒤로', x: 48, w: 46, f: back }, { k: 'btn_redo', t: '처음부터', x: 99, w: 28, f: () => { Sfx.tap(); load(cur); } }, { k: 'in_time', t: '시간', x: 132, w: 34, f: useTime, n: () => save.bag.time }];
 const btnY = () => H - 42 - lift;
 /** 아래 단추의 이름표 */
 function labels() { $('labels').replaceChildren(...BTN.map(b => { const e = el('span', '', b.t); e.style.left = `calc(${b.x + b.w / 2} * var(--px))`; return e; })); $('labels').style.top = `calc(${btnY() + 27} * var(--px))`; }
@@ -787,7 +822,7 @@ function drawPlay() {
   items.forEach((i, n) => { const x = Math.round(86 + (n - (items.length - 1) / 2) * 18 - 9); ctx.drawImage(IMG.slot, x, hy); ctx.drawImage(i.got ? IMG.items : IMG.items_off, i.i * 16, 0, 16, 16, x + 1, hy + 1, 16, 16); if (i.gone) ctx.drawImage(IMG.catch, x + 7, hy + 9); });
   if (!st.time || timeLeft > 15 || clock % .6 < .4) num(clockText(st.time ? Math.ceil(timeLeft) : elapsed), 35, hy + 4);
   fx.forEach(p => p.tag && label(p.tag, Math.round(p.x), Math.round(p.y), '#7cb85c', '#fffaf0'));   // 주운 자리와 시계 위에 +5
-  for (const b of BTN) { ctx.globalAlpha = b.k === 'btn_undo' && !undo.length || b.n && !b.n() ? .6 : 1; ctx.drawImage(IMG[b.k], b.x, btnY()); if (b.n) num(String(Math.min(99, b.n())), b.x + 24, btnY() + 7); } ctx.globalAlpha = 1;
+  for (const b of BTN) { ctx.globalAlpha = b.k === 'btn_undo' && !undo.length || b.n && !b.n() ? .6 : 1; ctx.drawImage(IMG[b.n ? 'btn_item' : b.k], b.x, btnY()); if (b.n) { const i = IMG[b.k], s = String(Math.min(99, b.n())), w = s.length * 7 - 1, x = b.x + Math.round((b.w - i.width - 3 - w) / 2); ctx.drawImage(i, x, btnY() + 12 - (i.height >> 1)); num(s, x + i.width + 3 + w / 2, btnY() + 7); } } ctx.globalAlpha = 1;
 }
 function loop(now) {
   const raw = Math.min(.5, (now - last) / 1000 || 0), dt = Math.min(.05, raw); last = now; clock += dt; ctx.imageSmoothingEnabled = false;
@@ -821,16 +856,16 @@ async function grab(k, n = 0) {
   } catch (e) { if (n > 1) throw e; await new Promise(ok => later(ok, 400)); return grab(k, n + 1); }
 }
 async function boot() {
-  $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!town && !$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); else { sync(); later(daily, 350); } }); addEventListener('storage', sync); addEventListener('pageshow', (e) => { if (e.persisted) sync(); });
-  const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'ic_shop', 'ic_room', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'room', 'modes', 'acc_eraser', 'cat', 'digits', 'catch', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.filter(a => a.price !== 0).map(a => `acc_${a.k}`), 'accb_wings'];
+  $('bar').classList.toggle('hidden', !APP); fit(); labels(); addEventListener('resize', () => { fit(); labels(); if (document.querySelector('.floor')) scenery(view); else if (!town && !$('page').classList.contains('hidden')) backdrop(PLACE[0]); }); document.addEventListener('visibilitychange', () => { Sfx.sleep(document.hidden); if (document.hidden) pause(); else { sync(); later(greet, 350); } }); addEventListener('storage', sync); addEventListener('pageshow', (e) => { if (e.persisted) sync(); });
+  const names = ['town', 'town_lock', 'town_cloud', 'ic_back', 'star', 'star_off', 'star_s', 'star_s_off', 'star_m', 'star_m_off', 'lock', 'coin', 'ic_cup', 'ic_shop', 'ic_room', 'wizard', 'tools', ...PLACE.flatMap(p => ['bg', 'bg_title', 'rug', 'tiles', 'obs'].map(n => n + p.x)), 'items', 'items_off', 'room', 'modes', 'acc_eraser', 'cat', 'digits', 'catch', 'ui', 'slot', 'hud_time', 'hud_tiles', 'btn_pause', 'btn_item', ...BTN.map(b => b.k), ...HAIR.flatMap(h => [`hair_${h.k}`, `hairb_${h.k}`]), ...WEAR.map(w => `wear_${w.k}`), ...WEAR.filter(w => w.set).map(w => `suit_${w.k}`), ...ACC.filter(a => a.price !== 0).map(a => `acc_${a.k}`), 'accb_wings'];
   const json = (u) => fetch(u).then(r => r.json());
   const [, , s, q, n, more, goods] = await Promise.all([Promise.all(['12px Galmuri11', '700 10px Galmuri9H'].map(f => document.fonts?.load(f))), Promise.all([...new Set(names)].map(grab)), json('room/stages.json'), json('room/solutions.json'), json('room/items.json'), json(`stages.json${V}`), json(`goods.json${V}`)]);
   stages = [...s, ...more]; sols = q; stages.forEach(s => { const [spots, way] = goods[s.id]; let { x, y } = s.start; s.spots = spots; s.solution = [[x, y], ...[...way].map(c => [x += (c === 'R') - (c === 'L'), y += (c === 'D') - (c === 'U')])]; }); ITEMS.forEach(i => { i.need = n[i.name] || i.need; }); backup(); if (gifts().length + starGifts().length) store();
-  if (TRY) trials = await json(`modes.json${V}`);
+  hards = await json(`modes.json${V}`);
   dragList(); initInput(cv, { onMove: (d) => { Sfx.unlock(); if (scene === 'play') move(d); }, onTap: tap });
   const on = (id, fn) => { $(id).onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; };
-  on('tStart', () => TRY ? tryPage() : (save.cleared < stages.length ? play(save.cleared) : townPage())); $('tStages').prepend(mark('grid', .7)); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tRoom', () => roomPage()); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); $('tPin').append(mark('pin')); $('tPin').classList.toggle('hidden', APP); on('tPin', () => pin()); $('tSave').append(mark('save')); on('tSave', () => saveBox()); addEventListener('appinstalled', () => { $('tPin').classList.add('hidden'); popup('추가했어요!', [catSay('이제 홈 화면에서\n바로 만나자냥!', 'love')], [btn('좋아요', () => {}, 'gold', 'ok')]); }); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
-  sound(); goTitle(); const more2 = backPay(), owed = itemGifts(), thanks = () => { if (more2) popup('코인을 더 드려요!', [catSay('이제 코인을 두 배로 준다냥!\n전에 깬 판 몫도 받아라냥.', 'love'), el('div', 'line bonus', el('span', '', pic('coin', 12, 11), `+${more2}`))], [btn('고마워!', () => later(daily, 250), 'gold', 'ok')]); else later(daily, 250); }; store(); coins(); if (more2 && !owed) thanks(); if (owed) { store(); coins(); popup('선물이 밀렸어요!', [catSay('그동안 물건을 완성한\n선물이다냥!', 'love'), bonusLine(owed)], [btn('고마워!', () => later(thanks, 250), 'gold', 'ok')]); } requestAnimationFrame(loop); keepOnDevice(); if (!carried()) moved(); if (TRY && $('popup').classList.contains('hidden')) tryPage();
-  window.__pixel = { layers: () => layers(save.hair, save.wear, save.acc), repack: () => unpack(pack()), mood: () => mood(state === 'end' && !left), idle: (t) => { hero.idle = t; }, move: (d) => { hero.t = 1; move(d); }, late: (n) => { elapsed = n; }, info: () => ({ state, left, miss, timeLeft, elapsed, limit: st?.time, stars: shown, offline, id: st?.id, got: items.map(i => i.got), gone: items.map(i => i.gone), items: items.map(i => [i.x, i.y, i.n]), save }), route: () => route(), back, load, fork, solve, kit: () => kit && [kit.x, kit.y, kit.nap], playTry, demoWay: () => { const f = bits(); return st.mode === 'foam' ? foamWay(hero.x, hero.y, f) : catWay(free, hero.y * N + hero.x, kit.y * N + kit.x, f, kit.nap); }, trail: () => ({ undo, trail, wrong, dur, hero: [hero.x, hero.y] }), path: () => st.solution || sols[st.id], pack, stages };   // 자동 시험용
+  on('tStart', () => (save.cleared < stages.length ? play(save.cleared) : townPage())); $('tStages').prepend(mark('grid', .7)); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tRoom', () => roomPage()); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); $('tPin').append(mark('pin')); $('tPin').classList.toggle('hidden', APP); on('tPin', () => pin()); $('tSave').append(mark('save')); on('tSave', () => saveBox()); addEventListener('appinstalled', () => { $('tPin').classList.add('hidden'); popup('추가했어요!', [catSay('이제 홈 화면에서\n바로 만나자냥!', 'love')], [btn('좋아요', () => {}, 'gold', 'ok')]); }); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
+  sound(); goTitle(); const more2 = backPay(), owed = itemGifts(), thanks = () => { if (more2) popup('코인을 더 드려요!', [catSay('이제 코인을 두 배로 준다냥!\n전에 깬 판 몫도 받아라냥.', 'love'), el('div', 'line bonus', el('span', '', pic('coin', 12, 11), `+${more2}`))], [btn('고마워!', () => later(greet, 250), 'gold', 'ok')]); else later(greet, 250); }; store(); coins(); if (more2 && !owed) thanks(); if (owed) { store(); coins(); popup('선물이 밀렸어요!', [catSay('그동안 물건을 완성한\n선물이다냥!', 'love'), bonusLine(owed)], [btn('고마워!', () => later(thanks, 250), 'gold', 'ok')]); } requestAnimationFrame(loop); keepOnDevice(); if (!carried()) moved();
+  window.__pixel = { layers: () => layers(save.hair, save.wear, save.acc), repack: () => unpack(pack()), mood: () => mood(state === 'end' && !left), idle: (t) => { hero.idle = t; }, move: (d) => { hero.t = 1; move(d); }, late: (n) => { elapsed = n; }, info: () => ({ state, left, miss, timeLeft, elapsed, limit: st?.time, stars: shown, offline, id: st?.id, got: items.map(i => i.got), gone: items.map(i => i.gone), items: items.map(i => [i.x, i.y, i.n]), save }), route: () => route(), back, load, fork, solve, kit: () => kit && [kit.x, kit.y, kit.nap], playHard, demoWay: () => { const f = bits(); return st.mode === 'foam' ? foamWay(hero.x, hero.y, f) : st.mode === 'rub' ? rubWay(hero.x, hero.y, f) : catWay(free, hero.y * N + hero.x, kit.y * N + kit.x, f, kit.nap); }, trail: () => ({ undo, trail, wrong, dur, hero: [hero.x, hero.y] }), path: () => st.solution || sols[st.id], pack, stages };   // 자동 시험용
 }
 boot().catch(e => { console.error(e); popup('불러오지 못했어요', [], [btn('새로고침', () => location.reload(), 'gold')]); });

@@ -1,7 +1,9 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=65';
-const KEY = 'ssak_pixel_v1';
-const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], day: '', days: 0, twice: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0 };
+import { ROOM } from './room.js?v=67';
+export const TEST = /[?&]try\b/.test(globalThis.location?.search || '');   // ?try: 다 깬 기록으로 시작하는 시험용. 진짜 기록은 건드리지 않는다
+const KEY = TEST ? 'ssak_pixel_try' : 'ssak_pixel_v1';
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], day: '', days: 0, twice: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0, hard: {}, hardSaw: [], knew: [] };
+if (TEST) Object.assign(FRESH, { cleared: 200, coins: 500, twice: 1, tip: 1, stars: Object.fromEntries([...Array(200)].map((_, i) => [i + 1, 3])) });
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
 /** 이름이 바뀐 물건: 포니테일은 빡빡이가 되었다 */
 const renew = (o) => { if (o) { if (o.hair === 'pony') o.hair = 'bald'; if (Array.isArray(o.own)) o.own = o.own.map(k => (k === 'pony' ? 'bald' : k)); } return o; };
@@ -34,6 +36,7 @@ export function unpack(text) {
     r.shine = r.own.filter(k => Array.isArray(o.shine) && o.shine.includes(k)); r.news = [...new Set((Array.isArray(o.news) ? o.news : []).filter(k => ITEMS.some(i => i.name === k)))];
     r.paid = [...new Set((Array.isArray(o.paid) ? o.paid : []).filter(k => ITEMS.some(i => i.name === k) || PLACE.some(p => p.name === k)))]; r.tip = o.tip ? 1 : 0; r.day = /^\d{4}-\d\d-\d\d$/.test(o.day) ? o.day : ''; r.days = int(o.days); r.twice = o.twice ? 1 : 0; for (const [k, v] of Object.entries(o.miss || {})) if (stage(k) && +k <= r.cleared && Array.isArray(v)) { const a = [...new Set(v)].filter(n => ITEMS.some(i => i.name === n)).slice(0, 3); if (a.length) r.miss[k] = a; }
     if (r.own.includes(o.hair) && HAIR.some(q => q.k === o.hair)) r.hair = o.hair; for (const k of ['wear', 'plain']) if (r.own.includes(o[k]) && WEAR.some(q => q.k === o[k])) r[k] = o[k];
+    r.hard = nums(o.hard, k => { const [a, n] = k.split('-').map(Number); return HARD[a] && n >= 1 && n <= HARD[a] && r.cleared >= a * 20 + 20; }, 3); r.hardSaw = Object.keys(HARD).map(Number).filter(a => Array.isArray(o.hardSaw) && o.hardSaw.includes(a)); r.knew = ['foam', 'cat', 'rub'].filter(k => Array.isArray(o.knew) && o.knew.includes(k));
     for (const a of ACC) if (r.own.includes(a.k) && o.acc?.[a.at] === a.k) r.acc[a.at] = a.k;
     for (const a of ROOM) if (r.own.includes(a.k) && o.room?.[a.at] === a.k) r.room[a.at] = a.k;
     r.mute = !!o.mute; r.music = o.music !== false; for (const k of ['mvol', 'svol']) r[k] = [1, 2, 3, 4, 5].includes(o[k]) ? o[k] : 3; return r;
@@ -41,6 +44,9 @@ export function unpack(text) {
 }
 export const restore = (r) => { backup(); Object.assign(save, r); store(); };
 
+/** 하드모드: 장소 번호 → 판 수. 그 장소의 20판을 다 깨면 열린다. 별은 save.hard['장소-판'] 에 따로 적어 별 선물과 섞이지 않는다 */
+export const HARD = { 2: 20, 4: 20, 6: 10, 7: 10, 8: 10, 9: 10 };
+export const hardOpen = (a) => !!HARD[a] && save.cleared >= a * 20 + 20, hardDone = (a) => { let n = 0; while (n < HARD[a] && save.hard[`${a}-${n + 1}`]) n++; return n; };
 // 장소: 20판씩. x 는 그림 파일 이름 뒤에 붙는 말, gift 는 끝까지 닦으면 받는 옷
 export const PLACE = [
   { name: '자취방', x: '', wall: '#f6e2ba', frame: ['#c98650', '#eab277', '#8a5630'], song: 'room', gift: 'bear' },

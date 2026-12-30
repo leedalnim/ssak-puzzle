@@ -1,5 +1,5 @@
 // 새 방식 세 가지의 길 찾기: 거품(foam), 고양이 발자국(cat), 한붓 지우개(rub).
-// 게임(힌트)과 tools/gen_modes.mjs 가 함께 쓴다. 한붓 지우개는 원래 규칙(solve.js)과 같다
+// 게임(힌트)과 tools/gen_modes.mjs 가 함께 쓴다
 const N = 5; export const WAY = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
 /** 거품: (x, y) 에서 한쪽으로 밀었을 때 지나는 칸들. free(x, y) 는 거품이 남은 칸인가 */
 export function glide(free, x, y, dx, dy) { const a = []; while (free(x + dx, y + dy)) { x += dx; y += dy; a.push([x, y]); } return a; }
@@ -25,4 +25,10 @@ export function catWay(free, h, c, left, nap, w = 2, most = 400000) {
     for (const k in WAY) { const r = catStep(free, s.h, s.c, WAY[k], s.z); if (!r) continue; let l = s.l & ~(1 << r[0]); if (r[1] !== s.c) l |= 1 << r[1]; const n = { h: r[0], c: r[1], z: r[2], l, g: s.g + 1, from: s, k }, q = id(n); if (seen.has(q)) continue; seen.add(q); if (put(n)) return back(n); }
   }
   return null;
+}
+/** 한붓 지우개: 남은 칸을 한 번씩만 밟는 길. solve.js 는 가끔 놓치므로 빠짐없이 살핀다. 방향 이름의 배열, 없으면 null */
+export function rubWay(x, y, left, bad = new Set()) {
+  if (!left) return []; const id = (y * N + x) * 33554432 + left; if (bad.has(id)) return null;
+  for (const k in WAY) { const a = x + WAY[k][0], b = y + WAY[k][1]; if (a < 0 || b < 0 || a >= N || b >= N || !(left >> b * N + a & 1)) continue; const w = rubWay(a, b, left & ~(1 << b * N + a), bad); if (w) return [k, ...w]; }
+  bad.add(id); return null;
 }
