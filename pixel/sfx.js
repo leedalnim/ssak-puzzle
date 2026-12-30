@@ -66,6 +66,8 @@ export const pop = (i) => { note(76 + [0, 3, 5, 7, 10, 12][i % 6], 0, .07, { tri
 export const slide = (n) => swish(.12 + n * .07, .5, 380, 1500);
 /** 지우개로 쓱싹 */
 export const rub = (i) => { swish(.10, .55, 700, 1300); setTimeout(() => swish(.10, .5, 1200, 650), 80); note(TUNE[i % TUNE.length] - 12, .03, .14, { tri: 1, vol: .13 }); };
+/** 고양이가 잠든다 */
+export const doze = () => { note(79, 0, .16, { tri: 1, vol: .16, to: 74 }); note(74, .18, .18, { tri: 1, vol: .14, to: 69 }); note(67, .38, .34, { tri: 1, vol: .13, to: 62 }); };
 export const paw = () => note(88, .05, .05, { tri: 1, vol: .10, to: 84 });
 export const undo = () => seq([76, 72, 69], .045, { duty: .5, vol: .09 });
 /** 별이 하나 떨어질 때 */

@@ -1,13 +1,13 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=63';
-import * as Sfx from './sfx.js?v=63';
-import { ROOM, RW, RH } from './room.js?v=63';
-import { solve } from './solve.js?v=63';
-import { WAY, glide, foamWay, catWay, catStep } from './modes.js?v=63';
-import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=63';
+import { initInput, DIRS } from './input.js?v=65';
+import * as Sfx from './sfx.js?v=65';
+import { ROOM, RW, RH } from './room.js?v=65';
+import { solve } from './solve.js?v=65';
+import { WAY, glide, foamWay, catWay, catStep } from './modes.js?v=65';
+import { ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=65';
 
-const V = '?v=63', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=65', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -74,7 +74,7 @@ const oops = (k) => { miss++; slips[k] = (slips[k] || 0) + 1; };
 function load(i) {
   miss = 0; slips = {}; shown = 3; ouch = 0; slip = going = false;
   if (st && !st.trial && state !== 'end' && scene === 'play' && undo.length) save.run = 0;   // 중간에 다시 하면 연속 기록은 처음부터
-  cur = i; st = i.mode ? i : stages[i]; P = PLACE[st.zone ?? areaOf(st.id)]; want = null; paw = {}; kit = st.cat ? { x: st.cat.x, y: st.cat.y, px: st.cat.x, py: st.cat.y, fx: 0, fy: 0, t: 1, no: 0 } : null; dur = st.grid.map(r => r.slice()); wall = {};
+  cur = i; st = i.mode ? i : stages[i]; P = PLACE[st.zone ?? areaOf(st.id)]; want = null; paw = {}; kit = st.cat ? { x: st.cat.x, y: st.cat.y, px: st.cat.x, py: st.cat.y, fx: 0, fy: 0, t: 1, no: 0, nap: st.cat.nap } : null; dur = st.grid.map(r => r.slice()); wall = {};
   st.obstacles.forEach(o => { dur[o.y][o.x] = 0; wall[at(o.x, o.y)] = o; });
   hero = { x: st.start.x, y: st.start.y, px: st.start.x, py: st.start.y, fx: 0, fy: 0, t: 1, dir: 'down', step: 0, bump: 0, idle: 0 };
   undo = []; heist = []; trail = [[hero.x, hero.y]]; fx = []; wipes = []; guide = wrong = null; timeLeft = st.time; elapsed = 0;
@@ -84,9 +84,9 @@ function load(i) {
   // 깬 판에는 지난번에 고양이가 물어간 것만 다시 놓인다. n 걸음 안에 줍지 못하면 고양이가 물어간다
   const back = st.mode ? [] : st.id > save.cleared ? nextPieces(n, area) : ITEMS.filter(it => !full(it) && save.miss[st.id]?.includes(it.name));
   items = back.map((it, k) => ({ x: st.spots[k][0], y: st.spots[k][1], n: st.spots[k][2] || 0, i: it.i, name: it.name, got: false, gone: false, pop: 0 }));
-  dur[hero.y][hero.x]--; scene = 'play'; state = 'play'; $('labels').classList.remove('hidden'); Sfx.music(P.song); skin(P.wall); count(); gloom = dusk = left; }
+  dur[hero.y][hero.x] = Math.max(0, dur[hero.y][hero.x] - 1); scene = 'play'; state = 'play'; $('labels').classList.remove('hidden'); Sfx.music(P.song); skin(P.wall); count(); gloom = dusk = left; }
 const count = () => { left = dur.flat().filter((v, i) => v > 0 && !(kit && i === kit.y * N + kit.x)).length; };
-const free = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !wall[at(x, y)], bits = () => dur.flat().reduce((m, v, i) => v > 0 ? m | 1 << i : m, 0);
+const free = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !wall[at(x, y)], bits = (d = dur) => d.flat().reduce((m, v, i) => v > 0 ? m | 1 << i : m, 0);
 const open = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !wall[at(x, y)] && dur[y][x] > 0;
 
 function move(dir) {
@@ -106,15 +106,15 @@ function move(dir) {
   count();
   if (!left) win(); else if (!Object.values(DIRS).some(v => open(x + v.x, y + v.y))) lose(true);
 }
-const remember = () => { going = true; wrong = null; undo.push({ dur: dur.map(r => r.slice()), x: hero.x, y: hero.y, dir: hero.dir, got: [], kit: kit && [kit.x, kit.y], paw: { ...paw } }); }, bumpTo = (dir) => { hero.bump = 1; hero.bdir = DIRS[dir]; Sfx.bump(); };
+const remember = () => { going = true; wrong = null; undo.push({ dur: dur.map(r => r.slice()), x: hero.x, y: hero.y, dir: hero.dir, got: [], kit: kit && [kit.x, kit.y, kit.nap], paw: { ...paw } }); }, bumpTo = (dir) => { hero.bump = 1; hero.bdir = DIRS[dir]; Sfx.bump(); };
 const bits4 = (x, y, colors, n = 6, wait = 0) => { for (let i = 0; i < n; i++) fx.push({ x: BX + x * T + 14, y: BY + y * T + 16, vx: (Math.random() - .5) * 64, vy: -Math.random() * 44, t: .5, wait, c: colors[i % colors.length] }); };
-/** 거품: 벽이나 물건에 닿을 때까지 쭉 미끄러진다. 지나는 차례대로 거품이 터진다 */
+/** 거품: 벽이나 물건, 이미 닦은 칸에 닿을 때까지 쭉 미끄러진다. 지나는 차례대로 거품이 터진다 */
 function skate(dir) {
-  const d = DIRS[dir], way = glide(free, hero.x, hero.y, d.x, d.y); if (!way.length) return bumpTo(dir);
+  const d = DIRS[dir], way = glide(open, hero.x, hero.y, d.x, d.y); if (!way.length) return bumpTo(dir);
   remember(); const [x, y] = way[way.length - 1], ms = 70 + way.length * 62; Object.assign(hero, { fx: hero.x, fy: hero.y, x, y, t: 0, ms, dir }); hero.step ^= 1; trail.push([x, y]); Sfx.slide(way.length); let k = 0;
   way.forEach(([a, b], i) => { if (!dur[b][a]) return; const wait = ms * (i + .4) / way.length / 1000, n = k++; dur[b][a] = 0; wipes.push({ x: a, y: b, from: 1, t: -wait * 1000 / WIPE_MS }); later(() => Sfx.pop(n), wait * 1000);
     for (let j = 0; j < 5; j++) fx.push({ bub: 1 + j % 3, x: BX + a * T + 6 + Math.random() * 18, y: BY + b * T + 6 + Math.random() * 16, vx: (Math.random() - .5) * 26, vy: -14 - Math.random() * 26, t: .55 + Math.random() * .4, wait }); });
-  navigator.vibrate?.(way.map(() => 8).flatMap(v => [v, 40])); guide = null; count(); if (!left) win();
+  navigator.vibrate?.(way.map(() => 8).flatMap(v => [v, 40])); guide = null; count(); if (!left) win(); else if (!Object.values(DIRS).some(v => open(x + v.x, y + v.y))) lose(true, ms);
 }
 /** 고양이 발자국·한붓 지우개: 한 칸씩 */
 function stepNew(dir) {
@@ -123,8 +123,8 @@ function stepNew(dir) {
   if (guide) guide = guide[0][0] === x && guide[0][1] === y && guide.length > 1 ? guide.slice(1) : null;
   if (from) { dur[y][x] = 0; wipes.push({ x, y, from: 1, t: 0, paw: paw[at(x, y)] }); bits4(x, y, isKit ? ['#a9744e', '#8a5a3c'] : ['#f0a0ac', '#8fb6f2', '#ffffff'], isKit ? 6 : 9); for (let i = 0; i < 4; i++) fx.push({ x: BX + x * T + 14 + (Math.random() - .5) * 22, y: BY + y * T + 14 + (Math.random() - .5) * 20, vx: 0, vy: -8, t: .6 + Math.random() * .3 }); }
   if (isKit) {
-    const c = catStep(free, hy * N + hx, kit.y * N + kit.x, WAY[dir])[1], a = c % N, b = Math.floor(c / N), go = a !== kit.x || b !== kit.y;
-    if (go) { Object.assign(kit, { fx: kit.x, fy: kit.y, x: a, y: b, t: 0 }); dur[b][a] = 1; paw[at(a, b)] = { up: 2, down: 0, left: 1, right: 3 }[dir]; Sfx.paw(); } else kit.no = .7;
+    const [, c, nap] = catStep(free, hy * N + hx, kit.y * N + kit.x, WAY[dir], kit.nap), a = c % N, b = Math.floor(c / N), go = a !== kit.x || b !== kit.y;
+    if (go) { Object.assign(kit, { fx: kit.x, fy: kit.y, x: a, y: b, t: 0 }); dur[b][a] = 1; paw[at(a, b)] = { up: 2, down: 0, left: 1, right: 3 }[dir]; Sfx.paw(); } else if (kit.nap) { kit.no = .7; kit.nap = nap; if (nap) Sfx.tap(); else later(Sfx.doze, 200); }
     from ? Sfx.wipe(undo.length - 1, false) : Sfx.tick();
   } else Sfx.rub(undo.length - 1);
   navigator.vibrate?.(from ? 12 : 5); count(); if (!left) win(); else if (!isKit && !Object.values(DIRS).some(v => open(x + v.x, y + v.y))) lose(true);
@@ -134,13 +134,13 @@ const late = (i) => !i.got && i.n > 0 && undo.length >= i.n;
 /** 걷는 중에 눌러도 씹히지 않게, 걷던 걸음을 바로 끝내고 되돌린다 */
 function back() { if (state === 'play' && undo.length) { hero.t = 1; want = null; if (!slip && !st.mode) { slip = true; oops('되돌리기'); } step(); Sfx.undo(); } }
 function step() {
-  const s = undo.pop(); dur = s.dur; if (s.kit) Object.assign(kit, { x: s.kit[0], y: s.kit[1], px: s.kit[0], py: s.kit[1], t: 1, no: 0 }); if (s.paw) paw = s.paw; trail.pop(); wipes = []; guide = wrong = null; timeLeft = Math.max(1, timeLeft - items.filter((i, k) => i.got && !s.got[k]).length * GAIN); items.forEach((i, k) => { i.got = s.got[k]; i.pop = 0; i.gone = late(i); }); heist = heist.filter(h => h.i.gone);
+  const s = undo.pop(); dur = s.dur; if (s.kit) Object.assign(kit, { x: s.kit[0], y: s.kit[1], px: s.kit[0], py: s.kit[1], t: 1, no: 0, nap: s.kit[2] }); if (s.paw) paw = s.paw; trail.pop(); wipes = []; guide = wrong = null; timeLeft = Math.max(1, timeLeft - items.filter((i, k) => i.got && !s.got[k]).length * GAIN); items.forEach((i, k) => { i.got = s.got[k]; i.pop = 0; i.gone = late(i); }); heist = heist.filter(h => h.i.gone);
   Object.assign(hero, { x: s.x, y: s.y, px: s.x, py: s.y, dir: s.dir, t: 1 }); count();
 }
 /** 아직 끝까지 풀 수 있던 마지막 걸음 수. 풀리는 자리의 앞은 모두 풀리므로 반씩 좁혀 찾는다 */
 function fork() {
   let ok = 0, no = undo.length;
-  while (no - ok > 1) { const m = ok + no >> 1, s = undo[m]; if (solve(s.dur, s.x, s.y)) ok = m; else no = m; }
+  while (no - ok > 1) { const m = ok + no >> 1, s = undo[m]; if (st.mode === 'foam' ? foamWay(s.x, s.y, bits(s.dur)) : solve(s.dur, s.x, s.y)) ok = m; else no = m; }
   return ok;
 }
 /** 갈림길까지 걸음을 되감고, 그때 잘못 고른 칸에 ✕ 를 띄운다(다음 걸음을 떼면 사라진다) */
@@ -151,8 +151,8 @@ function rewind(k) {
 
 /** 지금 자리에서 끝까지 가는 길. 정답 경로 위면 바로, 벗어났으면 잠깐 탐색한다. */
 function route() {
-  if (st.mode === 'foam') { const w = foamWay(free, hero.x, hero.y, bits()); return w && glide(free, hero.x, hero.y, ...WAY[w[0]]); }
-  if (kit) { const w = catWay(free, hero.y * N + hero.x, kit.y * N + kit.x, bits()); let { x, y } = hero; return w && w.map(k => [x += WAY[k][0], y += WAY[k][1]]); }
+  if (st.mode === 'foam') { const w = foamWay(hero.x, hero.y, bits()); return w && glide(open, hero.x, hero.y, ...WAY[w[0]]); }
+  if (kit) { const w = catWay(free, hero.y * N + hero.x, kit.y * N + kit.x, bits(), kit.nap); let { x, y } = hero; return w && w.map(k => [x += WAY[k][0], y += WAY[k][1]]); }
   if (st.mode) return solve(dur, hero.x, hero.y);
   const s = st.solution || sols[st.id], k = trail.length;
   if (s && trail.every((p, i) => p[0] === s[i][0] && p[1] === s[i][1])) return s.slice(k);
@@ -231,7 +231,7 @@ function win() {
 }
 /** 완성 선물 한 줄: 그림과 개수 */
 const bonusLine = (o, ...more) => el('div', 'line bonus', ...(more.length ? [] : [el('b', '', '완성 선물')]), ...['hint', 'time', 'skip'].filter(k => o[k]).map(k => el('span', '', cut('tools', TOOL.findIndex(t => t.k === k), 14, 14, 3), `+${o[k]}`)), ...(o.coin ? [el('span', '', pic('coin', 12, 11), `+${o.coin}`)] : []), ...more);
-function lose(stuck) {
+function lose(stuck, wait = 0) {
   state = 'end'; hero.sad = stuck ? POSE.oops : POSE.cry; if (!st.trial) { save.run = 0; store(); } oops(stuck ? '막힘' : '시간 끝');
   later(() => {
     const k = stuck ? fork() : 0, n = undo.length - k, again = (cls) => btn(stuck ? '처음부터' : '다시 하기', () => load(cur), cls, 'redo'), row = []; Sfx.fail();
@@ -241,8 +241,8 @@ function lose(stuck) {
     if (save.bag.skip && st.id > save.cleared && cur < stages.length - 1) row.push(btn(`건너뛰기 ×${save.bag.skip}`, () => { save.bag.skip--; save.cleared = st.id; save.stars[st.id] = 0; settle(st.id, items.map(i => i.name), []); const full0 = itemGifts(), wears = gifts(), next = () => start(cur + 1); store(); if (!full0 && !wears.length) return next();
       popup('선물이 있어요!', [...wears.map(w => el('div', 'line gift', girlPic(save.hair, w.k, 0, 1, [10, 7, 32, 39], false), el('div', '', el('small', '', `${P.name} 완주 선물`), el('b', '', w.name)))), ...(full0 ? [bonusLine(full0)] : [])], [btn('고마워!', next, 'gold', 'next')]); }, '', 'skip'));
     row.push(listBtn(), btn('메인', goTitle, '', 'home'));
-    popup(stuck ? '앗, 막혔어요' : '시간이 다 됐어요', [catSay(!stuck ? '아깝다냥!\n조금만 더 빨리 닦아보라냥.' : k ? `${n}걸음 전 갈림길에서\n길을 잘못 들었다냥!` : '첫걸음부터 꼬였다냥.\n처음부터 다시 해보자냥!', !stuck ? 'cry' : k ? 'shock' : 'angry'), el('div', 'why', el('b', '', k || !stuck && save.bag.time ? `이어서 깨면 별 ${starsFor()}개까지` : ''), '처음부터 하면 다시 별 3개!')], row);
-  }, 550);
+    if (scene !== 'play' || state !== 'end') return; popup(stuck ? '앗, 막혔어요' : '시간이 다 됐어요', [catSay(!stuck ? '아깝다냥!\n조금만 더 빨리 닦아보라냥.' : k ? `${n}걸음 전 갈림길에서\n길을 잘못 들었다냥!` : '첫걸음부터 꼬였다냥.\n처음부터 다시 해보자냥!', !stuck ? 'cry' : k ? 'shock' : 'angry'), el('div', 'why', el('b', '', k || !stuck && save.bag.time ? `이어서 깨면 별 ${starsFor()}개까지` : ''), '처음부터 하면 다시 별 3개!')], row);
+  }, 550 + wait);
 }
 function start(i) {
   left = 0; load(i); const s = stages[i], hello = s.sub === 1 && P.intro;
@@ -266,8 +266,8 @@ function pause() {
 // 주소 끝에 ?try 가 붙었을 때만 열린다. 기록은 저장하지 않는다
 const TRY = /[?&]try\b/.test(location.search);
 const MODES = {
-  foam: { name: '거품 대청소', place: 4, tip: '거품 위에서는 쭉 미끄러져요!\n벽이나 물건에 닿아야 멈춰요.', more: '지나간 칸은 한꺼번에 닦여요.\n닦은 칸도 다시 지나갈 수 있어요.' },
-  cat: { name: '고양이 발자국', place: 2, tip: '내가 가면 고양이는 반대로 가요!\n고양이가 밟은 칸은 다시 더러워져요.', more: '벽에 막히면 고양이는 가만히 있어요.\n고양이 자리만 빼고 다 닦으면 끝!' },
+  foam: { name: '거품 대청소', place: 4, tip: '거품 위에서는 쭉 미끄러져요!\n벽이나 물건, 닦은 칸에 닿으면 멈춰요.', more: '지나간 칸은 다시 못 지나가요.\n남는 거품 없이 한 번에 닦아 봐요!' },
+  cat: { name: '고양이 발자국', place: 2, tip: '내가 가면 고양이는 반대로 가요!\n고양이가 밟은 칸은 다시 더러워져요.', more: '고양이가 숫자만큼 벽에 막히면\n잠들어요. 그때 마음껏 닦아요!' },
   rub: { name: '한붓 지우개', place: 8, tip: '낙서를 한 번에 이어서 지워요!\n지운 칸은 다시 못 지나가요.', more: '막히면 되돌아가면 돼요.\n되돌리기는 마음껏 써도 돼요!' } };
 /** 칸 하나: 새 방식의 바닥과 그 위의 거품·발자국·낙서 */
 function floorNew(g, mode, x, y, dirty, gx, gy, turn) {
@@ -763,7 +763,7 @@ function drawPlay() {
   if (guide) guide.forEach(([x, y], i) => { if ((clock * 5 | 0) % (guide.length + 1) < i) return; const cx = BX + x * T + 14, cy = BY + y * T + 14; ctx.fillStyle = '#3b2430'; ctx.fillRect(cx - 4, cy - 4, 9, 9); ctx.fillStyle = '#ffd866'; ctx.fillRect(cx - 3, cy - 3, 7, 7); ctx.fillStyle = '#fff6cc'; ctx.fillRect(cx - 3, cy - 3, 7, 1); });
   if (wrong) { const cx = BX + wrong[0] * T + 14, cy = BY + wrong[1] * T + 14, o = clock % .8 < .55 ? 0 : 1; for (const [c, w] of [['#fff6e0', 5], ['#d9463c', 3]]) { ctx.fillStyle = c; for (let i = -6 + o; i <= 6 - o; i++) for (const q of [i, -i]) ctx.fillRect(cx + i - (w >> 1), cy + q - (w >> 1), w, w); } }
   const list = st.obstacles.map(o => [o.y, () => { const cx = BX + o.x * T + 14, by = BY + o.y * T + 27; shadow(cx, by - 2, 29, .4); ctx.drawImage(IMG['obs' + P.x], (OBS[o.type] ?? o.type) * 29, 0, 29, 38, cx - 14, by - 38, 29, 38); }]);
-  if (kit) list.push([kit.py, () => { const x = Math.round(BX + kit.px * T - 1), y = Math.round(BY + kit.py * T - 3), hop = kit.t < 1 ? Math.round(Math.sin(kit.t * Math.PI) * 6) : won ? Math.round(Math.abs(Math.sin(clock * 6)) * 3) : 0; shadow(x + 14, y + 25, 20, .24); cat(x + (kit.no > .4 ? Math.round(Math.sin(kit.no * 50)) : 0), y, hop, won ? 'love' : kit.no > 0 ? 'shock' : 'basic'); }]);
+  if (kit) list.push([kit.py, () => { const x = Math.round(BX + kit.px * T - 1), y = Math.round(BY + kit.py * T - 3), hop = kit.t < 1 ? Math.round(Math.sin(kit.t * Math.PI) * 6) : won ? Math.round(Math.abs(Math.sin(clock * 6)) * 3) : 0; shadow(x + 14, y + 25, 20, .24); cat(x + (kit.no > .4 ? Math.round(Math.sin(kit.no * 50)) : 0), y, hop, won ? 'love' : !kit.nap && kit.no <= 0 ? 'blink' : kit.no > 0 ? 'shock' : 'basic'); if (!kit.nap && !won) for (let i = 0; i < 2; i++) { const q = (clock * .6 + i * .5) % 1, zx = x + 23 + Math.round(q * 7), zy = y + 4 - Math.round(q * 14), z = i ? 3 : 4; ctx.fillStyle = '#3b2430'; ctx.fillRect(zx - 1, zy - 1, z + 2, z + 2); ctx.fillStyle = '#fff6e0'; ctx.fillRect(zx, zy, z, 1); ctx.fillRect(zx, zy + z - 1, z, 1); for (let j = 1; j < z - 1; j++) ctx.fillRect(zx + z - 1 - j, zy + j, 1, 1); } }]);
   heist.forEach((h, k) => { if (h.t >= 1) ctx.drawImage(IMG.items, h.i.i * 16, 0, 16, 16, 131 - k * 14, 156 + OY, 16, 16); });   // 물어간 것은 고양이 옆에
   for (const i of items) if (!i.gone && (!i.got || i.pop > 0) || i.gone && !heist.some(h => h.i === i && h.t >= .5)) list.push([i.y - .01, () => {
     const cx = BX + i.x * T + 14, by = BY + i.y * T + 24, up = i.got ? Math.round((1 - i.pop) * 22) : Math.round(Math.sin(clock * 4 + i.x) * 1.4 + 2); if (!i.got) shadow(cx, by - 1, 10, .22);
@@ -775,6 +775,7 @@ function drawPlay() {
     person(Math.round(BX + hero.px * T + 14) + (hero.bdir?.x || 0) * b, Math.round(BY + hero.py * T + 23) + (hero.bdir?.y || 0) * b, hero.dir, f, won ? Math.round(Math.abs(Math.sin(clock * 9)) * 3) : 0, mood(won));
   }]);
   list.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
+  if (kit?.nap && kit.t >= 1 && state !== 'end') label(String(kit.nap), Math.round(BX + kit.px * T + 14), Math.round(BY + kit.py * T - 12), '#dfe6fb', '#4a4a86');   // 몇 번 더 막히면 잠드나
   if (state !== 'end') items.forEach(i => { if (!i.got && !i.gone && i.n) steps(i.n - undo.length, BX + i.x * T + 14, BY + i.y * T - 4); });
   const h = heist.find(h => h.t < 1); if (h) {              // 폴짝 뛰어가서, 물고, 폴짝 돌아온다
     const go = h.t < .42 ? h.t / .42 : h.t < .58 ? 1 : (1 - h.t) / .42, x = Math.round(146 + (BX + h.i.x * T - 1 - 146) * go), y = Math.round(142 + OY + (BY + h.i.y * T - 2 - 142 - OY) * go), hop = Math.round(Math.sin(go * Math.PI) * 26);
@@ -830,6 +831,6 @@ async function boot() {
   const on = (id, fn) => { $(id).onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; };
   on('tStart', () => TRY ? tryPage() : (save.cleared < stages.length ? play(save.cleared) : townPage())); $('tStages').prepend(mark('grid', .7)); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tRoom', () => roomPage()); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); $('tPin').append(mark('pin')); $('tPin').classList.toggle('hidden', APP); on('tPin', () => pin()); $('tSave').append(mark('save')); on('tSave', () => saveBox()); addEventListener('appinstalled', () => { $('tPin').classList.add('hidden'); popup('추가했어요!', [catSay('이제 홈 화면에서\n바로 만나자냥!', 'love')], [btn('좋아요', () => {}, 'gold', 'ok')]); }); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
   sound(); goTitle(); const more2 = backPay(), owed = itemGifts(), thanks = () => { if (more2) popup('코인을 더 드려요!', [catSay('이제 코인을 두 배로 준다냥!\n전에 깬 판 몫도 받아라냥.', 'love'), el('div', 'line bonus', el('span', '', pic('coin', 12, 11), `+${more2}`))], [btn('고마워!', () => later(daily, 250), 'gold', 'ok')]); else later(daily, 250); }; store(); coins(); if (more2 && !owed) thanks(); if (owed) { store(); coins(); popup('선물이 밀렸어요!', [catSay('그동안 물건을 완성한\n선물이다냥!', 'love'), bonusLine(owed)], [btn('고마워!', () => later(thanks, 250), 'gold', 'ok')]); } requestAnimationFrame(loop); keepOnDevice(); if (!carried()) moved(); if (TRY && $('popup').classList.contains('hidden')) tryPage();
-  window.__pixel = { layers: () => layers(save.hair, save.wear, save.acc), repack: () => unpack(pack()), mood: () => mood(state === 'end' && !left), idle: (t) => { hero.idle = t; }, move: (d) => { hero.t = 1; move(d); }, late: (n) => { elapsed = n; }, info: () => ({ state, left, miss, timeLeft, elapsed, limit: st?.time, stars: shown, offline, id: st?.id, got: items.map(i => i.got), gone: items.map(i => i.gone), items: items.map(i => [i.x, i.y, i.n]), save }), route: () => route(), back, load, fork, solve, kit: () => kit && [kit.x, kit.y], playTry, demoWay: () => { const f = bits(); return st.mode === 'foam' ? foamWay(free, hero.x, hero.y, f) : catWay(free, hero.y * N + hero.x, kit.y * N + kit.x, f); }, trail: () => ({ undo, trail, wrong, dur, hero: [hero.x, hero.y] }), path: () => st.solution || sols[st.id], pack, stages };   // 자동 시험용
+  window.__pixel = { layers: () => layers(save.hair, save.wear, save.acc), repack: () => unpack(pack()), mood: () => mood(state === 'end' && !left), idle: (t) => { hero.idle = t; }, move: (d) => { hero.t = 1; move(d); }, late: (n) => { elapsed = n; }, info: () => ({ state, left, miss, timeLeft, elapsed, limit: st?.time, stars: shown, offline, id: st?.id, got: items.map(i => i.got), gone: items.map(i => i.gone), items: items.map(i => [i.x, i.y, i.n]), save }), route: () => route(), back, load, fork, solve, kit: () => kit && [kit.x, kit.y, kit.nap], playTry, demoWay: () => { const f = bits(); return st.mode === 'foam' ? foamWay(hero.x, hero.y, f) : catWay(free, hero.y * N + hero.x, kit.y * N + kit.x, f, kit.nap); }, trail: () => ({ undo, trail, wrong, dur, hero: [hero.x, hero.y] }), path: () => st.solution || sols[st.id], pack, stages };   // 자동 시험용
 }
 boot().catch(e => { console.error(e); popup('불러오지 못했어요', [], [btn('새로고침', () => location.reload(), 'gold')]); });
