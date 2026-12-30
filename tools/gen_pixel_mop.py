@@ -44,7 +44,9 @@ def newhead(rod, tall, shape, color):
 def straw(band, y='#f5cf6a', Y='#d9a03c'): return lambda i, j, w, n: band if j == 1 else Y if i % 3 == 2 or j == 0 else y
 def strands(i, j, w, n): return '#7f9cc0' if j == 0 else '#c3cde0' if (i + (j//2)) % 3 == 2 else '#ffffff'
 def vacuum(i, j, w, n): return '#4a4660' if j == n-1 else '#ff6f7c' if j == n-2 and i == w//2 else '#ffffff' if j < 2 and i == 0 else '#7cc4d8' if j < n-3 else '#e4eaf2'
+def rubber(i, j, w, n): return '#ffffff' if j == 0 and i < w-2 else '#5b8fe0' if i < w*.4 else '#8fb6f2' if i < w*.4+1 else '#f0808e' if j == n-1 or i == w-1 else '#ffb3bd'
 MOPS = {
+ 'eraser': newhead(('#e4ecf4', '#7f93ac'), 4, lambda j, w: w, rubber),   # 한붓 지우개 판에서만 든다
  'mopsky': recolor(('#e4ecf4', '#7f93ac'), ('#9cd4f4', '#4c9cd8', '#2f6fa8'), ('#ffffff', '#bcd8ec')),
  'broom': newhead(('#c98a50', '#8f5c34'), 4, lambda j, w: [3, 5, 7, 9][j], straw('#d8504e')),
  'mopstr': newhead(('#d9a066', '#9a6a40'), 4, lambda j, w: [5, 7, 9, 10][j], strands),

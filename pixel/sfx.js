@@ -61,6 +61,12 @@ export function wipe(step, done) {
 }
 export const bump = () => { note(43, 0, .09, { tri: 1, vol: .34, to: 36 }); noise(0, .05, { hold: 14, vol: .10, f0: 420, f1: 260 }); };
 export const item = () => seq([83, 88, 91, 95], .055, { duty: .25, vol: .13 });
+/** 거품이 톡톡 터진다 */
+export const pop = (i) => { note(76 + [0, 3, 5, 7, 10, 12][i % 6], 0, .07, { tri: 1, vol: .20, to: 88 + [0, 3, 5, 7, 10, 12][i % 6] }); noise(0, .03, { hold: 5, vol: .05, f0: 2400, f1: 1500 }); };
+export const slide = (n) => swish(.12 + n * .07, .5, 380, 1500);
+/** 지우개로 쓱싹 */
+export const rub = (i) => { swish(.10, .55, 700, 1300); setTimeout(() => swish(.10, .5, 1200, 650), 80); note(TUNE[i % TUNE.length] - 12, .03, .14, { tri: 1, vol: .13 }); };
+export const paw = () => note(88, .05, .05, { tri: 1, vol: .10, to: 84 });
 export const undo = () => seq([76, 72, 69], .045, { duty: .5, vol: .09 });
 /** 별이 하나 떨어질 때 */
 /** 고양이가 물건을 물어간다: 냐옹 */
