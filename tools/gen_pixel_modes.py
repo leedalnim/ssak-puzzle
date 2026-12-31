@@ -1,21 +1,9 @@
-"""새 방식 세 가지의 그림: 거품, 고양이 발자국, 크레파스 낙서 → modes.png / 한붓 지우개 → acc_eraser.png
+"""하드모드 그림: 고양이 발자국, 크레파스 낙서 → modes.png / 한붓 지우개 → acc_eraser.png
     python3 tools/gen_pixel_modes.py"""
 import math, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, 'tools'); OUT = 'pixel/assets/'; T = 29; INK = '#3b2430'
 def cell(): im = Image.new('RGBA', (T, T)); return im, ImageDraw.Draw(im)
-def foam(seed):
-    """동글동글한 방울이 겹쳐 쌓인 칸. 방울마다 테두리와 반짝임"""
-    im, d = cell(); R = random.Random(seed); d.rectangle((1, 1, 27, 27), fill='#bfe2f5')
-    spots = [(5, 5, 5), (15, 4, 5), (24, 6, 5), (4, 15, 5), (24, 16, 5), (14, 24, 5), (5, 24, 5), (24, 25, 4), (14, 14, 7)]; last = spots.pop(); R.shuffle(spots)
-    for x, y, r in spots + [last]:
-        x += R.randint(-1, 1); y += R.randint(-1, 1); r += R.choice([0, 0, 1]); tint = R.choice(['#ffffff', '#ffffff', '#ffeaf4', '#ecebff', '#e6faf4'])
-        d.ellipse((x-r, y-r, x+r, y+r), fill='#dff2fc', outline='#74b4de'); d.ellipse((x-r+1, y-r+1, x+r-2, y+r-2), fill=tint)
-        d.rectangle((x-r+3, y-r+2, x-r+4, y-r+3), fill='#ffffff'); d.point((x+r-2, y+1), '#a8d4ee'); d.point((x+1, y+r-2), '#a8d4ee')
-    for i in range(T):
-        for q in ((i, 0), (0, i), (i, 28), (28, i)): im.putpixel(q, (0,)*4)
-    for q in ((1, 1), (27, 1), (1, 27), (27, 27)): im.putpixel(q, (0,)*4)
-    return im
 PAW = ["...oo.oo...", "...oo.oo...", "oo.oo.oo.oo", "oo.......oo", "...ooooo...", "..ooooooo..", ".ooooooooo.", ".ooooooooo.", "..ooo.ooo.."]
 def paws(turn, c='#8a5a3c', hi='#a9744e'):
     """발자국 두 개가 가는 쪽으로 엇갈려 찍힌 칸. turn: 위 0, 오른쪽 1, 아래 2, 왼쪽 3"""
@@ -45,7 +33,8 @@ def dust():
     im, d = cell()
     for x, y, c in ((5, 22, '#f0a0ac'), (6, 23, '#d98a98'), (21, 6, '#a8b4c8'), (22, 24, '#f0a0ac'), (23, 24, '#d98a98'), (12, 25, '#a8b4c8'), (4, 8, '#f0a0ac')): d.rectangle((x, y, x+1, y), fill=c)
     return im
-S = [foam(3), foam(8), foam(21), *[paws(t) for t in range(4)], *[scrawl(n) for n in range(5)], dust()]
+S = [*[cell()[0] for _ in range(3)],   # 앞 세 칸은 비워 둔다(거품은 pixel/foam.js 가 그린다)
+      *[paws(t) for t in range(4)], *[scrawl(n) for n in range(5)], dust()]
 sheet = Image.new('RGBA', (T*len(S), T)); [sheet.paste(im, (i*T, 0)) for i, im in enumerate(S)]; sheet.save(OUT+'modes.png')
 
 if __name__ == '__main__':

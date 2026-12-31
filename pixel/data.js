@@ -1,5 +1,5 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=68';
+import { ROOM } from './room.js?v=73';
 export const TEST = /[?&]try\b/.test(globalThis.location?.search || '');   // ?try: 다 깬 기록으로 시작하는 시험용. 진짜 기록은 건드리지 않는다
 const KEY = TEST ? 'ssak_pixel_try' : 'ssak_pixel_v1';
 const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], day: '', days: 0, twice: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0, hard: {}, hardSaw: [], knew: [] };

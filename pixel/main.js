@@ -1,13 +1,14 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=68';
-import * as Sfx from './sfx.js?v=68';
-import { ROOM, RW, RH } from './room.js?v=68';
-import { solve } from './solve.js?v=68';
-import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=68';
-import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=68';
+import { initInput, DIRS } from './input.js?v=73';
+import * as Sfx from './sfx.js?v=73';
+import { ROOM, RW, RH } from './room.js?v=73';
+import { froth } from './foam.js?v=73';
+import { solve } from './solve.js?v=73';
+import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=73';
+import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=73';
 
-const V = '?v=68', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=73', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -279,16 +280,23 @@ const MODES = {
 /** 칸 하나: 새 방식의 바닥과 그 위의 거품·발자국·낙서 */
 function floorNew(g, mode, x, y, dirty, gx, gy, turn, p = P) {
   g.drawImage(IMG['tiles' + p.x], 0, 0, T, T, gx, gy, T, T);
-  if (dirty) g.drawImage(IMG.modes, (mode === 'foam' ? (x * 2 + y) % 3 : mode === 'cat' ? 3 + turn : 7 + (x * 2 + y * 3) % 5) * T, 0, T, T, gx, gy + (mode === 'foam' && Math.floor(clock * 1.5 + x + y * 2) % 4 === 0 ? 1 : 0), T, T);
+  if (dirty && mode !== 'foam') g.drawImage(IMG.modes, (mode === 'cat' ? 3 + turn : 7 + (x * 2 + y * 3) % 5) * T, 0, T, T, gx, gy, T, T);   // 거품은 판 전체를 한 번에 그린다(suds)
 }
+/** 거품 덩어리를 그린 캔버스. 모양이 그대로면 다시 그리지 않는다. big: 칸마다 거품 크기 0~1 을 줄줄이 */
+function suds(w, h, big, old = {}, tick = Math.floor(clock * 1.5)) {
+  const key = big.map(v => v.toFixed(2)).join() + tick; if (old.key !== key) { old.c ||= Object.assign(document.createElement('canvas'), { width: w * T, height: h * T }); old.key = key; froth(old.c.getContext('2d'), w, h, (x, y) => big[y * w + x], tick); }
+  return old.c;
+}
+const board = {}, lather = () => { const big = dur.flat().map(v => v > 0 ? 1 : 0); wipes.forEach(w => { big[w.y * N + w.x] = w.t < 0 ? 1 : 1 - w.t; }); ctx.drawImage(suds(N, N, big, board), BX, BY); };
+const lumps = {}, lump = (k) => { const i = el('i', 'px'); i.style.backgroundImage = `url(${lumps[k] ||= suds(1, 1, [1], {}, k).toDataURL()})`; i.style.backgroundSize = '100% 100%'; return sz(i, T, T); };   // 판 목록의 거품 한 덩이
 /** 설명 창의 움직이는 그림: 네 칸에서 직접 보여준다 */
 function demo(mode, p = P) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 126; c.height = 58; c.className = 'demo'; g.imageSmoothingEnabled = false; const t0 = clock;
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 126; c.height = 58; c.className = 'demo'; g.imageSmoothingEnabled = false; const t0 = clock, mine = {};
   const show = () => { if (!c.isConnected && clock - t0 > .5) return; const t = (clock - t0) % 3.6, ox = 5, oy = 26, ease = (v) => 1 - (1 - Math.max(0, Math.min(1, v))) ** 2; let hx = 0, kx = 3, dir = 'right', step = 0; const dirt = [0, 1, 1, 1], turn = [3, 3, 3, 3];
     if (mode === 'foam') { const e = ease((t - .7) / .55); hx = e * 3; step = e > 0 && e < 1 ? 1 : 0; for (let i = 1; i < 4; i++) if (hx > i - .4) dirt[i] = 0; }
     else if (mode === 'rub') { const k = Math.min(3, Math.max(0, (t - .5) / .6)), n = Math.floor(k); hx = n + ease((k - n) / .5); if (hx > 3) hx = 3; step = k > 0 && k < 3 && (k - n) < .5 ? 1 + n % 2 : 0; for (let i = 1; i < 4; i++) if (hx > i - .4) dirt[i] = 0; }
     else { const a = ease((t - .6) / .35), b = ease((t - 1.9) / .35); hx = a - b; kx = 3 - a + b; dir = b > 0 ? 'left' : 'right'; step = (a > 0 && a < 1) || (b > 0 && b < 1) ? 1 : 0; if (a > .5) dirt[1] = 0; dirt[2] = a > .5 ? 1 : 0; turn[2] = 3; dirt[3] = 1; turn[3] = b > .5 ? 1 : 3; }
-    g.clearRect(0, 0, 126, 58); g.fillStyle = '#3b2430'; g.fillRect(ox - 1, oy - 1, 4 * T + 2, T + 2); for (let i = 0; i < 4; i++) floorNew(g, mode, i, mode === 'rub' ? 2 : 0, dirt[i], ox + i * T, oy, turn[i], p);
+    g.clearRect(0, 0, 126, 58); g.fillStyle = '#3b2430'; g.fillRect(ox - 1, oy - 1, 4 * T + 2, T + 2); for (let i = 0; i < 4; i++) floorNew(g, mode, i, mode === 'rub' ? 2 : 0, dirt[i], ox + i * T, oy, turn[i], p); if (mode === 'foam') g.drawImage(suds(4, 1, dirt.map((v, i) => i ? Math.max(0, Math.min(1, (i - hx) * 1.6)) : 0), mine), ox, oy);
     const px = Math.round(ox + hx * T + 14), py = oy + 25, acc = mode === 'rub' ? { ...save.acc, mop: 'eraser' } : save.acc; g.save(); if (dir === 'left') { g.translate(px * 2 + 1, 0); g.scale(-1, 1); } girlDraw(g, 6 + step, px - AX, py - AY, save.hair, save.wear, acc); g.restore();
     if (mode === 'cat') catDraw(g, 'basic', Math.floor(clock * 1.6) % 2, Math.round(ox + kx * T - 1), oy - 3 - Math.round(Math.sin((kx % 1) * Math.PI) * 5)); requestAnimationFrame(show); };
   show(); return sz(c, 126, 58);
@@ -593,8 +601,8 @@ function stagePage(area = areaOf(Math.min(stages.length, save.cleared + 1)), har
   const lid = el('div', 'view'), pick = (name, on, fn, ...x) => { const t = el('button', `tab ${on ? 'gold' : 'slot'}`, name, ...x); t.type = 'button'; t.onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; return t; };
   if (HARD[area] && !shut) lid.append(el('div', 'level', pick('보통', !hard, () => stagePage(area)), pick('하드', hard, () => hardOpen(area) ? stagePage(area, true) : popup('하드모드', [demo(hardMode(area), p), el('div', '', `${p.name} 20판을 모두 깨면\n${MODES[hardMode(area)].name} ${HARD[area]}판이 열려요!`)], [btn('좋아요', () => {}, 'gold', 'ok')]), ...(hardOpen(area) ? [] : [pic('lock', 10, 10, .8)]))));
   if (hard) {
-    const n = hardDone(area), m = hardMode(area), pics = { foam: [0, 1, 2], cat: [3, 4, 5, 6], rub: [7, 8, 9, 10, 11] }[m];
-    hards[area].forEach((_, k) => { const done = k < n, now = k === n, t = el('button', `lvl ${done ? 'done' : now ? 'now' : 'yet'}`, cut('tiles' + p.x, 0, T, T, 7), ...(done ? [] : [cut('modes', pics[(k * 7 + (k / 5 | 0)) % pics.length], T, T, 13)]), el('b', '', String(k + 1))), row = el('span', 'st');
+    const n = hardDone(area), m = hardMode(area), pics = { cat: [3, 4, 5, 6], rub: [7, 8, 9, 10, 11] }[m];
+    hards[area].forEach((_, k) => { const done = k < n, now = k === n, t = el('button', `lvl ${done ? 'done' : now ? 'now' : 'yet'}`, cut('tiles' + p.x, 0, T, T, 7), ...(done ? [] : [m === 'foam' ? lump(k % 4) : cut('modes', pics[(k * 7 + (k / 5 | 0)) % pics.length], T, T, 13)]), el('b', '', String(k + 1))), row = el('span', 'st');
       if (done) for (let q = 0; q < 3; q++) row.append(pic(q < save.hard[`${area}-${k + 1}`] ? 'star_m' : 'star_m_off', 9, 7)); else if (!now) row.append(pic('lock', 10, 10, .8)); t.type = 'button'; t.append(row); t.disabled = !done && !now; t.setAttribute('aria-label', `${p.name} 하드 ${k + 1}판${done ? '' : now ? '' : ', 잠김'}`); t.onclick = () => { Sfx.unlock(); Sfx.tap(); playHard(area, k); }; g.append(t); });
     b.append(lid, g, hardFoot(area)); return scenery(p);
   }
@@ -816,7 +824,7 @@ function drawPlay() {
   if (gloom > .05) { ctx.globalCompositeOperation = 'multiply'; const k = gloom / dusk * (P === PLACE[0] ? .42 : .30); dim(Math.round(k * 40) / 40); ctx.fillStyle = `rgb(${[92, 88, 128].map(v => Math.round(255 - (255 - v) * k)).join()})`; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
   else if (won) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(70,52,20,.5)'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; } if (!kit && !heist.some(h => h.t < 1)) cat(146, 142 + OY, won ? Math.round(Math.abs(Math.sin(clock * 8 + 1)) * 6) : items.some(i => !i.got && !i.gone && i.n && i.n - undo.length <= 3) ? Math.round(Math.abs(Math.sin(clock * 9)) * 2) : 0, won ? 'happy' : state === 'end' ? 'cry' : st.time && timeLeft < 10 || clock < ouch ? 'shock' : 'basic');
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) tile(wall[at(x, y)] ? 6 : Math.min(5, dur[y][x]), x, y);
-  wipes.forEach(wipe);
+  if (st.mode === 'foam') lather(); else wipes.forEach(wipe);
   if (guide) guide.forEach(([x, y], i) => { if ((clock * 5 | 0) % (guide.length + 1) < i) return; const cx = BX + x * T + 14, cy = BY + y * T + 14; ctx.fillStyle = '#3b2430'; ctx.fillRect(cx - 4, cy - 4, 9, 9); ctx.fillStyle = '#ffd866'; ctx.fillRect(cx - 3, cy - 3, 7, 7); ctx.fillStyle = '#fff6cc'; ctx.fillRect(cx - 3, cy - 3, 7, 1); });
   if (wrong) { const cx = BX + wrong[0] * T + 14, cy = BY + wrong[1] * T + 14, o = clock % .8 < .55 ? 0 : 1; for (const [c, w] of [['#fff6e0', 5], ['#d9463c', 3]]) { ctx.fillStyle = c; for (let i = -6 + o; i <= 6 - o; i++) for (const q of [i, -i]) ctx.fillRect(cx + i - (w >> 1), cy + q - (w >> 1), w, w); } }
   const list = st.obstacles.map(o => [o.y, () => { const cx = BX + o.x * T + 14, by = BY + o.y * T + 27; shadow(cx, by - 2, 29, .4); ctx.drawImage(IMG['obs' + P.x], (OBS[o.type] ?? o.type) * 29, 0, 29, 38, cx - 14, by - 38, 29, 38); }]);
@@ -838,7 +846,7 @@ function drawPlay() {
     const go = h.t < .42 ? h.t / .42 : h.t < .58 ? 1 : (1 - h.t) / .42, x = Math.round(146 + (BX + h.i.x * T - 1 - 146) * go), y = Math.round(142 + OY + (BY + h.i.y * T - 2 - 142 - OY) * go), hop = Math.round(Math.sin(go * Math.PI) * 26);
     shadow(x + 12, y + 26, 18, .22); cat(x, y, hop, h.t < .5 ? 'basic' : 'happy'); if (h.t >= .5) ctx.drawImage(IMG.items, h.i.i * 16, 0, 16, 16, x + 4, y - hop + 15, 16, 16);
   }
-  for (const p of fx) { const x = Math.round(p.x), y = Math.round(p.y); if (p.tag || p.wait > 0) continue; if (p.bub) { const r = p.bub; ctx.fillStyle = '#74b4de'; ctx.fillRect(x - r, y - r - 1, r * 2 + 1, r * 2 + 3); ctx.fillRect(x - r - 1, y - r, r * 2 + 3, r * 2 + 1); ctx.fillStyle = '#f4fbff'; ctx.fillRect(x - r, y - r, r * 2 + 1, r * 2 + 1); ctx.fillStyle = '#cfeafa'; ctx.fillRect(x + r - 1, y + r - 1, 2, 2); continue; } if (p.star) ctx.drawImage(IMG.star_m, x, y); else if (p.txt) { num('30', x, y); } else if (p.c) { ctx.fillStyle = p.c; ctx.fillRect(x, y, 2, 2); } else spark(x, y, p.t > .25 ? 2 : 1); }
+  for (const p of fx) { const x = Math.round(p.x), y = Math.round(p.y); if (p.tag || p.wait > 0) continue; if (p.bub) { const r = p.bub + 1; for (let b = -r; b <= r; b++) { const n = Math.floor(Math.sqrt(r * r + r * .6 - b * b)), m = Math.abs(b) === r ? -1 : Math.floor(Math.sqrt(Math.max(0, (r - 1) ** 2 + (r - 1) * .6 - b * b))); ctx.fillStyle = '#74b4de'; ctx.fillRect(x - n, y + b, n * 2 + 1, 1); if (m >= 0) { ctx.fillStyle = '#f0f9fe'; ctx.fillRect(x - m, y + b, m * 2 + 1, 1); } } ctx.fillStyle = '#fff'; ctx.fillRect(x - (r >> 1), y - (r >> 1), 1, 1); continue; } if (p.star) ctx.drawImage(IMG.star_m, x, y); else if (p.txt) { num('30', x, y); } else if (p.c) { ctx.fillStyle = p.c; ctx.fillRect(x, y, 2, 2); } else spark(x, y, p.t > .25 ? 2 : 1); }
   const hy = 8; ctx.drawImage(IMG.hud_time, 2, hy); ctx.drawImage(IMG.hud_tiles, 115, hy); ctx.drawImage(IMG.btn_pause, 159, hy); num(String(left), 142, hy + 4);
   ctx.fillStyle = '#3b2430'; ctx.fillRect(11, hy + 19, 37, 11); ctx.fillStyle = '#fff2d6'; ctx.fillRect(12, hy + 19, 35, 10); for (let i = 0; i < 3; i++) ctx.drawImage(IMG[i < shown ? 'star_m' : 'star_m_off'], 14 + i * 11, hy + 21, 9, 7);   // 지금 깨면 받을 별
   items.forEach((i, n) => { const x = Math.round(86 + (n - (items.length - 1) / 2) * 18 - 9); ctx.drawImage(IMG.slot, x, hy); ctx.drawImage(i.got ? IMG.items : IMG.items_off, i.i * 16, 0, 16, 16, x + 1, hy + 1, 16, 16); if (i.gone) ctx.drawImage(IMG.catch, x + 7, hy + 9); });
