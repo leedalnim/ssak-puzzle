@@ -1,13 +1,13 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=67';
-import * as Sfx from './sfx.js?v=67';
-import { ROOM, RW, RH } from './room.js?v=67';
-import { solve } from './solve.js?v=67';
-import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=67';
-import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=67';
+import { initInput, DIRS } from './input.js?v=68';
+import * as Sfx from './sfx.js?v=68';
+import { ROOM, RW, RH } from './room.js?v=68';
+import { solve } from './solve.js?v=68';
+import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=68';
+import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=68';
 
-const V = '?v=67', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=68', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -78,6 +78,7 @@ function load(i) {
   st.obstacles.forEach(o => { dur[o.y][o.x] = 0; wall[at(o.x, o.y)] = o; });
   hero = { x: st.start.x, y: st.start.y, px: st.start.x, py: st.start.y, fx: 0, fy: 0, t: 1, dir: 'down', step: 0, bump: 0, idle: 0 };
   undo = []; heist = []; trail = [[hero.x, hero.y]]; fx = []; wipes = []; guide = wrong = null; timeLeft = st.time; elapsed = 0;
+  sweep(`play${st.id}`, 3 + st.id / 1e4);
   if (st.mode) st.grid.forEach((r, y) => r.forEach((_, x) => { paw[at(x, y)] = (x * 3 + y * 5 + x * y) % 4; }));
   // 처음 깨는 판에서만 물건 조각이 나온다 — 남은 판에 골고루 나눠서
   const area = areaOf(st.id), lack = short(area), n = !st.mode && st.id > save.cleared && lack ? Math.min(3, Math.max(1, Math.ceil(lack / ((area + 1) * 20 - save.cleared)))) : 0;
@@ -499,7 +500,25 @@ function daily() {
 function greet() { if (scene !== 'title' || town || !$('popup').classList.contains('hidden') || $('title').classList.contains('hidden')) return; if (!hardNews(() => later(daily, 250))) daily(); }
 /** 다른 창에서 하던 기록이 더 새것이면 맞춘다. 판을 닦는 중이면 화면은 그대로 둔다 */
 function sync() { if (!catchUp()) return; sound(); if (scene === 'title') { $('popup').classList.add('hidden'); goTitle(); } }
+// 전환 효과: 새 화면은 바로 바뀌고, 그 위를 벽 색으로 덮었다가 걸레로 닦듯 네모 도트로 걷어낸다. 누르는 데는 방해하지 않는다
+const SWEEP = 340, CELL = 6, CALM = matchMedia('(prefers-reduced-motion: reduce)'); let here = '', depth = 0, turn = 0;
+/** 화면이 정말 바뀌었을 때만. key: 화면 이름, deep: 얼마나 안쪽 화면인가(뒤로 가면 반대쪽으로 닦는다) */
+function sweep(key, deep) {
+  if (key === here) return; const first = !here, dir = deep < depth ? -1 : 1, me = ++turn, c = $('veil'), g = c.getContext('2d'); here = key; depth = deep; if (first || CALM.matches) return c.classList.add('hidden');
+  let t0 = 0, gone; const draw = (t) => {
+    if (me !== turn) return; const cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL);
+    if (!t0) { t0 = t; gone = new Uint8Array(cols * rows); c.width = W; c.height = H; g.fillStyle = top0; g.fillRect(0, 0, W, H); c.classList.remove('hidden'); return requestAnimationFrame(draw); }
+    const k = Math.min(1, (t - t0) / SWEEP), front = k * 1.5 - .1; if (k === 1) return c.classList.add('hidden');
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const i = y * cols + x; if (gone[i] === 2) continue; const far = (dir > 0 ? x : cols - 1 - x) / cols + BAYER[(y % 4) * 4 + x % 4] / 60 + y / rows * .12, a = front - far;
+      if (a > .09) { gone[i] = 2; g.clearRect(x * CELL, y * CELL, CELL, CELL); } else if (a > 0 && !gone[i]) { gone[i] = 1; g.fillStyle = (x + y) % 3 ? '#ffffff' : '#d9f0fa'; g.fillRect(x * CELL, y * CELL, CELL, CELL); }
+    }
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
 function goTitle() {
+  sweep('title', 0);
   later(greet, 350);
   town = slide = null;  Sfx.music('title'); if (scene === 'play' && !st.hard && state === 'pause' && undo.length) { save.run = 0; store(); } scene = state = 'title'; $('labels').classList.add('hidden'); P = PLACE[areaOf(Math.min(stages.length, save.cleared + 1))];
   $('page').classList.add('hidden'); $('title').classList.remove('hidden'); const h = new Date().getHours(); skin(h >= 19 || h < 6 ? mix(P.wall, (c, i) => c * [143, 143, 196][i] / 255) : P.wall); coins();
@@ -507,7 +526,7 @@ function goTitle() {
   visit = {}; lit = []; for (const [id, on] of [['tShop', Object.keys(GOODS).some(newIn)], ['tRoom', RTAB.some(r => newIn('r_' + r[0]))], ['tBag', save.news.length > 0], ['tCup', save.trophies.length > (save.saw.cup ?? 0)]]) document.querySelector(`#${id} .dot`).classList.toggle('hidden', !on);
 }
 function play(i) { town = slide = null; $('title').classList.add('hidden'); $('page').classList.add('hidden'); start(i); }
-function page(title) { document.querySelector('.hold, .stay')?.remove(); $('pBody').onscroll = null; $('title').classList.add('hidden'); $('pTitle').textContent = title; $('pTabs').replaceChildren(); $('pFoot').replaceChildren(); $('pBody').className = ''; $('pBody').replaceChildren(); $('page').classList.remove('shut', 'over'); slide = town = null; goBack = goTitle; $('pBody').scrollTop = 0; $('page').classList.remove('hidden'); skin(PLACE[0].wall); backdrop(PLACE[0]); coins(); return $('pBody'); }
+function page(title) { sweep(title, title === '스테이지' ? 2 : 1); document.querySelector('.hold, .stay')?.remove(); $('pBody').onscroll = null; $('title').classList.add('hidden'); $('pTitle').textContent = title; $('pTabs').replaceChildren(); $('pFoot').replaceChildren(); $('pBody').className = ''; $('pBody').replaceChildren(); $('page').classList.remove('shut', 'over'); slide = town = null; goBack = goTitle; $('pBody').scrollTop = 0; $('page').classList.remove('hidden'); skin(PLACE[0].wall); backdrop(PLACE[0]); coins(); return $('pBody'); }
 
 /** 화면 위쪽 탭. 줄 하나: [열쇠, 이름, 잠김?] */
 function tabs(list, now, go, key = '') { $('pTabs').replaceChildren(...list.map(([k, n, lock]) => { const t = el('button', `tab ${k === now ? 'gold' : lock ? 'gray' : 'slot'}`, n, ...(newIn(key + k) ? [dotMark()] : [])); t.type = 'button'; t.onclick = () => { Sfx.unlock(); Sfx.tap(); go(k); }; return t; })); }
@@ -537,12 +556,15 @@ function townPage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
   const b = page('우리 동네'), c = el('canvas'), m = el('div', 'town', c); $('page').classList.add('over'); c.width = W; c.height = 600 + TY; m.style.height = `calc(${600 + TY} * var(--px))`; skin('#a6cb79');
   TOWN.forEach(({ hit: [x, y, w, h], sign: [sx, sy] }, i) => {
     const q = PLACE[i], n = Math.max(0, Math.min(20, save.cleared - i * 20)), shut = save.cleared < i * 20, a = el('button', 'spot'), u = (e, k, v) => { e.style[k] = `calc(${v} * var(--px))`; };
-    const t = !q ? el('span', 'sign gray', '준비 중') : el('span', `sign ${shut ? 'gray' : n < 20 ? 'gold' : ''}`, q.name, shut ? pic('lock', 10, 10, .7) : n < 20 ? el('small', '', `${n}/20`)   : pic('star_m', 9, 7), ...(hardOpen(i) ? [hardDone(i) < HARD[i] ? el('small', 'hard', `하드 ${hardDone(i)}/${HARD[i]}`) : pic('star_m', 9, 7)] : []));
+    const t = !q ? el('span', 'sign gray', '준비 중') : el('span', `sign ${shut ? 'gray' : n < 20 ? 'gold' : ''}`, q.name, shut ? pic('lock', 10, 10, .7) : n < 20 ? el('small', '', `${n}/20`)   : hardOpen(i) && hardDone(i) < HARD[i] ? el('small', 'hard', `하드 ${hardDone(i)}/${HARD[i]}`) : pic('star_m', 9, 7), ...(hardOpen(i) && hardDone(i) === HARD[i] ? [pic('star_m', 9, 7)] : []));
     a.type = 'button'; u(a, 'left', x); u(a, 'top', y + TY); u(a, 'width', w); u(a, 'height', h); u(t, 'left', sx - x); u(t, 'top', sy - y); a.append(t);
     a.setAttribute('aria-label', !q ? '준비 중인 장소' : `${q.name}${shut ? ', 잠김' : `, 20판 중 ${n}판`}`);
     a.onclick = () => { Sfx.unlock(); Sfx.tap(); if (q) return stagePage(i); t.textContent = '곧 열려요!'; setTimeout(() => { t.textContent = '준비 중'; }, 1600); }; m.append(a);
   });
-  b.append(m); town = { g: c.getContext('2d'), at: areaOf(Math.min(stages.length, save.cleared + 1)), t: -1 }; drawTown();
+  b.append(m);
+  // 이름이 긴 간판도 화면 밖으로 나가지 않게 안쪽으로 민다
+  const px = cv.clientWidth / W; TOWN.forEach(({ hit: [x], sign: [sx] }, i) => { const t = m.querySelectorAll('.sign')[i], half = t.offsetWidth / px / 2; t.style.left = `calc(${Math.max(half + 3, Math.min(W - 3 - half, sx)) - x} * var(--px))`; });
+  town = { g: c.getContext('2d'), at: areaOf(Math.min(stages.length, save.cleared + 1)), t: -1 }; drawTown();
   const u = cv.clientWidth / W; b.scrollTop = (TOWN[area].at[1] + TY) * u - b.clientHeight * .56;
 }
 /** 지도는 1초에 여덟 번만 다시 그린다 — 도트가 톡톡 움직이는 맛도 나고 배터리도 아낀다 */
