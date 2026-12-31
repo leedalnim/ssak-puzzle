@@ -1,14 +1,14 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=85';
-import * as Sfx from './sfx.js?v=85';
-import { ROOM, RW, RH } from './room.js?v=85';
-import { froth } from './foam.js?v=85';
-import { solve } from './solve.js?v=85';
-import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=85';
-import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=85';
+import { initInput, DIRS } from './input.js?v=86';
+import * as Sfx from './sfx.js?v=86';
+import { ROOM, RW, RH } from './room.js?v=86';
+import { froth } from './foam.js?v=86';
+import { solve } from './solve.js?v=86';
+import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=86';
+import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=86';
 
-const V = '?v=85', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=86', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -277,29 +277,28 @@ const MODES = {
   foam: { name: '거품 대청소', tip: '거품 위에서는 쭉 미끄러져요!\n벽이나 물건, 닦은 칸에 닿으면 멈춰요.', more: '지나간 칸은 다시 못 지나가요.\n남는 거품 없이 한 번에 닦아 봐요!' },
   cat: { name: '고양이 발자국', tip: '내가 가면 고양이는 반대로 가요!\n고양이가 밟은 칸은 다시 더러워져요.', more: '숫자만큼 막히면 잠들고,\n다섯 걸음 뒤에 다시 깨요.\n자는 동안 얼른 닦아요!' },
   rub: { name: '한붓 지우개', tip: '낙서를 한 번에 이어서 지워요!\n지운 칸은 다시 못 지나가요.', more: '막히면 되돌아가면 돼요.\n되돌리기는 마음껏 써도 돼요!' },
-  foam2: { name: '두 겹 거품', tip: '분홍 거품은 두 겹이에요!\n두 번 지나가야 다 닦여요.', more: '한 번 닦으면 작은 방울이 남아요.\n어디로 돌아올지 생각해 봐요!' },
   rub2: { name: '진한 낙서', tip: '까만 낙서는 두 겹이에요!\n두 번 지나가야 다 지워져요.', more: '다른 칸은 그대로 한 번만!\n언제 돌아올지 생각해 봐요.' } };
 /** 칸 하나: 새 방식의 바닥과 그 위의 거품·발자국·낙서 */
 function floorNew(g, mode, x, y, dirty, gx, gy, turn, p = P) {
   g.drawImage(IMG['tiles' + p.x], 0, 0, T, T, gx, gy, T, T);
   if (dirty && mode !== 'foam') g.drawImage(IMG.modes, (mode === 'cat' ? 3 + turn : 7 + (x * 2 + y * 3) % 5) * T, 0, T, T, gx, gy, T, T); if (dirty > 1 && mode === 'rub') g.drawImage(IMG.modes, (13 + (x + y) % 2) * T, 0, T, T, gx, gy, T, T);   // 거품은 판 전체를 한 번에 그린다(suds)
 }
-/** 거품 덩어리를 그린 캔버스. 모양이 그대로면 다시 그리지 않는다. big: 칸마다 거품 크기 0~1 을 줄줄이. pink: 두 겹인 칸, rest: 윗겹을 닦고 남은 작은 방울 */
-function suds(w, h, big, old = {}, tick = Math.floor(clock * 1.5), pink = [], rest = []) {
-  const key = [big.map(v => v.toFixed(2)), pink, rest.map(v => v && v.toFixed(2)), tick].join('|'); if (old.key !== key) { old.c ||= Object.assign(document.createElement('canvas'), { width: w * T, height: h * T }); old.key = key; froth(old.c.getContext('2d'), w, h, (x, y) => big[y * w + x], tick, (x, y) => pink[y * w + x], (x, y) => rest[y * w + x] || 0); }
+/** 거품 덩어리를 그린 캔버스. 모양이 그대로면 다시 그리지 않는다. big: 칸마다 거품 크기 0~1 을 줄줄이 */
+function suds(w, h, big, old = {}, tick = Math.floor(clock * 1.5)) {
+  const key = big.map(v => v.toFixed(2)).join() + tick; if (old.key !== key) { old.c ||= Object.assign(document.createElement('canvas'), { width: w * T, height: h * T }); old.key = key; froth(old.c.getContext('2d'), w, h, (x, y) => big[y * w + x], tick); }
   return old.c;
 }
-const board = {}, lather = () => { const pink = st.grid.flat().map(v => +(v > 1)), now = dur.flat(), big = now.map((v, i) => +(v > pink[i])), rest = now.map((v, i) => +(pink[i] && v === 1)); wipes.forEach(w => { const i = w.y * N + w.x; (w.from > pink[i] ? big : rest)[i] = 1 - Math.max(0, w.t); }); ctx.drawImage(suds(N, N, big, board, undefined, pink, rest), BX, BY); };
+const board = {}, lather = () => { const big = dur.flat(); wipes.forEach(w => { big[w.y * N + w.x] = 1 - Math.max(0, w.t); }); ctx.drawImage(suds(N, N, big, board), BX, BY); };
 const lumps = {}, lump = (k) => { const i = el('i', 'px'); i.style.backgroundImage = `url(${lumps[k] ||= suds(1, 1, [1], {}, k).toDataURL()})`; i.style.backgroundSize = '100% 100%'; return sz(i, T, T); };   // 판 목록의 거품 한 덩이
 /** 설명 창의 움직이는 그림: 네 칸에서 직접 보여준다 */
 function demo(mode, p = P) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 126; c.height = 58; c.className = 'demo'; g.imageSmoothingEnabled = false; const t0 = clock, mine = {};
-  const show = () => { if (!c.isConnected && clock - t0 > .5) return; const two = mode.endsWith('2'), t = (clock - t0) % 3.6, ox = 5, oy = 26, ease = (v) => 1 - (1 - Math.max(0, Math.min(1, v))) ** 2; let hx = 0, kx = 3, dir = 'right', step = 0; const dirt = [0, 1, 1, 1], turn = [3, 3, 3, 3];
-    if (two) { const k = Math.max(0, Math.min(4, mode === 'foam2' ? ease((t - .6) / .6) * 3 + ease((t - 1.9) / .35) : (t - .5) / .55)), q = mode === 'foam2' ? k : Math.floor(k) + ease((k % 1) / .8); hx = q > 3 ? 6 - q : q; dir = q > 3 ? 'left' : 'right'; step = k % 1 ? 1 + Math.floor(k) % 2 : 0; dirt[2] = 2 - (q > 1.6) - (q > 3.6); if (q > .6) dirt[1] = 0; if (q > 2.6) dirt[3] = 0; }
+  const show = () => { if (!c.isConnected && clock - t0 > .5) return; const t = (clock - t0) % 3.6, ox = 5, oy = 26, ease = (v) => 1 - (1 - Math.max(0, Math.min(1, v))) ** 2; let hx = 0, kx = 3, dir = 'right', step = 0; const dirt = [0, 1, 1, 1], turn = [3, 3, 3, 3];
+    if (mode === 'rub2') { const k = Math.max(0, Math.min(4, (t - .5) / .55)), q = Math.floor(k) + ease((k % 1) / .8); hx = q > 3 ? 6 - q : q; dir = q > 3 ? 'left' : 'right'; step = k % 1 ? 1 + Math.floor(k) % 2 : 0; dirt[2] = 2 - (q > 1.6) - (q > 3.6); if (q > .6) dirt[1] = 0; if (q > 2.6) dirt[3] = 0; }
     else if (mode === 'foam') { const e = ease((t - .7) / .55); hx = e * 3; step = e > 0 && e < 1 ? 1 : 0; for (let i = 1; i < 4; i++) if (hx > i - .4) dirt[i] = 0; }
     else if (mode === 'rub') { const k = Math.min(3, Math.max(0, (t - .5) / .6)), n = Math.floor(k); hx = n + ease((k - n) / .5); if (hx > 3) hx = 3; step = k > 0 && k < 3 && (k - n) < .5 ? 1 + n % 2 : 0; for (let i = 1; i < 4; i++) if (hx > i - .4) dirt[i] = 0; }
     else { const a = ease((t - .6) / .35), b = ease((t - 1.9) / .35); hx = a - b; kx = 3 - a + b; dir = b > 0 ? 'left' : 'right'; step = (a > 0 && a < 1) || (b > 0 && b < 1) ? 1 : 0; if (a > .5) dirt[1] = 0; dirt[2] = a > .5 ? 1 : 0; turn[2] = 3; dirt[3] = 1; turn[3] = b > .5 ? 1 : 3; }
-    g.clearRect(0, 0, 126, 58); g.fillStyle = '#3b2430'; g.fillRect(ox - 1, oy - 1, 4 * T + 2, T + 2); for (let i = 0; i < 4; i++) floorNew(g, mode.slice(0, 4).replace('rub2', 'rub'), i, mode.startsWith('rub') ? 2 : 0, dirt[i], ox + i * T, oy, turn[i], p); if (mode.startsWith('foam')) g.drawImage(suds(4, 1, two ? dirt.map((v, i) => +(v > (i === 2))) : dirt.map((v, i) => i ? Math.max(0, Math.min(1, (i - hx) * 1.6)) : 0), mine, undefined, two ? [0, 0, 1, 0] : [], two ? [0, 0, +(dirt[2] === 1), 0] : []), ox, oy);
+    g.clearRect(0, 0, 126, 58); g.fillStyle = '#3b2430'; g.fillRect(ox - 1, oy - 1, 4 * T + 2, T + 2); for (let i = 0; i < 4; i++) floorNew(g, mode.replace('2', ''), i, mode.startsWith('rub') ? 2 : 0, dirt[i], ox + i * T, oy, turn[i], p); if (mode === 'foam') g.drawImage(suds(4, 1, dirt.map((v, i) => i ? Math.max(0, Math.min(1, (i - hx) * 1.6)) : 0), mine), ox, oy);
     const px = Math.round(ox + hx * T + 14), py = oy + 25, acc = mode.startsWith('rub') ? { ...save.acc, mop: 'eraser' } : save.acc; g.save(); if (dir === 'left') { g.translate(px * 2 + 1, 0); g.scale(-1, 1); } girlDraw(g, 6 + step, px - AX, py - AY, save.hair, save.wear, acc); g.restore();
     if (mode === 'cat') catDraw(g, 'basic', Math.floor(clock * 1.6) % 2, Math.round(ox + kx * T - 1), oy - 3 - Math.round(Math.sin((kx % 1) * Math.PI) * 5)); requestAnimationFrame(show); };
   show(); return sz(c, 126, 58);
@@ -315,7 +314,7 @@ function playHard(a, k, taste = 0) {
   const tell = m === 'cat' ? 'cat2' : save.knew.includes(m) && s.grid.flat().includes(2) ? m + '2' : m; if (!save.knew.includes(tell)) { save.knew.push(tell); store(); howTo(tell, true); }
 }
 // 난이도 맛보기(?try 주소에서만): 방식마다 쉬운 판부터 제일 어려운 판까지 다섯 판. 힌트는 줄지 않고, 코인과 기록에는 남지 않는다
-const TASTE = [[7, 'foam2', '거품 대청소', [3, 8, 12, 15, 19]], [9, 'cat', '고양이 발자국', [4, 8, 12, 15, 19]], [8, 'rub2', '한붓 지우개', [5, 9, 13, 16, 19]]], tasted = {};
+const TASTE = [[7, 'foam', '거품 대청소', [3, 8, 12, 15, 19]], [9, 'cat', '고양이 발자국', [4, 8, 12, 15, 19]], [8, 'rub2', '한붓 지우개', [5, 9, 13, 16, 19]]], tasted = {};
 const playTaste = (r, i) => playHard(TASTE[r][0], TASTE[r][3][i], [r, i]);
 function winTaste() {
   state = 'end'; const me = st, s = starsFor(), [r, i] = st.taste, last = i === 4, more = r + 1 < TASTE.length; tasted[r + '-' + i] = Math.max(tasted[r + '-' + i] || 0, s);

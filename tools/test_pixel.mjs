@@ -298,7 +298,7 @@ const hard = async () => {
   await Promise.all(all);
   {   // 두 겹과 잠에서 깨는 고양이
     const p = await open(390, 844, { cleared: 200, own: ['bun', 'check'], knew: ['foam', 'rub'], trophies: [...Array(40).keys()] });
-    for (const [a, k, name] of [[4, 17, '두 겹 거품'], [8, 17, '진한 낙서']]) {
+    for (const [a, k, name] of [[8, 17, '진한 낙서']]) {
       await p.evaluate(([a, k]) => window.__pixel.playHard(a, k), [a, k]); check(`${name} 처음 설명`, (await p.textContent('#popTitle')) === name && await p.evaluate(() => { const c = document.querySelector('#popup .card'); return c.scrollHeight <= c.clientHeight + 1; })); await pop(p, '시작하기');
       const r = await p.evaluate(() => { const g = window.__pixel, sum = () => g.trail().dur.flat().reduce((a, b) => a + b, 0), two = () => g.trail().dur.flat().filter(v => v > 1).length, a = [two(), sum(), g.info().left]; let half = false; for (const d of g.demoWay()) { const b = two(), l = g.info().left; g.move(d); if (two() < b) { half = true; const t = two(); g.back(); if (two() !== b || g.info().left !== l) return ['되돌리기 틀림']; g.move(d); if (two() !== t) return ['다시 가기 틀림']; } } return [...a, half, g.info().left]; });
       check(`${name} 두 번에 닦이고 되돌리기도 맞음`, r[0] > 0 && r[1] === r[0] + r[2] && r[3] && r[4] === 0, r);

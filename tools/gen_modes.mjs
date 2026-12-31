@@ -1,6 +1,6 @@
 /**
  * 하드모드 120판 → pixel/modes.json { 장소 번호: [판…] }.   node --experimental-default-type=module tools/gen_modes.mjs [foam|cat|rub]
- * 손은 적게, 머리는 더: 거품·한붓은 두 겹 칸을 섞어, 걸음은 조금 늘고 풀리는 길은 확 드문 판을 고른다. 처음 몇 판은 한 겹뿐.
+ * 손은 적게, 머리는 더: 한붓은 두 겹 칸을 섞어, 걸음은 조금 늘고 풀리는 길은 확 드문 판을 고른다. 거품은 물건만으로도 어려워서 한 겹만 쓴다.
  * 고양이: 벽에 몇 번 막히면 잠들고 다섯 걸음 뒤에 깬다. 막다른 칸이 없고, 아무렇게나 돌아다닌 뒤에도 풀리는 판만.
  * 물건은 한 판에 셋까지, 셋 다 다른 것으로. 돌리거나 뒤집어 같은 판은 한 번만 쓴다.
  */
@@ -26,7 +26,7 @@ const layered = (mode, ws, most, cap) => {
   const r = odds(mode, g, s, cap); return r && { w, s, two, g, ...r };
 };
 const make = {
-  foam: () => layered('foam', 1 + rnd(3), 5, 20000),
+  foam: () => layered('foam', 1 + rnd(3), 0, 20000),
   rub: () => layered('rub', 2 + rnd(2), 3, 12000),
   cat() {
     const w = walls(2 + rnd(2)), f = freeIn(w), c = cellsOf(w); if (!joined(w) || c.some(i => exits(f, i) < 2)) return; const s = spot(w), k = spot(w); if (s === k || Math.abs(s % N - k % N) + Math.abs(Math.floor(s / N) - Math.floor(k / N)) < 3) return;
@@ -37,7 +37,7 @@ const make = {
 };
 // 장소마다: 방식, 판마다 바라는 어려움(거품·한붓은 아무렇게나 갔을 때 몇 번에 한 번 풀리나, 고양이는 가장 짧은 걸음 수), 두 겹 칸 수나 고양이가 몇 번 막히면 자나
 const ramp = (a, b) => [...Array(20)].map((_, i) => a + (b - a) * (i / 19) ** 1.2), climb = (a, b) => ramp(Math.log(a), Math.log(b)).map(Math.exp), by = (from, ...t) => [...Array(20)].map((_, i) => from + t.filter(q => i >= q).length);
-const PLAN = { 2: ['cat', ramp(7, 21), by(1, 7, 14)], 4: ['foam', climb(1.5, 60), by(0, 3, 6, 10, 15)], 6: ['cat', ramp(8, 22), by(1, 6, 13)], 7: ['foam', climb(3, 90), by(0, 2, 4, 8, 12, 17)], 8: ['rub', climb(9, 400), by(0, 5, 10, 16)], 9: ['cat', ramp(9, 24), by(1, 5, 12)] };
+const PLAN = { 2: ['cat', ramp(7, 21), by(1, 7, 14)], 4: ['foam', climb(1.3, 6), by(0)], 6: ['cat', ramp(8, 22), by(1, 6, 13)], 7: ['foam', climb(1.6, 9), by(0)], 8: ['rub', climb(9, 400), by(0, 5, 10, 16)], 9: ['cat', ramp(9, 24), by(1, 5, 12)] };
 const SEC = { foam: 25, cat: 45, rub: 40 }, pools = {}, only = process.argv[2], made = {};
 for (const m of ['foam', 'cat', 'rub'].filter(m => !only || m === only)) {
   const pool = pools[m] = [], t0 = Date.now(); let t = 0; for (; Date.now() - t0 < SEC[m] * 1000; t++) { const q = make[m](); if (q) pool.push(q); }
