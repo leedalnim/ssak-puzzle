@@ -1,4 +1,4 @@
-"""하드모드 그림: 고양이 발자국, 크레파스 낙서 → modes.png / 한붓 지우개 → acc_eraser.png
+"""보너스 판 그림: 고양이 발자국, 크레파스 낙서 → modes.png / 한붓 지우개 → acc_eraser.png
     python3 tools/gen_pixel_modes.py"""
 import math, random, sys
 from PIL import Image, ImageDraw

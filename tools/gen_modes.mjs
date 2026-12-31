@@ -1,5 +1,5 @@
 /**
- * 하드모드 120판 → pixel/modes.json { 장소 번호: [판…] }.   node --experimental-default-type=module tools/gen_modes.mjs [foam|cat|rub]
+ * 보너스 120판 → pixel/modes.json { 장소 번호: [판…] }.   node --experimental-default-type=module tools/gen_modes.mjs [foam|cat|rub]
  * 손은 적게, 머리는 더: 한붓은 두 겹 칸을 섞어, 걸음은 조금 늘고 풀리는 길은 확 드문 판을 고른다. 거품은 물건만으로도 어려워서 한 겹만 쓴다.
  * 고양이: 벽에 몇 번 막히면 잠들고 다섯 걸음 뒤에 깬다. 막다른 칸이 없고, 아무렇게나 돌아다닌 뒤에도 풀리는 판만.
  * 물건은 한 판에 셋까지, 셋 다 다른 것으로. 돌리거나 뒤집어 같은 판은 한 번만 쓴다.

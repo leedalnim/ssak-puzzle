@@ -1,14 +1,14 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=86';
-import * as Sfx from './sfx.js?v=86';
-import { ROOM, RW, RH } from './room.js?v=86';
-import { froth } from './foam.js?v=86';
-import { solve } from './solve.js?v=86';
-import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=86';
-import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=86';
+import { initInput, DIRS } from './input.js?v=87';
+import * as Sfx from './sfx.js?v=87';
+import { ROOM, RW, RH } from './room.js?v=87';
+import { froth } from './foam.js?v=87';
+import { solve } from './solve.js?v=87';
+import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=87';
+import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=87';
 
-const V = '?v=86', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=87', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -69,7 +69,7 @@ const at = (x, y) => `${x},${y}`;
 // 실수: 막힘, 시간 끝, 되돌리기. 이어서 하면 따라오고, 처음부터 다시 하면 별 3개로 새로 시작한다
 // 시간은 첫 걸음부터 잰다(going). 물건을 주우면 5초를 번다 — 제한 시간도, 별을 매기는 시간도
 const GAIN = 5, gained = () => items.filter(i => i.got).length * GAIN; let going = false;
-let kit = null, paw = {}, want = null;   // 하드모드: 고양이 자리, 발자국 방향, 미리 누른 방향
+let kit = null, paw = {}, want = null;   // 보너스 판: 고양이 자리, 발자국 방향, 미리 누른 방향
 let miss = 0, slips = {}, slip = false, shown = 3, ouch = 0;
 const oops = (k) => { miss++; slips[k] = (slips[k] || 0) + 1; };
 function load(i) {
@@ -230,7 +230,7 @@ function win() {
     if (!slim) body.push(el('div', 'got', tile(pic('coin', 12, 11), '코인', `+${total}`, 'coin'),
       ...names.map(n => { const it = ITEMS.find(q => q.name === n); return tile(middle(it), n, full(it) ? '완성!' : `${have(it)}/${it.need}`, full(it) ? 'fin' : ''); }), ...lost.map(n => tile(thing(ITEMS.find(q => q.name === n), 1, false), n, '놓침', 'lost')), ...(cups.length ? [tile(pic('ic_cup', 16, 14, .8), `도전과제: ${cups.map(c => c.name).join(', ')}`, cups.length > 1 ? `${cups.length}개` : '달성!', 'fin')] : [])));
     const lastOne = cur === stages.length - 1, leave = !lastOne && areaOf(st.id + 1) !== area;
-    const news = (f) => () => { if (!(first && st.id % 20 === 0 && hardNews(f))) f(); };   // 장소를 끝냈으면 하드모드 소식부터
+    const news = (f) => () => { if (!(first && st.id % 20 === 0 && hardNews(f))) f(); };   // 장소를 끝냈으면 보너스 판 소식부터
     popup('반짝반짝!', body, [lastOne ? btn('상점 가기', news(() => { goTitle(); shop('wear'); }), 'gold', 'shop') : btn(leave ? josa(PLACE[area + 1].name, '으로', '로') : '다음 판', news(() => start(cur + 1)), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), listBtn(), btn('메인', goTitle, '', 'home')]);
     const card = document.querySelector('#popup .card'); for (const q of ['.boss', '.when']) if (card.scrollHeight > card.clientHeight + 1) $('popBody').querySelector(q)?.remove();   // 받은 게 많아 작은 폰에서 넘치면 인사말부터 뺀다
     for (let i = 0; i < s; i++) later(() => { im[i].src = SRC.star; im[i].classList.add('in'); Sfx.star(i); }, 900 + i * 300);
@@ -270,7 +270,7 @@ function pause() {
   if (state !== 'play') return; state = 'pause';
   popup('잠깐 쉬는 중', [soundRows()], [btn('이어하기', () => { state = 'play'; }, 'gold', 'play'), btn('처음부터', () => load(cur), '', 'redo'), listBtn(), btn('메인', goTitle, '', 'home'), btn('도움말', () => help(false), '', 'help')]);
 }
-// ═════════════════════════════ 하드모드 ═════════════════════════════
+// ═════════════════════════════ 보너스 판 ═════════════════════════════
 // 장소의 20판을 다 깨면 열리는 추가 게임. 본판과 규칙이 다르고, 기록(save.hard)도 따로다
 let hards = {};
 const MODES = {
@@ -335,7 +335,7 @@ function winHard() {
   save.hard[key] = Math.max(old, s); save.coins += coins; store();
   later(() => {
     if (scene !== 'play' || state !== 'end' || st !== me) return; Sfx.clear(); const row = el('div', 'stars'), im = [0, 1, 2].map(() => { const i = pic('star_off', 14, 13, 2); row.append(i); return i; });
-    popup(bonus ? '하드모드 완주!' : '반짝반짝!', [row, el('div', 'when', `${clockText(elapsed)}${s === 3 ? '  빠른 청소!' : ''}`), ...(s < 3 ? [whyStars(s)] : []), last ? petPic() : el('div', 'pair cheer', confetti(), joyGirl(), joyCat()),
+    popup(bonus ? '보너스 완주!' : '반짝반짝!', [row, el('div', 'when', `${clockText(elapsed)}${s === 3 ? '  빠른 청소!' : ''}`), ...(s < 3 ? [whyStars(s)] : []), last ? petPic() : el('div', 'pair cheer', confetti(), joyGirl(), joyCat()),
       ...(bonus ? [el('div', 'boss', el('b', '', P.who), `${josa(MODES[st.mode].name, '을', '를')} 다 깼네요!\n축하 선물로 ${bonus}코인 더 드려요.`)] : []), el('div', 'got', el('div', 'coin', el('i', '', pic('coin', 12, 11)), el('b', '', `+${coins}`)))],
       [last ? btn('목록', () => { goTitle(); stagePage(a, true); }, 'gold', 'grid') : btn('다음 판', () => playHard(a, k + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), ...(last ? [] : [listBtn()]), btn('메인', goTitle, '', 'home')]);
     for (let i = 0; i < s; i++) later(() => { im[i].src = SRC.star; im[i].classList.add('in'); Sfx.star(i); }, 500 + i * 300); later(Sfx.coin, 620 + s * 300);
@@ -346,14 +346,14 @@ function rise(modes) {
   const box = el('div', 'rise'); for (let i = 0; i < 26; i++) { const m = modes[i % modes.length], k = [1, .7, .5][i % 3], e = m === 'cat' ? cut('modes', 3, T, T, 13, k) : m === 'rub' ? cut('modes', 7 + i % 5, T, T, 13, k * .8) : el('i', `bub b${i % 3}`), t = 2.4 + Math.random() * 1.8; e.style.left = `${(i * 37 % 100) * .94}%`; e.style.animationDuration = `${t}s`; e.style.animationDelay = `${i % 26 / 13}s`; box.append(e); }
   return box;
 }
-/** 새로 열린 하드모드를 한 번만 알려 준다. then: 닫은 다음 할 일 */
+/** 새로 열린 보너스 판을 한 번만 알려 준다. then: 닫은 다음 할 일 */
 function hardNews(then = () => {}) {
   const fresh = Object.keys(HARD).map(Number).filter(a => hardOpen(a) && !save.hardSaw.includes(a)); if (!fresh.length) return false; save.hardSaw.push(...fresh); store(); Sfx.clear(); const one = fresh.length === 1, a = fresh[0], modes = [...new Set(fresh.map(hardMode))];
-  popup('하드모드가 열렸어요!', [...(one ? [demo(hardMode(a), PLACE[a])] : []), el('div', 'hardlist', ...fresh.map(i => el('div', '', el('b', '', PLACE[i].name), el('span', '', MODES[hardMode(i)].name), el('small', '', `${HARD[i]}판`)))), el('div', '', one ? '새로운 방식의 추가 게임이에요.\n안 해도 다음 장소로 갈 수 있어요!' : '다 깬 장소마다 새로운 방식의\n추가 게임이 생겼어요!')],
+  popup('보너스 판이 열렸어요!', [...(one ? [demo(hardMode(a), PLACE[a])] : []), el('div', 'hardlist', ...fresh.map(i => el('div', '', el('b', '', PLACE[i].name), el('span', '', MODES[hardMode(i)].name), el('small', '', `${HARD[i]}판`)))), el('div', '', one ? '새로운 방식의 추가 게임이에요.\n안 해도 다음 장소로 갈 수 있어요!' : '다 깬 장소마다 새로운 방식의\n추가 게임이 생겼어요!')],
     [btn(one ? '구경하기' : '동네로 가기', () => { goTitle(); one ? stagePage(a, true) : townPage(a); }, 'gold', one ? 'grid' : 'next'), btn('나중에', then, '', 'close')]);
   $('popup').prepend(rise(modes)); return true;
 }
-/** 하드모드 판 목록의 아래 칸: 방식과 모은 별, 하는 방법 */
+/** 보너스 판 목록의 아래 칸: 방식과 모은 별, 하는 방법 */
 function hardFoot(a) {
   const m = MODES[hardMode(a)], n = hardDone(a); let stars = 0; for (let i = 1; i <= HARD[a]; i++) stars += save.hard[`${a}-${i}`] || 0;
   return el('div', 'cell hardfoot', el('div', '', el('b', '', m.name), el('span', '', pic('star_m', 9, 7), `${stars}/${HARD[a] * 3}`, ...(n < HARD[a] ? [pic('coin', 12, 11, .8), `완주 +${HARD[a] * 20}`] : []))), btn('방법', () => popup(m.name, [demo(hardMode(a), PLACE[a]), el('div', '', el('b', '', m.tip)), el('div', '', m.more)], [btn('알겠어요', () => {}, 'gold', 'ok')]), '', 'help'));
@@ -524,7 +524,7 @@ function daily() {
     el('div', 'week', ...DAILY.map((c, i) => el('div', i < n ? 'past' : i === n ? 'today' : '', el('i', '', i < n ? pic('catch', 11, 9) : pic('coin', 12, 11)), el('b', '', String(c)))))],
     [btn(`${DAILY[n]}코인 받기`, () => { if (checkIn()) { coins(); later(Sfx.coin, 60); } }, 'gold', 'coin')]);
 }
-/** 메인에 가만히 있을 때: 새로 열린 하드모드부터 알리고, 그다음 출석 */
+/** 메인에 가만히 있을 때: 새로 열린 보너스 판부터 알리고, 그다음 출석 */
 function greet() { if (scene !== 'title' || town || !$('popup').classList.contains('hidden') || $('title').classList.contains('hidden')) return; if (!hardNews(() => later(daily, 250))) daily(); }
 /** 다른 창에서 하던 기록이 더 새것이면 맞춘다. 판을 닦는 중이면 화면은 그대로 둔다 */
 function sync() { if (!catchUp()) return; sound(); if (scene === 'title') { $('popup').classList.add('hidden'); goTitle(); } }
@@ -584,7 +584,7 @@ function townPage(area = areaOf(Math.min(stages.length, save.cleared + 1))) {
   const b = page('우리 동네'), c = el('canvas'), m = el('div', 'town', c); $('page').classList.add('over'); c.width = W; c.height = 600 + TY; m.style.height = `calc(${600 + TY} * var(--px))`; skin('#a6cb79');
   TOWN.forEach(({ hit: [x, y, w, h], sign: [sx, sy] }, i) => {
     const q = PLACE[i], n = Math.max(0, Math.min(20, save.cleared - i * 20)), shut = save.cleared < i * 20, a = el('button', 'spot'), u = (e, k, v) => { e.style[k] = `calc(${v} * var(--px))`; };
-    const t = !q ? el('span', 'sign gray', '준비 중') : el('span', `sign ${shut ? 'gray' : n < 20 ? 'gold' : ''}`, q.name, shut ? pic('lock', 10, 10, .7) : n < 20 ? el('small', '', `${n}/20`)   : hardOpen(i) && hardDone(i) < HARD[i] ? el('small', 'hard', `하드 ${hardDone(i)}/${HARD[i]}`) : pic('star_m', 9, 7), ...(hardOpen(i) && hardDone(i) === HARD[i] ? [pic('star_m', 9, 7)] : []));
+    const t = !q ? el('span', 'sign gray', '준비 중') : el('span', `sign ${shut ? 'gray' : n < 20 ? 'gold' : ''}`, q.name, shut ? pic('lock', 10, 10, .7) : n < 20 ? el('small', '', `${n}/20`)   : hardOpen(i) && hardDone(i) < HARD[i] ? el('small', 'hard', `보너스 ${hardDone(i)}/${HARD[i]}`) : pic('star_m', 9, 7), ...(hardOpen(i) && hardDone(i) === HARD[i] ? [pic('star_m', 9, 7)] : []));
     a.type = 'button'; u(a, 'left', x); u(a, 'top', y + TY); u(a, 'width', w); u(a, 'height', h); u(t, 'left', sx - x); u(t, 'top', sy - y); a.append(t);
     a.setAttribute('aria-label', !q ? '준비 중인 장소' : `${q.name}${shut ? ', 잠김' : `, 20판 중 ${n}판`}`);
     a.onclick = () => { Sfx.unlock(); Sfx.tap(); if (q) return stagePage(i); t.textContent = '곧 열려요!'; setTimeout(() => { t.textContent = '준비 중'; }, 1600); }; m.append(a);
@@ -615,15 +615,15 @@ function drawTown() {
 /** 스테이지 고르기 — 뒤에는 그 장소, 앞에는 그 장소의 바닥. 깬 판은 깨끗한 타일, 남은 판은 얼룩진 타일 */
 function stagePage(area = areaOf(Math.min(stages.length, save.cleared + 1)), hard = false) {
   const b = page('스테이지'), p = PLACE[area], shut = save.cleared < area * 20, g = el('div', 'floor'), [c0, c1, c2] = p.frame; hard = hard && hardOpen(area);
-  placeRow(area, hard ? `하드 ${hardDone(area)}/${HARD[area]}` : `${Math.max(0, Math.min(20, save.cleared - area * 20))}/20`, (i) => save.cleared >= (i + 1) * 20, stagePage); goBack = () => townPage(area); b.className = 'stage'; $('page').classList.toggle('shut', shut); skin(shut ? mix(p.wall, (c, i) => c * .58 + [52, 36, 66][i] * .42) : p.wall);
+  placeRow(area, hard ? `보너스 ${hardDone(area)}/${HARD[area]}` : `${Math.max(0, Math.min(20, save.cleared - area * 20))}/20`, (i) => save.cleared >= (i + 1) * 20, stagePage); goBack = () => townPage(area); b.className = 'stage'; $('page').classList.toggle('shut', shut); skin(shut ? mix(p.wall, (c, i) => c * .58 + [52, 36, 66][i] * .42) : p.wall);
   g.style.setProperty('--f', c0); g.style.setProperty('--fh', c1); g.style.setProperty('--fl', c2);
-  // 보통 | 하드. 아직이면 자물쇠를 보여 주고, 누르면 여는 법을 알려 준다
+  // 기본 | 보너스. 아직이면 자물쇠를 보여 주고, 누르면 여는 법을 알려 준다
   const lid = el('div', 'view'), pick = (name, on, fn, ...x) => { const t = el('button', `tab ${on ? 'gold' : 'slot'}`, name, ...x); t.type = 'button'; t.onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; return t; };
-  if (HARD[area] && !shut) lid.append(el('div', 'level', pick('보통', !hard, () => stagePage(area)), pick('하드', hard, () => hardOpen(area) ? stagePage(area, true) : popup('하드모드', [demo(hardMode(area), p), el('div', '', `${p.name} 20판을 모두 깨면\n${MODES[hardMode(area)].name} ${HARD[area]}판이 열려요!`)], [btn('좋아요', () => {}, 'gold', 'ok')]), ...(hardOpen(area) ? [] : [pic('lock', 10, 10, .8)]))));
+  if (HARD[area] && !shut) lid.append(el('div', 'level', pick('기본', !hard, () => stagePage(area)), pick('보너스', hard, () => hardOpen(area) ? stagePage(area, true) : popup('보너스 판', [demo(hardMode(area), p), el('div', '', `${p.name} 20판을 모두 깨면\n${MODES[hardMode(area)].name} ${HARD[area]}판이 열려요!`)], [btn('좋아요', () => {}, 'gold', 'ok')]), ...(hardOpen(area) ? [] : [pic('lock', 10, 10, .8)]))));
   if (hard) {
     const n = hardDone(area), m = hardMode(area), pics = { cat: [3, 4, 5, 6], rub: [7, 8, 9, 10, 11] }[m];
     hards[area].forEach((_, k) => { const done = k < n, now = k === n, t = el('button', `lvl ${done ? 'done' : now ? 'now' : 'yet'}`, cut('tiles' + p.x, 0, T, T, 7), ...(done ? [] : [m === 'foam' ? lump(k % 4) : cut('modes', pics[(k * 7 + (k / 5 | 0)) % pics.length], T, T, 13)]), el('b', '', String(k + 1))), row = el('span', 'st');
-      if (done) for (let q = 0; q < 3; q++) row.append(pic(q < save.hard[`${area}-${k + 1}`] ? 'star_m' : 'star_m_off', 9, 7)); else if (!now) row.append(pic('lock', 10, 10, .8)); t.type = 'button'; t.append(row); t.disabled = !done && !now; t.setAttribute('aria-label', `${p.name} 하드 ${k + 1}판${done ? '' : now ? '' : ', 잠김'}`); t.onclick = () => { Sfx.unlock(); Sfx.tap(); playHard(area, k); }; g.append(t); });
+      if (done) for (let q = 0; q < 3; q++) row.append(pic(q < save.hard[`${area}-${k + 1}`] ? 'star_m' : 'star_m_off', 9, 7)); else if (!now) row.append(pic('lock', 10, 10, .8)); t.type = 'button'; t.append(row); t.disabled = !done && !now; t.setAttribute('aria-label', `${p.name} 보너스 ${k + 1}판${done ? '' : now ? '' : ', 잠김'}`); t.onclick = () => { Sfx.unlock(); Sfx.tap(); playHard(area, k); }; g.append(t); });
     b.append(lid, g, hardFoot(area)); return scenery(p);
   }
   stages.slice(area * 20, area * 20 + 20).forEach((s, k) => {
