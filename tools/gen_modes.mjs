@@ -1,5 +1,5 @@
 /**
- * 하드모드 80판 → pixel/modes.json { 장소 번호: [판…] }.   node --experimental-default-type=module tools/gen_modes.mjs
+ * 하드모드 120판 → pixel/modes.json { 장소 번호: [판…] }.   node --experimental-default-type=module tools/gen_modes.mjs
  * 거품: 닦은 칸에도 막혀 멈춘다. 뒤로 갈수록 풀리는 길이 드문 판.
  * 고양이: 벽에 몇 번 막히면 잠든다(nap 1~3). 막다른 칸이 없고, 아무렇게나 돌아다닌 뒤에도 풀리는 판만.
  * 물건은 한 판에 셋까지, 셋 다 다른 것으로(같은 물건이 되풀이되면 지저분하다).
@@ -32,8 +32,8 @@ const make = {
 };
 // 장소마다: 방식, 판마다 바라는 어려움(거품·한붓은 아무렇게나 갔을 때 몇 번에 한 번 풀리나, 고양이는 가장 짧은 걸음 수), 고양이가 몇 번 막히면 자나
 const ramp = (a, b, n) => [...Array(n)].map((_, i) => Math.round(a + (b - a) * (i / (n - 1)) ** 1.2)), naps = (n, ...t) => [...Array(n)].map((_, i) => 1 + t.filter(q => i >= q).length);
-const PLAN = { 2: ['cat', ramp(6, 20, 20), naps(20, 7, 14)], 4: ['foam', ramp(1, 11, 20)], 6: ['cat', ramp(8, 19, 10), naps(10, 3, 8)], 7: ['foam', ramp(2, 14, 10)], 8: ['rub', ramp(30, 85, 10)], 9: ['cat', ramp(10, 22, 10), naps(10, 2, 5)] };
-const TRY = { foam: 90000, cat: 160000, rub: 15000 }, pools = {}, out = {};
+const PLAN = { 2: ['cat', ramp(6, 20, 20), naps(20, 7, 14)], 4: ['foam', ramp(1, 11, 20)], 6: ['cat', ramp(7, 21, 20), naps(20, 6, 13)], 7: ['foam', ramp(2, 14, 20)], 8: ['rub', ramp(28, 85, 20)], 9: ['cat', ramp(8, 23, 20), naps(20, 5, 12)] };
+const TRY = { foam: 200000, cat: 160000, rub: 15000 }, pools = {}, out = {};
 for (const m of ['foam', 'cat', 'rub']) {
   const pool = pools[m] = [], seen = new Set(), t0 = Date.now(); for (let t = 0; t < TRY[m]; t++) { const q = make[m](); if (!q) continue; const id = twin(q.w) + (m === 'cat' ? q.nap : ''); if (seen.has(id)) continue; seen.add(id); pool.push(q); }
   console.log(m, pool.length, '판', Date.now() - t0, 'ms');
