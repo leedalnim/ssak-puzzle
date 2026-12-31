@@ -33,8 +33,18 @@ def dust():
     im, d = cell()
     for x, y, c in ((5, 22, '#f0a0ac'), (6, 23, '#d98a98'), (21, 6, '#a8b4c8'), (22, 24, '#f0a0ac'), (23, 24, '#d98a98'), (12, 25, '#a8b4c8'), (4, 8, '#f0a0ac')): d.rectangle((x, y, x+1, y), fill=c)
     return im
+def tangle(n):
+    """진한 낙서: 까만 크레파스로 빙글빙글 덧칠한 겹. 지우면 밑의 낙서가 나온다"""
+    im, d = cell(); R = random.Random(7+n)
+    for t in range(0, 1500, 2):
+        a = math.radians(t)*(1 if n else -1); r = 11.2 - 3.2*abs(math.sin(a*.21+n)); x, y = 14+math.cos(a)*r*(.98-.05*n)+math.sin(a*.37)*1.6, 14+math.sin(a)*r*.86+math.cos(a*.29)*1.8
+        for i in range(2):
+            for j in range(2):
+                p = (round(x)+i, round(y)+j)
+                if 0 < p[0] < 28 and 0 < p[1] < 28 and R.random() > .06: im.putpixel(p, (74, 66, 104, 255) if R.random() > .16 else (112, 102, 148, 255))
+    return im
 S = [*[cell()[0] for _ in range(3)],   # 앞 세 칸은 비워 둔다(거품은 pixel/foam.js 가 그린다)
-      *[paws(t) for t in range(4)], *[scrawl(n) for n in range(5)], dust()]
+      *[paws(t) for t in range(4)], *[scrawl(n) for n in range(5)], dust(), *[tangle(n) for n in range(2)]]
 sheet = Image.new('RGBA', (T*len(S), T)); [sheet.paste(im, (i*T, 0)) for i, im in enumerate(S)]; sheet.save(OUT+'modes.png')
 
 if __name__ == '__main__':
