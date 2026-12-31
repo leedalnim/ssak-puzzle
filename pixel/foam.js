@@ -4,7 +4,10 @@ const T = 29, hex = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const WHITE = hex('#ffffff'), SOFT = hex('#e9f6fd'), LOW = hex('#b4dbf1'), LINE = hex('#5b9fce'), EDGE = hex('#a3d0ec'), DEEP = hex('#7fb9e0'), SHADE = [40, 84, 120];
 const TINT = [['#eef8fe', '#d3ebf9'], ['#fdeff6', '#f7d7e8'], ['#f1effe', '#dcd7f8'], ['#eafaf4', '#cdeee2'], ['#eef8fe', '#d3ebf9']].map(a => a.map(hex));
 const ROSE = ['#ffe2ec', '#fbd0df', '#f2aac4'].map(hex), BLUSH = ['#fff3f7', '#f3eaf4', '#d6c0dc'].map(hex), CLOUD = [[-6, -5, 5], [5, -6, 6], [-5, 6, 6], [6, 5, 5], [0, 0, 9], [-9, 1, 4], [9, -1, 4]];
-const LEFT = [[8, 9, 4, 1], [19, 7, 3, 0], [14, 16, 4, 2], [23, 15, 3, 1], [6, 19, 3, 0], [12, 24, 2, 1], [21, 23, 4, 1], [14, 5, 1, 0], [4, 13, 1, 0], [25, 9, 1, 0], [16, 24, 1, 0], [18, 12, 1, 0]];   // 한 칸에 남는 작은 방울
+const CLEAR = hex('#d9effb');
+// 맑은 방울 도트: o 테두리, w 속, W 반짝임. 작은 것부터
+const DROP = [['.oo.', 'oWwo', 'owwo', '.oo.'], ['.ooo.', 'oWWwo', 'oWwwo', 'owwwo', '.ooo.'], ['..ooo..', '.owwwo.', 'owWWwwo', 'owWwwwo', 'owwwwwo', '.owwwo.', '..ooo..']];
+const LEFT = [[4, 4, 2], [17, 17, 2], [17, 3, 1], [6, 20, 1], [11, 11, 1], [21, 11, 0], [3, 13, 0]];   // 한 칸에 남는 작은 방울 [왼쪽, 위, 크기]. 타일 한가운데(13.5, 13.5)를 두고 마주 보게
 const spread = {};
 /** w×h 칸에 흩뿌린 방울 [x, y, 반지름, 색]. 큰 것부터 놓고 틈을 작은 것으로 메운다. 늘 같은 자리 */
 function beads(w, h) {
@@ -47,7 +50,8 @@ export function froth(g, w, h, cell, tick = 0, pink = () => 0, rest = () => 0) {
   beads(w, h).forEach(([cx, y0, r, c], k) => {
     const cy = y0 - (r < 5 && (k + tick) % 11 === 0 ? 1 : 0); if (inside(cx, cy, r)) bead(cx, cy, r, c);
   });
+  const clear = (x, y, k) => DROP[k].forEach((r, b) => [...r].forEach((c, a) => { if (c !== '.') put((y + b) * PW + x + a, c === 'o' ? DEEP : c === 'w' ? CLEAR : WHITE); }));
   // 두 겹 거품의 윗겹을 닦은 자리: 타일이 비치고 작은 방울만 옹기종기 남는다
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = rest(x, y); if (s > .05) LEFT.forEach(([a, b, r, c], k) => { const q = Math.round(r * s); if (q) bead(x * T + a, y * T + b - ((k + tick) % 5 === 0 ? 1 : 0), q, c); }); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = rest(x, y); if (s > .05) LEFT.forEach(([a, b, r], k) => { if (k < LEFT.length * s) clear(x * T + a, y * T + b - ((k + tick) % 5 === 0 ? 1 : 0), r); }); }
   g.putImageData(img, 0, 0);
 }
