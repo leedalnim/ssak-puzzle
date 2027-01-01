@@ -439,7 +439,7 @@ ICO = {'ic_shop': ["........vv....","......vvvVV...",".....vlvv.V...",".....vlvv
  'ic_room': ["......tt......",".....tuut.....","....tuuuut....","...tuuuuuut...","..tuuuuuuuut..",".tuuuuuuuuuut.","ttcccccccccctt","..cccccccccc..","..caaccTTccc..","..caaccTTccc..","..cccccTTccc..","..cccccTTccc.."],
  'ic_cup': ["..yyyyyyyyyo..","yyyywyyyyyoyyo","y..ywyyyyyo..o","y..ywyyyyyo..o",".y.yyyyyyyo.o.","..yyyyyyyooo..","....yyyyoo....",".....yyoo.....","......yo......",".....tttT.....","....tttttT....","...TTTTTTTT..."],
  'ic_snd': ["......xx..x...",".....xxx...x..","....xxxx.x..x.","xxxxxxxx..x.x.","xxxxxxxx..x.x.","xxxxxxxx..x.x.","....xxxx.x..x.",".....xxx...x..","......xx..x..."], 'ic_mute': ["......xx......",".....xxx......","....xxxx.x..x.","xxxxxxxx..xx..","xxxxxxxx..xx..","xxxxxxxx.x..x.","....xxxx......",".....xxx......","......xx......"],
- 'ic_back': ["....xx..","...xx...","..xx....",".xx.....","xx......",".xx.....","..xx....","...xx...","....xx.."]}
+ 'ic_back': ["....xx","...xx.","..xx..",".xx...","xx....",".xx...","..xx..","...xx.","....xx"]}
 for n, rows in ICO.items(): save(spr(rows, outline=n not in ('ic_snd','ic_mute','ic_back'), pal={**C, 'v':'#8a6ac0', 'V':'#614a94', **({'l':'#ab8edb'} if n == 'ic_shop' else {}), 'o':'#dc9436', **({'x':'#6a3f30'} if n in ('ic_snd','ic_mute','ic_back') else {})}), n+'.png')
 # 버튼·칸
 def cell(w, h, bg, hi, lo, name):

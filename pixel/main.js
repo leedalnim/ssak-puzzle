@@ -1,14 +1,14 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=87';
-import * as Sfx from './sfx.js?v=87';
-import { ROOM, RW, RH } from './room.js?v=87';
-import { froth } from './foam.js?v=87';
-import { solve } from './solve.js?v=87';
-import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=87';
-import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=87';
+import { initInput, DIRS } from './input.js?v=88';
+import * as Sfx from './sfx.js?v=88';
+import { ROOM, RW, RH } from './room.js?v=88';
+import { froth } from './foam.js?v=88';
+import { solve } from './solve.js?v=88';
+import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=88';
+import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=88';
 
-const V = '?v=87', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=88', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -343,7 +343,7 @@ function winHard() {
 }
 /** 화면 가득 피어오르는 거품·발자국 */
 function rise(modes) {
-  const box = el('div', 'rise'); for (let i = 0; i < 26; i++) { const m = modes[i % modes.length], k = [1, .7, .5][i % 3], e = m === 'cat' ? cut('modes', 3, T, T, 13, k) : m === 'rub' ? cut('modes', 7 + i % 5, T, T, 13, k * .8) : el('i', `bub b${i % 3}`), t = 2.4 + Math.random() * 1.8; e.style.left = `${(i * 37 % 100) * .94}%`; e.style.animationDuration = `${t}s`; e.style.animationDelay = `${i % 26 / 13}s`; box.append(e); }
+  const box = el('div', 'rise'); for (let i = 0; i < 26; i++) { const m = modes[i % modes.length], k = [1, .7, .5][i % 3], e = m === 'cat' ? cut('modes', 3, T, T, IMG.modes.width / T, k) : m === 'rub' ? cut('modes', 7 + i % 5, T, T, IMG.modes.width / T, k * .8) : el('i', `bub b${i % 3}`), t = 2.4 + Math.random() * 1.8; e.style.left = `${(i * 37 % 100) * .94}%`; e.style.animationDuration = `${t}s`; e.style.animationDelay = `${i % 26 / 13}s`; box.append(e); }
   return box;
 }
 /** 새로 열린 보너스 판을 한 번만 알려 준다. then: 닫은 다음 할 일 */
@@ -561,7 +561,7 @@ function tabs(list, now, go, key = '') { $('pTabs').replaceChildren(...list.map(
 /** 장소 넘기는 줄: < 카페 12/20 >. 장소가 늘어도 자리를 더 차지하지 않는다. 화면을 옆으로 밀어도 넘어간다 */
 function placeRow(area, sub, done, go, hot = () => false) {
   const last = PLACE.length - 1, to = (d) => { if (area + d >= 0 && area + d <= last) { Sfx.unlock(); Sfx.tap(); go(area + d); } };
-  const arrow = (d, name) => { const b = el('button', `btn go ${d > 0 ? 'r' : ''}`, pic('ic_back', 8, 8)); b.type = 'button'; b.disabled = area + d < 0 || area + d > last; b.classList.toggle('gray', b.disabled); b.setAttribute('aria-label', name); b.onclick = () => to(d); if (PLACE.some((_, i) => (i - area) * d > 0 && hot(i))) b.append(dotMark()); return b; };
+  const arrow = (d, name) => { const b = el('button', `btn go ${d > 0 ? 'r' : ''}`, pic('ic_back', 8, 11)); b.type = 'button'; b.disabled = area + d < 0 || area + d > last; b.classList.toggle('gray', b.disabled); b.setAttribute('aria-label', name); b.onclick = () => to(d); if (PLACE.some((_, i) => (i - area) * d > 0 && hot(i))) b.append(dotMark()); return b; };
   $('pTabs').replaceChildren(arrow(-1, '이전 장소'), el('div', 'cell mid', el('div', '', el('b', '', PLACE[area].name), save.cleared < area * 20 ? pic('lock', 10, 10, .8) : el('small', '', sub)), el('div', 'pips', ...PLACE.map((_, i) => el('i', i === area ? 'on' : done(i) ? 'ok' : '')))), arrow(1, '다음 장소'));
   slide = to;
 }
@@ -622,7 +622,7 @@ function stagePage(area = areaOf(Math.min(stages.length, save.cleared + 1)), har
   if (HARD[area] && !shut) lid.append(el('div', 'level', pick('기본', !hard, () => stagePage(area)), pick('보너스', hard, () => hardOpen(area) ? stagePage(area, true) : popup('보너스 판', [demo(hardMode(area), p), el('div', '', `${p.name} 20판을 모두 깨면\n${MODES[hardMode(area)].name} ${HARD[area]}판이 열려요!`)], [btn('좋아요', () => {}, 'gold', 'ok')]), ...(hardOpen(area) ? [] : [pic('lock', 10, 10, .8)]))));
   if (hard) {
     const n = hardDone(area), m = hardMode(area), pics = { cat: [3, 4, 5, 6], rub: [7, 8, 9, 10, 11] }[m];
-    hards[area].forEach((_, k) => { const done = k < n, now = k === n, t = el('button', `lvl ${done ? 'done' : now ? 'now' : 'yet'}`, cut('tiles' + p.x, 0, T, T, 7), ...(done ? [] : [m === 'foam' ? lump(k % 4) : cut('modes', pics[(k * 7 + (k / 5 | 0)) % pics.length], T, T, 13)]), el('b', '', String(k + 1))), row = el('span', 'st');
+    hards[area].forEach((_, k) => { const done = k < n, now = k === n, t = el('button', `lvl ${done ? 'done' : now ? 'now' : 'yet'}`, cut('tiles' + p.x, 0, T, T, 7), ...(done ? [] : [m === 'foam' ? lump(k % 4) : cut('modes', pics[(k * 7 + (k / 5 | 0)) % pics.length], T, T, IMG.modes.width / T)]), el('b', '', String(k + 1))), row = el('span', 'st');
       if (done) for (let q = 0; q < 3; q++) row.append(pic(q < save.hard[`${area}-${k + 1}`] ? 'star_m' : 'star_m_off', 9, 7)); else if (!now) row.append(pic('lock', 10, 10, .8)); t.type = 'button'; t.append(row); t.disabled = !done && !now; t.setAttribute('aria-label', `${p.name} 보너스 ${k + 1}판${done ? '' : now ? '' : ', 잠김'}`); t.onclick = () => { Sfx.unlock(); Sfx.tap(); playHard(area, k); }; g.append(t); });
     b.append(lid, g, hardFoot(area)); return scenery(p);
   }
