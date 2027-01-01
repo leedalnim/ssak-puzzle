@@ -270,7 +270,7 @@ def strip(ims, w, h, name):
     o.save(OUT + name)
 TH = [spr(r, pal=IP) for _, r in THINGS]
 strip([halo(s) for s in TH], 16, 16, 'items.png'); strip([gray(s) for s in TH], 16, 16, 'items_off.png')
-g1 = [halo(spr(r, pal=IP)) for r in (["..yyyy..",".ywwwwy.","ywwkwwwy","ywwkwwwy","ywwkkkwy","ywwwwwwy",".ywwwwy.","..yyyy.."], ["..yyyy..",".yyyyyy.","yywyyyyy","yywyyyyy",".yyyyyy.","..yyyy..","..aaaa..","..AAAA.."], ["o...o...","oo..oo..","ooo.ooo.","oooooooo","ooo.ooo.","oo..oo..","o...o..."])]
+g1 = [halo(spr(r, pal={**IP, "1":"#5fb0dc", "2":"#a4dcf4", "3":"#3f86b8"})) for r in (["...2......","..22......",".222222...","111111111.",".11111111.","..11...11.","...1...11.",".....1111.",".....333.."], ["..yyyy..",".yyyyyy.","yywyyyyy","yywyyyyy",".yyyyyy.","..yyyy..","..aaaa..","..AAAA.."], ["o...o...","oo..oo..","ooo.ooo.","oooooooo","ooo.ooo.","oo..oo..","o...o..."])]
 def middle(s): q = s.crop(s.getbbox()); o = Image.new('RGBA', (14, 14)); o.paste(q, ((14-q.width)//2, (14-q.height)//2)); return o      # 글씨와 나란히 놓이니 칸 한가운데로
 strip([middle(s.crop((1,1,s.width-1,s.height-1))) for s in g1], 14, 14, 'tools.png')
 
@@ -448,9 +448,9 @@ def cell(w, h, bg, hi, lo, name):
     save(im, name)
 cell(12,12,'#fff2d0','#fffdf0','#e0a862','c_cream.png'); cell(12,12,'#a9cc86','#cfe6ae','#6f9a5c','c_green.png'); cell(12,12,'#d8c2a0','#e6d4b8','#b89c78','c_gray.png'); cell(12,12,'#ffd873','#fff0b4','#dc9a40','c_gold.png'); cell(12,12,'#f3d9a8','#fff2d0','#c9955c','c_slot.png')
 TI = ["....x....","...xxx...","..xxxxx..",".xxxxxxx."]
-pill(34, 26); save(im, 'btn_item.png')                   # 아이콘과 숫자는 게임이 한 묶음으로 가운데에 놓는다
-for nm, k in (('in_time', 0), ('in_hint', 1)): save(g1[k].crop(g1[k].getbbox()), nm+'.png')
-pill(46, 26); q = ic(["...x.......","..xx.......",".xxxxxxx...","xxxxxxxxx..",".xxxxxxxxx.","..xx....xx.","...x....xx.",".......xxx.","....xxxxx..","....xxxx..."]); im.alpha_composite(q, (17, 7)); save(im, 'btn_undo.png')
+pill(46, 26); save(im, 'btn_item.png'); pill(62, 26); save(im, 'btn_wide.png')                   # 아이콘과 숫자는 게임이 한 묶음으로 가운데에 놓는다
+for nm, k in (('in_undo', 0), ('in_hint', 1)): save(g1[k].crop(g1[k].getbbox()), nm+'.png')
+pill(46, 26); q = ic(["...xxx.x",".xxxxxxx","xx..xxxx","xx....xx","xx......","xx....xx",".xxxxxx.","..xxxx.."]); im.alpha_composite(q, (19, 8)); save(im, 'btn_redo.png')
 # 로고 — 갈무리14(OFL) 글자꼴을 바탕으로 2배로 키우고 획을 두껍게 해 나무 글자로 칠한다
 LOGO = [['...#.....#...', '...#.....#...', '..#.#...#.#..', '.#...#.#...#.', '#.....#.....#', '.............', '#############', '.............', '.............', '.###########.', '...........#.', '...........#.', '...........#.', '...........#.'],
         ['..#...#....#..', '..#...#....#..', '..#...#....#..', '..#...#....###', '.#.#.#.#...#..', '.#.#.#.#...#..', '#...#...#..#..', '#...#...#..#..', '..............', '.###########..', '...........#..', '...........#..', '...........#..', '...........#..'],

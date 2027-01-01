@@ -1,12 +1,13 @@
 // 게임 데이터와 저장 — 본편과 섞이지 않게 따로 저장한다.
-import { ROOM } from './room.js?v=89';
+import { ROOM } from './room.js?v=92';
 export const TEST = /[?&]try\b/.test(globalThis.location?.search || '');   // ?try: 다 깬 기록으로 시작하는 시험용. 진짜 기록은 건드리지 않는다
 const KEY = TEST ? 'ssak_pixel_try' : 'ssak_pixel_v1';
-const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { time: 1, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], day: '', days: 0, twice: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0, on: -1, hard: {}, hardSaw: [], knew: [] };
+const FRESH = { cleared: 0, stars: {}, pieces: {}, coins: 0, own: ['bun', 'check'], hair: 'bun', wear: 'check', plain: 'check', acc: {}, room: {}, roomSeen: 0, saw: null, bag: { undo: 3, hint: 2, skip: 0 }, trophies: [], seen: 0, news: [], shine: [], miss: {}, tip: 0, paid: [], day: '', days: 0, twice: 0, mute: false, music: true, mvol: 3, svol: 3, bonus: {}, fast: 0, run: 0, best: 0, last: 0, at: 0, on: -1, hard: {}, hardSaw: [], knew: [] };
 if (TEST) Object.assign(FRESH, { cleared: 200, coins: 500, twice: 1, tip: 1, stars: Object.fromEntries([...Array(200)].map((_, i) => [i + 1, 3])) });
 const fresh = () => JSON.parse(JSON.stringify(FRESH));
 /** 이름이 바뀐 물건: 포니테일은 빡빡이가 되었다 */
-const renew = (o) => { if (o) { if (o.hair === 'pony') o.hair = 'bald'; if (Array.isArray(o.own)) o.own = o.own.map(k => (k === 'pony' ? 'bald' : k)); } return o; };
+const renew = (o) => { if (o) { if (o.bag && (o.bag.time >= 0 || !(o.bag.undo >= 0))) { o.bag.undo = (o.bag.undo ?? 3) + (o.bag.time || 0) * 3; delete o.bag.time; }   // 없어진 시간 아이템은 하나에 '한 칸 뒤로' 3번으로
+  if (o.hair === 'pony') o.hair = 'bald'; if (Array.isArray(o.own)) o.own = o.own.map(k => (k === 'pony' ? 'bald' : k)); } return o; };
 const read = (k) => { try { return renew(JSON.parse(localStorage.getItem(k))); } catch { return null; } };
 export const save = Object.assign(fresh(), read(KEY) || read(KEY + '_backup') || {});
 /** 빨간 알림: 탭마다 몇 판까지 닦았을 때 보았는지 적어 둔다. 그 뒤에 열린 물건이 새 물건이다. 옛 기록은 이미 본 것으로 친다 */
@@ -115,8 +116,8 @@ export const lockOf = (o) => { if (o.star >= 0) return save.own.includes(o.k) ? 
 export const seen = (at, wear) => isCat(at) || at === 'body' || at === 'mop' || (at === 'head' ? !suit(wear) : wear !== 'astro');
 export const suit = (k) => !!WEAR.find(w => w.k === k)?.set;
 export const TOOL = [
-  { k: 'time', name: '시간 +30초', price: 15, desc: '제한 시간이 30초 늘어난다냥.' }, { k: 'hint', name: '길 힌트', price: 15, desc: '다음 네 걸음을 알려준다냥.' },
-  { k: 'skip', name: '건너뛰기', price: 60, desc: '막힌 판을 그냥 넘어간다냥.' }];
+  { k: 'undo', n: 3, name: '한 칸 뒤로', price: 15, desc: '한 번 사면 3번! 별도 안 깎인다냥.' }, { k: 'hint', n: 1, name: '길 힌트', price: 15, desc: '다음 네 걸음을 알려준다냥.' },
+  { k: 'skip', n: 1, name: '건너뛰기', price: 60, desc: '막힌 판을 그냥 넘어간다냥.' }];
 export const ITEMS = [
   ['구겨진 잠옷', '며칠째 입고 자던 잠옷이다냥.\n이제 자주 빨아 입는다냥!'], ['머그컵', '싱크대에 쌓여 있던 컵이다냥.\n씻어 두니 커피가 당긴다냥.'], ['티슈 상자', '손 닿는 자리에 두었다냥.\n이제 바로 닦을 수 있다냥.'],
   ['노란 고무장갑', '찌든 얼룩과 맞설 첫 장비다냥.\n뭐든 덤벼 보라냥!'], ['분무기', '칙 한 번이면 굳은 얼룩도\n말랑해진다냥.'], ['쿠션', '앉을 자리가 생겼다냥.\n여기는 내 자리다냥.'],
@@ -169,12 +170,12 @@ const dayOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 
 /** 오늘 아직 안 찍었나. 폰 날짜를 되돌려 또 받을 수는 없지만, 날짜가 잘못돼 먼 앞날로 적힌 기록은 풀어 준다 */
 export const dueDay = () => { const d = new Date(), t = dayOf(d); return t > save.day || save.day > dayOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2)); };
 export function checkIn() { if (!dueDay()) return 0; const n = DAILY[save.days % 7]; save.day = dayOf(new Date()); save.days++; save.coins += n; store(); return n; }
-/** 완성 선물: 물건 하나마다 힌트·시간을 번갈아, 한 장소를 다 모으면 건너뛰기와 100코인. paid 는 이미 선물을 준 물건과 장소. 받은 것이 없으면 null */
+/** 완성 선물: 물건 하나마다 힌트와 한 칸 뒤로 3번을 번갈아, 한 장소를 다 모으면 건너뛰기와 100코인. paid 는 이미 선물을 준 물건과 장소. 받은 것이 없으면 null */
 export function itemGifts() {
-  const got = { hint: 0, time: 0, skip: 0, coin: 0 }, due = (k) => !save.paid.includes(k) && save.paid.push(k);
-  ITEMS.filter(full).forEach(i => { if (due(i.name)) got[save.paid.filter(k => ITEMS.some(q => q.name === k)).length % 2 ? 'hint' : 'time']++; });
+  const got = { hint: 0, undo: 0, skip: 0, coin: 0 }, due = (k) => !save.paid.includes(k) && save.paid.push(k);
+  ITEMS.filter(full).forEach(i => { if (due(i.name)) save.paid.filter(k => ITEMS.some(q => q.name === k)).length % 2 ? got.hint++ : got.undo += 3; });
   PLACE.forEach((p, a) => { if (ITEMS.filter(i => i.area === a).every(full) && due(p.name)) { got.skip++; got.coin += 100; } });
-  for (const k of ['hint', 'time', 'skip']) save.bag[k] += got[k]; save.coins += got.coin; return got.hint + got.time + got.skip ? got : null;
+  for (const k of ['hint', 'undo', 'skip']) save.bag[k] += got[k]; save.coins += got.coin; return got.hint + got.undo + got.skip ? got : null;
 }
 /** 방금 달성한 과제에 상금을 준다 */
 export function newTrophies() {
