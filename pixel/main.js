@@ -1,14 +1,14 @@
 // 도트 버전 — 가로 180px 저해상도 캔버스(방·게임) 위에 HTML 화면(메인·상점·팝업)을 얹는다.
 // 그림은 tools/gen_pixel.py 가 만든다. 스테이지·규칙은 본편과 같다.
-import { initInput, DIRS } from './input.js?v=88';
-import * as Sfx from './sfx.js?v=88';
-import { ROOM, RW, RH } from './room.js?v=88';
-import { froth } from './foam.js?v=88';
-import { solve } from './solve.js?v=88';
-import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=88';
-import { TEST, HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=88';
+import { initInput, DIRS } from './input.js?v=89';
+import * as Sfx from './sfx.js?v=89';
+import { ROOM, RW, RH } from './room.js?v=89';
+import { froth } from './foam.js?v=89';
+import { solve } from './solve.js?v=89';
+import { WAY, glide, foamWay, rubWay, catWay, catStep } from './modes.js?v=89';
+import { HARD, hardOpen, hardDone, ALL, starFrom, coinsFor, STARCOIN, backPay, DAILY, dueDay, checkIn, settle, itemGifts, hidden, save, store, HAIR, WEAR, ACC, seen, isCat, lockOf, waitOf, sawOf, isNew, TOOL, ITEMS, GOAL, have, full, short, progress, give, nextPieces, newTrophies, gifts, starGifts, starsIn, starNeed, suit, PLACE, areaOf, placeOf, pack, unpack, restore, backup, saved, catchUp } from './data.js?v=89';
 
-const V = '?v=88', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
+const V = '?v=89', W = 180, T = 29, N = 5, BX = 17, TOP = 110;   // BX·BY 는 배경의 나무 테두리 안쪽
 const MIN_H = 312, MAX_H = 450;                    // 390 기준. 짧은 화면은 벽 위쪽만 잘린다
 const FW = 56, FH = 48, AX = 25, AY = 45;          // 주인공 프레임과 발 기준점
 const MOVE_MS = 150, WIPE_MS = 260;
@@ -165,10 +165,10 @@ function route() {
 }
 function useHint() {
   if (state !== 'play' || hero.t < 1 || guide) return;
-  if (!st.taste && !save.bag.hint) return need('길 힌트가 없어요', '고양이 상점에서 살 수 있다냥.');
+  if (!save.bag.hint) return need('길 힌트가 없어요', '고양이 상점에서 살 수 있다냥.');
   const p = route();
   if (!p) return need('여기선 길이 없다냥', '몇 걸음 되돌린 다음\n다시 물어보라냥. 힌트는 안 썼다냥!', '알겠어요', 'shock');
-  if (!st.taste) { save.bag.hint--; store(); } guide = p.slice(0, 4); if (st.mode === 'foam') { plan = foamWay(hero.x, hero.y, bits(), pile()).slice(0, 3); guide = p; } hero.idle = 0; Sfx.item();
+  save.bag.hint--; store(); guide = p.slice(0, 4); if (st.mode === 'foam') { plan = foamWay(hero.x, hero.y, bits(), pile()).slice(0, 3); guide = p; } hero.idle = 0; Sfx.item();
 }
 function useTime() {
   if (state !== 'play') return;
@@ -201,7 +201,7 @@ function dropStar() {
   for (let i = s; i < shown; i++) fx.push({ star: 1, x: 14 + i * 11, y: 29, vx: 14, vy: -46, t: 1.1 }); shown = s; ouch = clock + 1.1; Sfx.drop();
 }
 /** 하던 장소의 판 목록(1~20)으로 바로 간다 */
-const listBtn = () => { if (st.taste) return btn('목록', () => { goTitle(); tastePage(); }, '', 'grid'); if (st.hard) { const a = st.zone; return btn('목록', () => { goTitle(); stagePage(a, true); }, '', 'grid'); } const a = areaOf(st.id); return btn('목록', () => { goTitle(); stagePage(a); }, '', 'grid'); };
+const listBtn = () => { if (st.hard) { const a = st.zone; return btn('목록', () => { goTitle(); stagePage(a, true); }, '', 'grid'); } const a = areaOf(st.id); return btn('목록', () => { goTitle(); stagePage(a); }, '', 'grid'); };
 function win() {
   if (st.hard) return winHard();
   state = 'end'; const first = st.id > save.cleared, s = starsFor(), old = save.stars[st.id] || 0, sec = elapsed;
@@ -253,6 +253,7 @@ function lose(stuck, wait = 0) {
   }, 550 + wait);
 }
 function start(i) {
+  if (i === save.cleared && save.on) { save.on = 0; store(); }
   left = 0; load(i); const s = stages[i], hello = s.sub === 1 && P.intro;
   if (i === 0 && !save.cleared) { state = 'pause'; popup(s.theme, [el('div', '', s.intro)], [btn('계속', () => help(true), 'gold', 'next')]); }
   else if (hello && s.id > save.cleared) { state = 'pause'; popup(P.theme, [el('div', '', P.intro), el('div', 'pair', girlPic(save.hair, save.wear, 0, 1.5, undefined, true, save.acc), catPic(1.5, 'sing'))], [btn('시작하기', () => { state = 'play'; }, 'gold', 'play')]); }
@@ -308,29 +309,13 @@ function howTo(mode, first) {
 }
 const EASY = { foam: 4, cat: 4, rub: 2.6 };   // 별 시간: 생각할 틈 40초에 걸음마다 몇 초씩
 const hardMode = (a) => hards[a][0].mode;
-function playHard(a, k, taste = 0) {
+function playHard(a, k) {
+  if (save.on !== a) { save.on = a; store(); }
   town = slide = null; $('title').classList.add('hidden'); $('page').classList.add('hidden'); left = 0; const s = hards[a][k], m = s.mode;
-  load(Object.assign(s, { id: 9000 + a * 100 + k, k, hard: 1, taste, zone: a, time: 0, par: 40 + s.way * EASY[m] + s.grid.flat().filter(v => v > 1).length * 8 }));
+  load(Object.assign(s, { id: 9000 + a * 100 + k, k, hard: 1, zone: a, time: 0, par: 40 + s.way * EASY[m] + s.grid.flat().filter(v => v > 1).length * 8 }));
   const tell = m === 'cat' ? 'cat2' : save.knew.includes(m) && s.grid.flat().includes(2) ? m + '2' : m; if (!save.knew.includes(tell)) { save.knew.push(tell); store(); howTo(tell, true); }
 }
-// 난이도 맛보기(?try 주소에서만): 방식마다 쉬운 판부터 제일 어려운 판까지 다섯 판. 힌트는 줄지 않고, 코인과 기록에는 남지 않는다
-const TASTE = [[7, 'foam', '거품 대청소', [3, 8, 12, 15, 19]], [9, 'cat', '고양이 발자국', [4, 8, 12, 15, 19]], [8, 'rub2', '한붓 지우개', [5, 9, 13, 16, 19]]], tasted = {};
-const playTaste = (r, i) => playHard(TASTE[r][0], TASTE[r][3][i], [r, i]);
-function winTaste() {
-  state = 'end'; const me = st, s = starsFor(), [r, i] = st.taste, last = i === 4, more = r + 1 < TASTE.length; tasted[r + '-' + i] = Math.max(tasted[r + '-' + i] || 0, s);
-  later(() => {
-    if (scene !== 'play' || state !== 'end' || st !== me) return; Sfx.clear(); const row = el('div', 'stars'), im = [0, 1, 2].map(() => { const q = pic('star_off', 14, 13, 2); row.append(q); return q; });
-    popup('반짝반짝!', [row, el('div', 'when', `${TASTE[r][2].split(' ')[0]} ${i + 1}번  ${clockText(elapsed)}`), ...(s < 3 ? [whyStars(s)] : []), el('div', 'pair cheer', confetti(), joyGirl(), joyCat())],
-      [last && !more ? btn('목록', () => { goTitle(); tastePage(); }, 'gold', 'grid') : btn(last ? TASTE[r + 1][2] : '다음 판', () => last ? playTaste(r + 1, 0) : playTaste(r, i + 1), 'gold', 'next'), btn('다시', () => load(cur), '', 'redo'), ...(last && !more ? [] : [listBtn()]), btn('메인', goTitle, '', 'home')]);
-    for (let q = 0; q < s; q++) later(() => { im[q].src = SRC.star; im[q].classList.add('in'); Sfx.star(q); }, 500 + q * 300);
-  }, 900);
-}
-function tastePage() {
-  const b = page('난이도 맛보기'); b.append(el('div', 'cell tryhead', '1번은 쉽고 5번이 제일 어려워요.\n힌트는 마음껏 써도 안 줄어요!'));
-  TASTE.forEach(([a, m, name, list], r) => b.append(el('div', 'cell trybox', el('b', '', name), demo(m, PLACE[a]), el('div', 'tryrow', ...list.map((_, i) => { const s = tasted[r + '-' + i], c = el('button', `cell ${s ? 'gold' : ''}`, el('b', '', String(i + 1)), el('span', 'st', ...[0, 1, 2].map(q => pic(q < (s || 0) ? 'star_s' : 'star_s_off', 7, 7)))); c.type = 'button'; c.setAttribute('aria-label', `${name} ${i + 1}번`); c.onclick = () => { Sfx.unlock(); Sfx.tap(); playTaste(r, i); }; return c; })))));
-}
 function winHard() {
-  if (st.taste) return winTaste();
   state = 'end'; const me = st, s = starsFor(), { zone: a, k } = st, key = `${a}-${k + 1}`, old = save.hard[key] || 0, last = k === HARD[a] - 1, bonus = last && !old ? HARD[a] * 20 : 0, coins = (old ? s > old ? (s - old) * STARCOIN * 2 : 2 : coinsFor(s) * 2) + bonus;
   save.hard[key] = Math.max(old, s); save.coins += coins; store();
   later(() => {
@@ -545,12 +530,18 @@ function sweep(key, deep) {
   };
   requestAnimationFrame(draw);
 }
+/** 이어 할 판. 마지막에 하던 보너스가 남았으면 거기, 아니면 본판, 본판을 다 깼으면 아직 남은 보너스. 모두 끝냈으면 null */
+function nextUp() {
+  const more = (a) => hardOpen(a) && hardDone(a) < HARD[a], on = save.on < 0 ? +(Object.keys(save.hard).at(-1) || '0').split('-')[0] : save.on;   // -1: 이 값이 없던 때의 기록 → 마지막에 깬 보너스
+  const a = more(on) ? on : save.cleared < stages.length ? 0 : Object.keys(HARD).map(Number).find(more);
+  return a ? { area: a, name: `${PLACE[a].name} 보너스 ${hardDone(a) + 1}판`, go: () => playHard(a, hardDone(a)) } : a === 0 ? { area: areaOf(save.cleared + 1), name: placeOf(save.cleared + 1), go: () => play(save.cleared) } : null;
+}
 function goTitle() {
   sweep('title', 0);
   later(greet, 350);
-  town = slide = null;  Sfx.music('title'); if (scene === 'play' && !st.hard && state === 'pause' && undo.length) { save.run = 0; store(); } scene = state = 'title'; $('labels').classList.add('hidden'); P = PLACE[areaOf(Math.min(stages.length, save.cleared + 1))];
+  town = slide = null;  Sfx.music('title'); if (scene === 'play' && !st.hard && state === 'pause' && undo.length) { save.run = 0; store(); } scene = state = 'title'; $('labels').classList.add('hidden'); const up = nextUp(); P = PLACE[up ? up.area : PLACE.length - 1];
   $('page').classList.add('hidden'); $('title').classList.remove('hidden'); const h = new Date().getHours(); skin(h >= 19 || h < 6 ? mix(P.wall, (c, i) => c * [143, 143, 196][i] / 255) : P.wall); coins();
-  $('tStart').replaceChildren(mark('play'), ...(TEST ? ['난이도 맛보기'] : !save.cleared ? ['시작하기'] : save.cleared < stages.length ? ['이어하기 ', el('small', '', placeOf(save.cleared + 1))] : ['다시 하기']));
+  $('tStart').replaceChildren(mark('play'), ...(!save.cleared ? ['시작하기'] : up ? ['이어하기 ', el('small', '', up.name)] : ['다시 하기']));
   visit = {}; lit = []; for (const [id, on] of [['tShop', Object.keys(GOODS).some(newIn)], ['tRoom', RTAB.some(r => newIn('r_' + r[0]))], ['tBag', save.news.length > 0], ['tCup', save.trophies.length > (save.saw.cup ?? 0)]]) document.querySelector(`#${id} .dot`).classList.toggle('hidden', !on);
 }
 function play(i) { town = slide = null; $('title').classList.add('hidden'); $('page').classList.add('hidden'); start(i); }
@@ -914,8 +905,8 @@ async function boot() {
   hards = await json(`modes.json${V}`);
   dragList(); initInput(cv, { onMove: (d) => { Sfx.unlock(); if (scene === 'play') move(d); }, onTap: tap });
   const on = (id, fn) => { $(id).onclick = () => { Sfx.unlock(); Sfx.tap(); fn(); }; };
-  on('tStart', () => (TEST ? tastePage() : save.cleared < stages.length ? play(save.cleared) : townPage())); $('tStages').prepend(mark('grid', .7)); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tRoom', () => roomPage()); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); $('tPin').append(mark('pin')); $('tPin').classList.toggle('hidden', APP); on('tPin', () => pin()); $('tSave').append(mark('save')); on('tSave', () => saveBox()); addEventListener('appinstalled', () => { $('tPin').classList.add('hidden'); popup('추가했어요!', [catSay('이제 홈 화면에서\n바로 만나자냥!', 'love')], [btn('좋아요', () => {}, 'gold', 'ok')]); }); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
+  on('tStart', () => { const up = nextUp(); up ? up.go() : townPage(); }); $('tStages').prepend(mark('grid', .7)); on('tStages', () => townPage()); on('tShop', () => shop('hair')); on('tShop0', () => shop('hair')); on('tRoom', () => roomPage()); on('tBag', () => bagPage()); on('tCup', cupPage); on('tMute', settings); $('tPin').append(mark('pin')); $('tPin').classList.toggle('hidden', APP); on('tPin', () => pin()); $('tSave').append(mark('save')); on('tSave', () => saveBox()); addEventListener('appinstalled', () => { $('tPin').classList.add('hidden'); popup('추가했어요!', [catSay('이제 홈 화면에서\n바로 만나자냥!', 'love')], [btn('좋아요', () => {}, 'gold', 'ok')]); }); on('pBack', () => goBack()); let at0 = null; $('pBody').addEventListener('touchstart', (e) => { const t = e.touches[0]; at0 = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true }); $('pBody').addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = at0 && t.clientX - at0[0]; if (at0 && slide && Math.abs(dx) > 44 && Math.abs(dx) > 2 * Math.abs(t.clientY - at0[1])) slide(dx < 0 ? 1 : -1); at0 = null; });
   sound(); goTitle(); const more2 = backPay(), owed = itemGifts(), thanks = () => { if (more2) popup('코인을 더 드려요!', [catSay('이제 코인을 두 배로 준다냥!\n전에 깬 판 몫도 받아라냥.', 'love'), el('div', 'line bonus', el('span', '', pic('coin', 12, 11), `+${more2}`))], [btn('고마워!', () => later(greet, 250), 'gold', 'ok')]); else later(greet, 250); }; store(); coins(); if (more2 && !owed) thanks(); if (owed) { store(); coins(); popup('선물이 밀렸어요!', [catSay('그동안 물건을 완성한\n선물이다냥!', 'love'), bonusLine(owed)], [btn('고마워!', () => later(thanks, 250), 'gold', 'ok')]); } requestAnimationFrame(loop); keepOnDevice(); if (!carried()) moved();
-  window.__pixel = { layers: () => layers(save.hair, save.wear, save.acc), repack: () => unpack(pack()), mood: () => mood(state === 'end' && !left), idle: (t) => { hero.idle = t; }, move: (d) => { hero.t = 1; move(d); }, late: (n) => { elapsed = n; }, info: () => ({ state, left, miss, timeLeft, elapsed, limit: st?.time, stars: shown, offline, id: st?.id, got: items.map(i => i.got), gone: items.map(i => i.gone), items: items.map(i => [i.x, i.y, i.n]), save }), route: () => route(), back, load, fork, solve, kit: () => kit && [kit.x, kit.y, kit.nap], playHard, playTaste, demoWay: () => { const f = bits(); return st.mode === 'foam' ? foamWay(hero.x, hero.y, f, pile()) : st.mode === 'rub' ? rubWay(hero.x, hero.y, f, pile()) : catWay(free, hero.y * N + hero.x, kit.y * N + kit.x, f, kit.nap, kit.full); }, trail: () => ({ undo, trail, wrong, dur, hero: [hero.x, hero.y] }), path: () => st.solution || sols[st.id], pack, stages };   // 자동 시험용
+  window.__pixel = { layers: () => layers(save.hair, save.wear, save.acc), repack: () => unpack(pack()), mood: () => mood(state === 'end' && !left), idle: (t) => { hero.idle = t; }, move: (d) => { hero.t = 1; move(d); }, late: (n) => { elapsed = n; }, info: () => ({ state, left, miss, timeLeft, elapsed, limit: st?.time, stars: shown, offline, id: st?.id, got: items.map(i => i.got), gone: items.map(i => i.gone), items: items.map(i => [i.x, i.y, i.n]), save }), route: () => route(), back, load, fork, solve, kit: () => kit && [kit.x, kit.y, kit.nap], playHard, nextUp, demoWay: () => { const f = bits(); return st.mode === 'foam' ? foamWay(hero.x, hero.y, f, pile()) : st.mode === 'rub' ? rubWay(hero.x, hero.y, f, pile()) : catWay(free, hero.y * N + hero.x, kit.y * N + kit.x, f, kit.nap, kit.full); }, trail: () => ({ undo, trail, wrong, dur, hero: [hero.x, hero.y] }), path: () => st.solution || sols[st.id], pack, stages };   // 자동 시험용
 }
 boot().catch(e => { console.error(e); popup('불러오지 못했어요', [], [btn('새로고침', () => location.reload(), 'gold')]); });
